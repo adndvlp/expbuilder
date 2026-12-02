@@ -4,6 +4,7 @@ export const runtimeScenarios = {
   "RUNTIME-RESPONSIVE-VIEWPORT": "responsive-viewport-runtime.spec.ts",
   "RUNTIME-SURVEY-MEDIA": "survey-media-runtime.spec.ts",
   "RUNTIME-SURVEY-MEDIA-UNAVAILABLE": "survey-media-runtime.spec.ts",
+  "RUNTIME-SURVEY-SIZING": "survey-sizing-runtime.spec.ts",
   "RUNTIME-LOOP-SIBLING-ENTRY": "loop-trial-routing-runtime.spec.ts",
   "RUNTIME-LOOP-CSV-REPETITIONS": "loop-iteration-runtime.spec.ts",
   "RUNTIME-LOOP-CSV-BRANCH": "loop-iteration-runtime.spec.ts",

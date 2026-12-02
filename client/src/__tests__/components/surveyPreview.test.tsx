@@ -220,35 +220,37 @@ describe("SurveyPreview", () => {
     });
   });
 
-  it("applies custom theme variables to the Survey model", async () => {
-    const model = { instance: null as any, applyTheme: vi.fn() };
-    vi.mocked(Model).mockImplementation(function (this: any) {
-      this.mode = "edit";
-      this.applyTheme = model.applyTheme;
-      model.instance = this;
-    } as any);
+  it("applies the authored theme and updates Content Scale in the live preview", () => {
+    const applyTheme = vi.fn();
+    vi.mocked(Model).mockImplementation(function (this: Model) {
+      this.applyTheme = applyTheme;
+      return this;
+    });
+    const definition = { title: "Survey", widthMode: "static", width: "640px" };
+    const themeVariables = { "--sjs-primary-backcolor": "#123456" };
+    const surveyJson = { ...definition, themeVariables };
+    const { rerender } = render(<SurveyPreview surveyJson={surveyJson} />);
+    const theme = {
+      themeName: "plain",
+      colorPalette: "light",
+      isPanelless: false,
+    };
+    expect(applyTheme).toHaveBeenLastCalledWith({
+      ...theme,
+      cssVariables: themeVariables,
+    });
 
-    render(
-      <SurveyPreview
-        surveyJson={{
-          title: "Survey",
-          themeVariables: {
-            "--sjs-primary-backcolor": "#123456",
-          },
-          elements: [{ type: "text", name: "q1" }],
-        }}
-      />,
+    rerender(
+      <SurveyPreview surveyJson={{ ...surveyJson, contentScale: 85 }} />,
     );
-
-    await waitFor(() => {
-      expect(model.applyTheme).toHaveBeenCalledWith({
-        cssVariables: {
-          "--sjs-primary-backcolor": "#123456",
-        },
-        themeName: "plain",
-        colorPalette: "light",
-        isPanelless: false,
-      });
+    expect(Model).toHaveBeenLastCalledWith(definition);
+    expect(applyTheme).toHaveBeenLastCalledWith({
+      ...theme,
+      cssVariables: {
+        ...themeVariables,
+        "--sjs-font-size": "13.6px",
+        "--sjs-base-unit": "6.8px",
+      },
     });
   });
 

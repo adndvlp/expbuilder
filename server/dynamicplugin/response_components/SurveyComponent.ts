@@ -8,6 +8,10 @@ import {
   type ImageItemValue,
 } from "survey-core";
 import { getResponseRT } from "../utils/PrecisionTiming";
+import {
+  resolveSurveyDefinition,
+  resolveSurveyLayout,
+} from "../../../shared/dynamic-layout/survey";
 
 var version = "4.0.0";
 
@@ -121,28 +125,16 @@ class SurveyjsComponent {
 
   static info = info;
 
-  private createSurveyContainer(parent: HTMLElement, minWidth: string) {
-    const container = document.createElement("div");
-    container.classList.add("jspsych-survey-container");
-    container.style.textAlign = "initial";
-    container.style.minWidth = minWidth;
-    container.style.overflowY = "auto";
-    container.style.overflowX = "auto";
-    parent.appendChild(container);
-    return container;
-  }
-
   render(display_element: HTMLElement, trial: any, onResponse?: () => void) {
     this.timing = trial.__timing || null;
+    const layout = resolveSurveyLayout(trial);
 
     // Create survey container with coordinates
     const surveyContainer = document.createElement("div");
     surveyContainer.id = "jspsych-survey-surveyjs-container";
     surveyContainer.style.position = "absolute";
-    surveyContainer.style.maxHeight = "90cqh";
-    surveyContainer.style.overflowY = "auto";
-    surveyContainer.style.overflowX = "hidden";
     surveyContainer.style.zIndex = String(trial.zIndex ?? 0);
+    Object.assign(surveyContainer.style, layout.containerStyle);
 
     positionElement(surveyContainer, trial.coordinates);
     surveyContainer.style.transform = "translate(-50%, -50%)";
@@ -158,10 +150,9 @@ class SurveyjsComponent {
       );
     }
 
-    // Save themeVariables BEFORE creating the model (Model doesn't preserve custom properties)
-    const themeVariables = trial.survey_json.themeVariables || {};
-
-    this.survey = new Model(trial.survey_json);
+    const { definition, theme } = resolveSurveyDefinition(trial.survey_json);
+    this.survey = new Model(definition);
+    if (layout.width !== null) this.survey.widthMode = "responsive";
     if (
       trial.survey_function !== null &&
       typeof trial.survey_function === "function"
@@ -169,16 +160,7 @@ class SurveyjsComponent {
       trial.survey_function(this.survey);
     }
 
-    // Apply theme using the saved themeVariables
-    if (Object.keys(themeVariables).length > 0) {
-      console.log("Applying theme with variables:", themeVariables);
-      this.survey.applyTheme({
-        cssVariables: themeVariables,
-        themeName: "plain",
-        colorPalette: "light",
-        isPanelless: false,
-      });
-    }
+    if (theme) this.survey.applyTheme(theme);
     this.survey.onValidateQuestion.add((_sender, { question, errors }) => {
       if (!(question instanceof QuestionImagePickerModel)) return;
       const choices = question.visibleChoices as ImageItemValue[];
@@ -215,11 +197,12 @@ class SurveyjsComponent {
         onResponse();
       }
     });
-    const survey_container = this.createSurveyContainer(
-      surveyContainer,
-      trial.min_width || "min(100cqw, 800px)",
-    );
-    this.survey.render(survey_container);
+    const surveyHost = document.createElement("div");
+    surveyHost.classList.add("jspsych-survey-container");
+    surveyHost.style.textAlign = "initial";
+    Object.assign(surveyHost.style, layout.hostStyle);
+    surveyContainer.appendChild(surveyHost);
+    this.survey.render(surveyHost);
     if (this.timing) {
       this.timing.onStart((timestamp: number) => {
         this.startTime = timestamp;

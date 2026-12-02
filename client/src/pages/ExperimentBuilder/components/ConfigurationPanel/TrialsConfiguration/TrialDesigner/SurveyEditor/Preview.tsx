@@ -5,6 +5,7 @@ import { Survey } from "survey-react-ui";
 import { useExperimentID } from "../../../../../hooks/useExperimentID";
 import { resolveMediaPreviewUrl } from "../../../../../utils/resolveMediaPreviewUrl";
 import { mapSurveyImageLinks } from "../../utils/surveyImageLinks";
+import { resolveSurveyDefinition } from "../../../../../../../../../shared/dynamic-layout/survey";
 import "survey-core/survey-core.min.css";
 
 interface SurveyPreviewProps {
@@ -121,9 +122,8 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
         return copy;
       };
 
-      const sanitized = sanitizeSurveyJson(
-        surveyJson as Record<string, unknown>,
-      );
+      const { definition, theme } = resolveSurveyDefinition(surveyJson);
+      const sanitized = sanitizeSurveyJson(definition);
 
       // Crear el modelo de la encuesta (forzar recreación para aplicar nuevos temas)
       const model = new Model(
@@ -136,18 +136,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
         model.mode = "display";
       }
 
-      // Aplicar tema personalizado del usuario
-      const customTheme =
-        (surveyJson.themeVariables as Record<string, string>) || {};
-
-      if (Object.keys(customTheme).length > 0) {
-        model.applyTheme({
-          cssVariables: customTheme,
-          themeName: "plain",
-          colorPalette: "light",
-          isPanelless: false,
-        });
-      }
+      if (theme) model.applyTheme(theme);
 
       setSurvey(model);
       setError(null);
@@ -198,10 +187,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
 
   return (
     <div>
-      <Survey
-        key={JSON.stringify(surveyJson.themeVariables || {})}
-        model={survey}
-      />
+      <Survey model={survey} />
     </div>
   );
 };

@@ -9,7 +9,7 @@ export const SURVEY_CONTENT_SCALE = Object.freeze({
   default: 100,
 });
 
-type SurveyLayoutConfig = {
+export type SurveyLayoutConfig = {
   survey_width?: unknown;
   survey_height?: unknown;
   min_width?: unknown;
@@ -111,4 +111,26 @@ export function resolveSurveyThemeVariables({
     "--sjs-font-size": scaledLength(variables["--sjs-font-size"], 16, scale),
     "--sjs-base-unit": scaledLength(variables["--sjs-base-unit"], 8, scale),
   };
+}
+
+export function resolveSurveyDefinition(input: unknown) {
+  const parsed: unknown = typeof input === "string" ? JSON.parse(input) : input;
+  const config =
+    parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  const { contentScale, themeVariables, ...definition } = config;
+  const cssVariables = resolveSurveyThemeVariables({
+    contentScale,
+    themeVariables,
+  });
+  const theme = Object.keys(cssVariables).length
+    ? {
+        cssVariables,
+        themeName: "plain",
+        colorPalette: "light" as const,
+        isPanelless: false,
+      }
+    : null;
+  return { definition, theme };
 }

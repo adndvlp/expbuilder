@@ -27,6 +27,10 @@ export default function RuntimeCopyNode({
 }: Props) {
   const experimentID = useExperimentID();
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const surveyLayoutRef = useRef<
+    ReturnType<typeof renderRuntimeCopy>["updateSurveyLayout"]
+  >(undefined);
+  const { survey_width, survey_height, min_width } = node.component.config ?? {};
   const renderSignature = useMemo(
     () => getRuntimeRenderSignature(node),
     [node],
@@ -59,7 +63,9 @@ export default function RuntimeCopyNode({
       );
       host.appendChild(createRuntimeCopyErrorMessage(node.component.type));
     }
+    surveyLayoutRef.current = rendered?.updateSurveyLayout;
     return () => {
+      surveyLayoutRef.current = undefined;
       rendered?.destroy();
     };
   }, [
@@ -69,6 +75,10 @@ export default function RuntimeCopyNode({
     renderSignature,
     uploadedFiles,
   ]);
+
+  useLayoutEffect(() => {
+    surveyLayoutRef.current?.({ survey_width, survey_height, min_width });
+  }, [survey_width, survey_height, min_width]);
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -168,12 +178,18 @@ function getRuntimeRenderSignature(node: HtmlSceneNode) {
   delete contentConfig.coordinates;
   delete contentConfig.rotation;
   delete contentConfig.zIndex;
+  const isSurvey = component.type === "SurveyComponent";
+  if (isSurvey) {
+    delete contentConfig.survey_width;
+    delete contentConfig.survey_height;
+    delete contentConfig.min_width;
+  }
   return JSON.stringify({
     id: component.id,
     type: component.type,
     config: contentConfig,
-    width: component.width,
-    height: component.height,
+    width: isSurvey ? undefined : component.width,
+    height: isSurvey ? undefined : component.height,
     inputWidth: component.inputWidth,
     inputFontSize: component.inputFontSize,
     textFontSize: component.textFontSize,

@@ -3,6 +3,11 @@ import { createRoot } from "react-dom/client";
 import { Model } from "survey-core";
 import { mapSurveyImageLinks } from "../../utils/surveyImageLinks";
 import { Survey } from "survey-react-ui";
+import {
+  resolveSurveyDefinition,
+  resolveSurveyLayout,
+  type SurveyLayoutConfig,
+} from "../../../../../../../../../shared/dynamic-layout/survey";
 import "survey-core/survey-core.min.css";
 import imagePlaceholder from "../../../../../../../assets/image.png";
 import type { PreviewViewport, TrialComponent } from "../types";
@@ -32,6 +37,7 @@ import { renderPreviewTextComponent } from "./runtimePreviewText";
 type RuntimeCopy = {
   element: HTMLElement;
   destroy: () => void;
+  updateSurveyLayout?: (config: SurveyLayoutConfig) => void;
 };
 
 type AssetResolver = (value: string) => string;
@@ -133,85 +139,50 @@ function resolveComponentConfig(
   return config;
 }
 
-function resolveEditorViewportLength(value: any, canvasWidth: number) {
-  const raw = String(value || "min(100cqw, 800px)");
-  return raw.replace(
-    /(-?\d+(?:\.\d+)?)(?:vw|cqw)\b/gi,
-    (_match, amount) => `${(Number(amount) / 100) * canvasWidth}px`,
-  );
-}
-
 function renderPreviewSurveyComponent(
   container: HTMLElement,
   config: any,
   previewViewport: PreviewViewport,
   resolveAsset: AssetResolver,
 ): RuntimeCopy {
-  const surveyJson =
-    config.survey_json && typeof config.survey_json === "object"
-      ? mapSurveyImageLinks(
-          JSON.parse(JSON.stringify(config.survey_json)),
-          resolveAsset,
-        )
-      : {};
-  const themeVariables = (surveyJson.themeVariables || {}) as Record<
-    string,
-    unknown
-  >;
-  const survey = new Model(surveyJson);
+  const { definition, theme } = resolveSurveyDefinition(config.survey_json);
+  const survey = new Model(
+    mapSurveyImageLinks(JSON.parse(JSON.stringify(definition)), resolveAsset),
+  );
+  const autoWidthMode = survey.widthMode;
+  if (resolveSurveyLayout(config, previewViewport).width !== null) {
+    survey.widthMode = "responsive";
+  }
+  const initialWidthMode = survey.widthMode;
 
   if (typeof config.survey_function === "function") {
     config.survey_function(survey);
   }
-  const applyTheme = (
-    survey as unknown as {
-      applyTheme?: (theme: {
-        cssVariables: Record<string, unknown>;
-        themeName: string;
-        colorPalette: string;
-        isPanelless: boolean;
-      }) => void;
-    }
-  ).applyTheme;
-  if (
-    Object.keys(themeVariables).length > 0 &&
-    typeof applyTheme === "function"
-  ) {
-    applyTheme.call(survey, {
-      cssVariables: themeVariables,
-      themeName: "plain",
-      colorPalette: "light",
-      isPanelless: false,
-    });
-  }
-  const onValidateQuestion = (
-    survey as unknown as {
-      onValidateQuestion?: { add?: (handler: unknown) => void };
-    }
-  ).onValidateQuestion;
+  const widthModeOverridden = survey.widthMode !== initialWidthMode;
+  if (theme && typeof survey.applyTheme === "function") survey.applyTheme(theme);
   if (
     typeof config.validation_function === "function" &&
-    typeof onValidateQuestion?.add === "function"
+    typeof survey.onValidateQuestion?.add === "function"
   ) {
-    onValidateQuestion.add(config.validation_function);
+    survey.onValidateQuestion.add(config.validation_function);
   }
 
-  const rendered = renderPreviewSurveyContainer(
-    container,
-    {
-      ...config,
-      min_width: resolveEditorViewportLength(
-        config.min_width,
-        previewViewport.width,
-      ),
-    },
-    { coordinateMode: "none" },
-  );
+  const rendered = renderPreviewSurveyContainer(container, config, {
+    coordinateMode: "none",
+    previewViewport,
+  });
   const root = createRoot(rendered.surveyHost);
   root.render(React.createElement(Survey, { model: survey }));
 
   return {
     element: rendered.element,
+    updateSurveyLayout(next) {
+      const { width } = rendered.updateLayout(next);
+      if (!widthModeOverridden) {
+        const mode = width === null ? autoWidthMode : "responsive";
+        if (mode !== survey.widthMode) survey.widthMode = mode;
+      }
+    },
     destroy() {
       root.unmount();
       rendered.element.remove();

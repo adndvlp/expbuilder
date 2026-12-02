@@ -3,6 +3,10 @@ import {
   resolvePreviewParam,
   type RenderContext,
 } from "./runtimePreviewShared";
+import {
+  resolveSurveyLayout,
+  type SurveyLayoutConfig,
+} from "../../../../../../../../../shared/dynamic-layout/survey";
 
 export function renderPreviewInputComponent(
   container: HTMLElement,
@@ -166,28 +170,43 @@ export function renderPreviewSurveyContainer(
 ) {
   const surveyContainer = document.createElement("div");
   surveyContainer.id = "jspsych-survey-surveyjs-container";
-  surveyContainer.style.maxHeight = context.previewViewport
-    ? `${context.previewViewport.height * 0.9}px`
-    : "90cqh";
-  surveyContainer.style.overflowY = "auto";
-  surveyContainer.style.overflowX = "hidden";
   applyPreviewPosition(surveyContainer, config, context);
 
   const innerContainer = document.createElement("div");
   innerContainer.classList.add("jspsych-survey-container");
   innerContainer.style.textAlign = "initial";
-  innerContainer.style.minWidth = resolvePreviewParam(
-    config.min_width,
-    "min(100cqw, 800px)",
-  );
-  innerContainer.style.overflowY = "auto";
-  innerContainer.style.overflowX = "auto";
   surveyContainer.appendChild(innerContainer);
+
+  const updateLayout = (next: SurveyLayoutConfig) => {
+    const viewport = context.previewViewport;
+    const layout = resolveSurveyLayout(
+      {
+        survey_width: resolvePreviewParam<unknown>(next.survey_width, null),
+        survey_height: resolvePreviewParam<unknown>(next.survey_height, null),
+        min_width: resolvePreviewParam<unknown>(next.min_width, null),
+      },
+      viewport,
+    );
+    if (viewport && layout.height === null) {
+      layout.containerStyle.maxHeight = `${viewport.height * 0.9}px`;
+    }
+    if (viewport && layout.width === null) {
+      layout.hostStyle.minWidth = layout.hostStyle.minWidth.replace(
+        /(-?\d+(?:\.\d+)?)(?:vw|cqw)\b/gi,
+        (_match, amount) => `${(Number(amount) / 100) * viewport.width}px`,
+      );
+    }
+    Object.assign(surveyContainer.style, layout.containerStyle);
+    Object.assign(innerContainer.style, layout.hostStyle);
+    return layout;
+  };
+  updateLayout(config);
 
   container.appendChild(surveyContainer);
   return {
     element: surveyContainer,
     surveyHost: innerContainer,
+    updateLayout,
   };
 }
 
