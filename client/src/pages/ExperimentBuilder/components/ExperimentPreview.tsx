@@ -34,6 +34,7 @@ function ExperimentPreview({
   const { trialUrl } = useUrl();
   const [started, setStarted] = useState(autoStart);
   const [key, setKey] = useState(autoStart ? 1 : 0);
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   const { isDevMode, isSaveMode, code } = useDevMode();
 
@@ -124,7 +125,10 @@ function ExperimentPreview({
               generators.getLoop,
             );
 
-        if (!generatedCode) return;
+        if (!generatedCode) {
+          if (autoStart) setPreviewFailed(true);
+          return;
+        }
 
         const selectionName =
           selectedTrial?.name || selectedLoop?.name || "preview";
@@ -138,18 +142,26 @@ function ExperimentPreview({
 
       if (!active) return;
 
-      await fetch(`${API_URL}/api/trials-preview/${experimentID}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          generatedCode: generatedPreviewCode,
-        }),
-        credentials: "include",
-        mode: "cors",
-        signal: abortController.signal,
-      });
+      const response = await fetch(
+        `${API_URL}/api/trials-preview/${experimentID}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            generatedCode: generatedPreviewCode,
+          }),
+          credentials: "include",
+          mode: "cors",
+          signal: abortController.signal,
+        },
+      );
+      if (response?.ok === false)
+        throw new Error("Could not build the preview");
 
-      if (active) setKey((prev) => prev + 1);
+      if (active) {
+        setPreviewFailed(false);
+        setKey((prev) => prev + 1);
+      }
     };
 
     void generateAndSendCode().catch((error: unknown) => {
@@ -157,6 +169,7 @@ function ExperimentPreview({
         return;
       }
       console.error("Error generating experiment preview:", error);
+      setPreviewFailed(true);
     });
 
     return () => {
@@ -165,6 +178,7 @@ function ExperimentPreview({
     };
   }, [
     started,
+    autoStart,
     code,
     isDevMode,
     isSaveMode,
@@ -219,22 +233,34 @@ function ExperimentPreview({
               background: "var(--neutral-light, #e5e7eb)",
             }}
           >
-            <iframe
-              key={key}
-              src={trialUrl}
-              title="Experiment Preview"
-              style={{
-                border: "none",
-                width: previewViewport ? `${previewViewport.width}px` : "100%",
-                height: previewViewport
-                  ? `${previewViewport.height}px`
-                  : "60vh",
-                flexShrink: 0,
-                transform: `scale(${scale})`,
-                transformOrigin: "center center",
-                boxShadow: "0 4px 24px rgba(0,0,0,0.18)",
-              }}
-            />
+            {autoStart && key === 1 ? (
+              previewFailed ? (
+                <div role="alert">
+                  Could not build the preview. Stop Demo and try again.
+                </div>
+              ) : (
+                <div role="status">Preparing preview…</div>
+              )
+            ) : (
+              <iframe
+                key={key}
+                src={trialUrl}
+                title="Experiment Preview"
+                style={{
+                  border: "none",
+                  width: previewViewport
+                    ? `${previewViewport.width}px`
+                    : "100%",
+                  height: previewViewport
+                    ? `${previewViewport.height}px`
+                    : "60vh",
+                  flexShrink: 0,
+                  transform: `scale(${scale})`,
+                  transformOrigin: "center center",
+                  boxShadow: "0 4px 24px rgba(0,0,0,0.18)",
+                }}
+              />
+            )}
           </div>
         </div>
       )}

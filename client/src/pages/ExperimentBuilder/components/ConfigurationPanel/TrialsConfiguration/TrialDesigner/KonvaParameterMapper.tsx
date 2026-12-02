@@ -1,5 +1,8 @@
 import { useMemo, useCallback } from "react";
 import { ComponentMetadata } from "../hooks/useComponentMetadata";
+import SurveySizeFields, {
+  SURVEY_SIZE_KEYS,
+} from "./components/SurveySizeFields";
 import { TrialComponent } from "./types";
 import { syncConfigToComponent } from "./syncConfigToComponent";
 import ParameterMapper from "../ParameterMapper";
@@ -67,16 +70,13 @@ function KonvaParameterMapper({
     });
   };
 
-  // Memoize component-specific columnMapping from component's config
   const componentColumnMapping = useMemo(() => {
     if (!selectedId) return {};
     const component = components.find((c) => c.id === selectedId);
     if (!component) return {};
-    // Convert component.config to columnMapping format
     return component.config || {};
   }, [selectedId, components]);
 
-  // Handle component parameter changes
   const handleComponentColumnMappingChange = useCallback(
     (updateFn: any) => {
       /* v8 ignore start -- ParameterMapper is only rendered while selectedId exists. */
@@ -94,9 +94,6 @@ function KonvaParameterMapper({
               ? updateFn(comp.config || {})
               : updateFn;
 
-          // Sync ALL config keys that have a Konva visual counterpart
-          // (coordinates → x/y, width, height, rotation, zIndex,
-          //  and per-component style fields like button colours)
           return syncConfigToComponent(
             comp,
             newConfig,
@@ -107,7 +104,7 @@ function KonvaParameterMapper({
 
         if (onAutoSave) {
           const config = generateConfigFromComponents(updatedComponents);
-          setTimeout(() => onAutoSave(config), 100);
+          onAutoSave(config);
         }
 
         return updatedComponents;
@@ -123,6 +120,7 @@ function KonvaParameterMapper({
       canvasWidth,
     ],
   );
+  const isSurvey = selectedComponent?.type === "SurveyComponent";
   return (
     <div
       style={{
@@ -157,7 +155,6 @@ function KonvaParameterMapper({
           color: "#e5edf3",
         }}
       >
-        {/* Show component parameters if a component is selected */}
         {selectedId && selectedComponent ? (
           <div>
             <div
@@ -197,7 +194,13 @@ function KonvaParameterMapper({
                 {selectedComponent.type.replace(/Component$/, "")}
               </div>
             </div>
-
+            {isSurvey && (
+              <SurveySizeFields
+                key={selectedId}
+                config={componentColumnMapping}
+                onChange={handleComponentColumnMappingChange}
+              />
+            )}
             {metadataLoading ? (
               <div
                 style={{
@@ -210,8 +213,9 @@ function KonvaParameterMapper({
               </div>
             ) : componentMetadata ? (
               <ParameterMapper
-                parameters={Object.entries(componentMetadata.parameters).map(
-                  ([key, param]) => ({
+                parameters={Object.entries(componentMetadata.parameters)
+                  .filter(([key]) => !isSurvey || !SURVEY_SIZE_KEYS.some((sizeKey) => sizeKey === key))
+                  .map(([key, param]) => ({
                     key,
                     label:
                       (param as any).pretty_name ||
@@ -219,8 +223,7 @@ function KonvaParameterMapper({
                         .replace(/_/g, " ")
                         .replace(/\b\w/g, (l: string) => l.toUpperCase()),
                     type: (param as any).type,
-                  }),
-                )}
+                  }))}
                 columnMapping={componentColumnMapping}
                 setColumnMapping={handleComponentColumnMappingChange}
                 csvColumns={csvColumns}

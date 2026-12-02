@@ -110,8 +110,8 @@ function renderDesigner(columnMapping: Record<string, any> = trialMapping()) {
   return { ...result, props, onSave, onAutoSave, setAppearance };
 }
 
-function save(onSave: ReturnType<typeof vi.fn>) {
-  fireEvent.click(screen.getByText("Save"));
+async function save(onSave: ReturnType<typeof vi.fn>) {
+  await act(async () => { fireEvent.click(screen.getByText("Save")); });
   return onSave.mock.calls.at(-1)![0];
 }
 
@@ -147,12 +147,12 @@ describe("TrialDesigner screen preview", () => {
     vi.unstubAllGlobals();
   });
 
-  it("fits the same composition in every preset without changing the export or autosaving", () => {
+  it("fits the same composition in every preset without changing the export or autosaving", async () => {
     const mapping = trialMapping();
     const originalMapping = structuredClone(mapping);
     const { onSave, onAutoSave, setAppearance } = renderDesigner(mapping);
     const originalComponents = screen.getByTestId("canvas").textContent;
-    const baseline = save(onSave);
+    const baseline = await save(onSave);
     expect(JSON.parse(originalComponents!)[0]).toMatchObject({
       x: expect.closeTo(1408),
       y: 580,
@@ -169,14 +169,14 @@ describe("TrialDesigner screen preview", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByTestId("canvas").textContent).toBe(originalComponents);
-    expect(save(onSave)).toEqual(baseline);
+    expect(await save(onSave)).toEqual(baseline);
     fireEvent.click(toggle);
 
     for (const preset of DEVICE_PRESETS) {
       fireEvent.click(
         screen.getByTitle(`${preset.label} — ${preset.description}`),
       );
-      act(() => vi.advanceTimersByTime(200));
+      await act(() => vi.advanceTimersByTimeAsync(200));
       expectViewport(preset.width, preset.height);
       const projected = JSON.parse(
         screen.getByTestId("canvas").textContent!,
@@ -185,7 +185,7 @@ describe("TrialDesigner screen preview", () => {
       expect(projected.y).toBeCloseTo(1450 * 0.4);
       expect(projected.width).toBeCloseTo(2560 * 0.25);
       expect(projected.height).toBeCloseTo(2560 * 0.1);
-      expect(save(onSave)).toEqual(baseline);
+      expect(await save(onSave)).toEqual(baseline);
     }
 
     expect(onAutoSave).not.toHaveBeenCalled();
@@ -193,9 +193,9 @@ describe("TrialDesigner screen preview", () => {
     expect(mapping).toEqual(originalMapping);
   });
 
-  it("keeps custom sizes and panel resizes transient, and restores the preview on reopen", () => {
+  it("keeps custom sizes and panel resizes transient, and restores the preview on reopen", async () => {
     const { onSave, onAutoSave, props, rerender } = renderDesigner();
-    const baseline = save(onSave);
+    const baseline = await save(onSave);
     fireEvent.click(screen.getByTitle("Custom size"));
     fireEvent.change(screen.getByPlaceholderText("W"), {
       target: { value: "900" },
@@ -211,22 +211,22 @@ describe("TrialDesigner screen preview", () => {
       viewport.resize();
     });
     expectViewport(900, 600);
-    expect(save(onSave)).toEqual(baseline);
+    expect(await save(onSave)).toEqual(baseline);
     rerender(<TrialDesigner {...props} isOpen={false} />);
     rerender(<TrialDesigner {...props} columnMapping={baseline} />);
     expect(screen.getByText("900×600px")).toBeInTheDocument();
     expectViewport(900, 600);
-    expect(save(onSave)).toEqual(baseline);
-    act(() => vi.advanceTimersByTime(200));
+    expect(await save(onSave)).toEqual(baseline);
+    await act(() => vi.advanceTimersByTimeAsync(200));
     expect(onAutoSave).not.toHaveBeenCalled();
   });
 
-  it("autosaves actual edits on a mobile preview in the original coordinate system", () => {
+  it("autosaves actual edits on a mobile preview in the original coordinate system", async () => {
     const { onSave, onAutoSave } = renderDesigner();
-    const baseline = save(onSave);
+    const baseline = await save(onSave);
     fireEvent.click(screen.getByTitle("Mobile — 375 × 725"));
     fireEvent.click(screen.getByText("Edit text"));
-    act(() => vi.advanceTimersByTime(200));
+    await act(() => vi.advanceTimersByTimeAsync(200));
     const edited = onAutoSave.mock.calls.at(-1)![0];
     expect(edited.response_components).toEqual(baseline.response_components);
     expect(edited.components.value[0]).toEqual({
@@ -235,20 +235,20 @@ describe("TrialDesigner screen preview", () => {
     });
   });
 
-  it("keeps screen choices local for new trials", () => {
+  it("keeps screen choices local for new trials", async () => {
     vi.stubGlobal("screen", { width: 1440, height: 900 });
     const { onSave, onAutoSave } = renderDesigner({});
-    const baseline = save(onSave);
+    const baseline = await save(onSave);
     for (const preset of DEVICE_PRESETS) {
       fireEvent.click(
         screen.getByTitle(`${preset.label} — ${preset.description}`),
       );
-      expect(save(onSave)).toEqual(baseline);
+      expect(await save(onSave)).toEqual(baseline);
     }
     vi.stubGlobal("screen", { width: 1063, height: 696 });
     fireEvent.click(screen.getByTitle("Mobile — 375 × 725"));
-    expect(save(onSave)).toEqual(baseline);
-    act(() => vi.advanceTimersByTime(200));
+    expect(await save(onSave)).toEqual(baseline);
+    await act(() => vi.advanceTimersByTimeAsync(200));
     expect(onAutoSave).not.toHaveBeenCalled();
   });
 

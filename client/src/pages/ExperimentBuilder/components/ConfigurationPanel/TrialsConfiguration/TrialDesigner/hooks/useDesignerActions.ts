@@ -86,7 +86,7 @@ export function useDesignerActions(args: Args) {
         );
         if (args.onAutoSave) {
           const config = args.generateConfig(updated);
-          setTimeout(() => args.onAutoSave?.(config), 100);
+          args.onAutoSave(config);
         }
         return updated;
       });

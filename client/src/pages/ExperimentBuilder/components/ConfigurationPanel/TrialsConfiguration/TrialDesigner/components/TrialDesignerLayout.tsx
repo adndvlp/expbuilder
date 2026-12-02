@@ -13,6 +13,7 @@ interface TrialDesignerLayoutProps {
   canvasProps: ComponentProps<typeof KonvaCanvas>;
   contextMenuProps: ComponentProps<typeof CanvasContextMenu>;
   isDemoRunning: boolean;
+  saveError?: string | null;
   mapperProps: ComponentProps<typeof KonvaParameterMapper>;
   modalProps: Omit<ComponentProps<typeof Modal>, "children">;
   previewProps: ComponentProps<typeof ExperimentPreview>;
@@ -27,6 +28,7 @@ export default function TrialDesignerLayout({
   canvasProps,
   contextMenuProps,
   isDemoRunning,
+  saveError,
   mapperProps,
   modalProps,
   previewProps,
@@ -39,6 +41,11 @@ export default function TrialDesignerLayout({
     <Modal {...modalProps}>
       <div style={rootStyle}>
         <PreviewViewportBar {...toolbarProps} />
+        {saveError && (
+          <div role="alert" style={saveErrorStyle}>
+            {saveError}
+          </div>
+        )}
         {isDemoRunning && (
           <div style={previewOverlayStyle}>
             <ExperimentPreview {...previewProps} />
@@ -58,7 +65,10 @@ export default function TrialDesignerLayout({
           )}
         </div>
         <CanvasContextMenu {...contextMenuProps} />
-        <ActionButtons {...actionProps} />
+        <ActionButtons
+          {...actionProps}
+          onAutoSave={saveError ? undefined : actionProps.onAutoSave}
+        />
       </div>
     </Modal>
   );
@@ -69,6 +79,12 @@ const rootStyle = {
   flexDirection: "column" as const,
   height: "100%",
   width: "100%",
+};
+
+const saveErrorStyle = {
+  padding: "8px 12px",
+  color: "#991b1b",
+  background: "#fef2f2",
 };
 
 const previewOverlayStyle = {

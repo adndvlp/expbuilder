@@ -114,7 +114,7 @@ export default function handleDrop({
     // Trigger autosave
     if (onAutoSave) {
       const config = generateConfigFromComponents(updatedComponents);
-      setTimeout(() => onAutoSave(config), 100);
+      onAutoSave(config);
     }
 
     return updatedComponents;

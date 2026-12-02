@@ -1,4 +1,5 @@
 import { PreviewViewport, ComponentType, TrialComponent } from "../types";
+import { resolveSurveyLayout } from "../../../../../../../../../shared/dynamic-layout/survey";
 
 export const EXPERIMENTAL_HTML_SCENE_ENABLED = true;
 
@@ -172,15 +173,21 @@ export function getHtmlSceneNode(
     explicitHtmlSize ||
     metrics?.[component.id] ||
     fallbackSize(component, previewViewport);
+  const surveySize = component.type === "SurveyComponent" ? resolveSurveyLayout({
+    survey_width: getConfigValue(component, "survey_width", null),
+    survey_height: getConfigValue(component, "survey_height", null),
+  }, previewViewport) : null;
+  const width = surveySize?.width ?? size.width;
+  const height = surveySize?.height ?? size.height;
   return {
     id: component.id,
     type: component.type,
     x: component.x,
     y: component.y,
-    left: component.x - size.width / 2,
-    top: component.y - size.height / 2,
-    width: size.width,
-    height: size.height,
+    left: component.x - width / 2,
+    top: component.y - height / 2,
+    width,
+    height,
     rotation: component.rotation || 0,
     zIndex: component.zIndex ?? 0,
     component,

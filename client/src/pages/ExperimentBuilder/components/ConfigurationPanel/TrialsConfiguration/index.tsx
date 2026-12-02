@@ -134,11 +134,12 @@ function TrialsConfig({ pluginName }: Props) {
 
   // Guardar campo individual (para autoguardado granular)
   const saveField = async (fieldName: string, value: any) => {
-    if (!selectedTrial) return;
+    if (!selectedTrial) return false;
     const success = await updateTrialField(selectedTrial.id, fieldName, value);
     if (success) {
       showSaveIndicator(fieldName);
     }
+    return success;
   };
 
   // Guardar nombre del trial

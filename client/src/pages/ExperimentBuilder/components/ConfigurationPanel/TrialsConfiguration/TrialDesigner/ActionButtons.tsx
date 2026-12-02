@@ -7,7 +7,7 @@ type Props = {
   generateConfigFromComponents: (
     comps: TrialComponent[],
   ) => Record<string, any>;
-  onSave: (config: any) => void;
+  onSave: (config: any) => unknown;
   components: TrialComponent[];
 };
 
@@ -22,8 +22,14 @@ function ActionButtons({
   // Export configuration
   const handleExport = () => {
     const config = generateConfigFromComponents(components);
-    onSave(config);
-    onClose();
+    const result = onSave(config);
+    if (result instanceof Promise) {
+      void result.then((saved) => {
+        if (saved !== false) onClose();
+      });
+    } else if (result !== false) {
+      onClose();
+    }
   };
   return (
     <div

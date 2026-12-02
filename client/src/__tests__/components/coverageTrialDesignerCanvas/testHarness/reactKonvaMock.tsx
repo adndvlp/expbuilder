@@ -8,9 +8,12 @@ vi.mock("react-konva", async () => {
   function nodeApi(props: any) {
     let scaleX = 1.5;
     let scaleY = 1.4;
+    let position = { x: (props.x ?? 0) + 12, y: (props.y ?? 0) + 18 };
     return {
-      x: () => (props.x ?? 0) + 12,
-      y: () => (props.y ?? 0) + 18,
+      x: () => position.x,
+      y: () => position.y,
+      position: (next: typeof position) => { position = next; },
+      scale: (next: { x: number; y: number }) => { scaleX = next.x; scaleY = next.y; },
       rotation: () => (props.rotation ?? 0) + 5,
       scaleX: (next?: number) => {
         if (next !== undefined) scaleX = next;
@@ -53,6 +56,8 @@ vi.mock("react-konva", async () => {
     React.useImperativeHandle(ref, () => ({
       nodes: vi.fn(),
       getLayer: () => ({ batchDraw: vi.fn() }),
+      getActiveAnchor: () => "bottom-right",
+      isTransforming: () => false,
     }));
     return (
       <div data-testid="konva-transformer">

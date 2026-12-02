@@ -63,6 +63,7 @@ const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
   }, [isOpen, value]);
 
   const handleSave = () => {
+    if (autoSaveTimeoutRef.current) clearTimeout(autoSaveTimeoutRef.current);
     onChange(ensureQuestionNames(surveyJson));
     onClose();
   };

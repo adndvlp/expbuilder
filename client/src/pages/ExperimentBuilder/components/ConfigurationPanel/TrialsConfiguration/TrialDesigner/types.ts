@@ -67,8 +67,8 @@ export const DEFAULT_PREVIEW_VIEWPORT: PreviewViewport = {
 export type KonvaTrialDesignerProps = {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (config: any) => void;
-  onAutoSave?: (config: any) => void;
+  onSave: (config: any) => unknown;
+  onAutoSave?: KonvaTrialDesignerProps["onSave"];
   isAutoSaving?: boolean;
   initialConfig?: any;
   parameters: any[];
