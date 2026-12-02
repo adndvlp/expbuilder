@@ -61,6 +61,18 @@ const info = {
       type: ParameterType.STRING,
       default: "min(100cqw, 800px)",
     },
+    survey_width: {
+      type: ParameterType.INT,
+      default: null,
+      pretty_name: "Width",
+      description: "Explicit survey width in logical scene pixels. Null uses automatic width.",
+    },
+    survey_height: {
+      type: ParameterType.INT,
+      default: null,
+      pretty_name: "Height",
+      description: "Explicit survey height in logical scene pixels. Null uses automatic height.",
+    },
     /** Position coordinates for the survey. x and y range from -100 to 100 around the presentation area center. */
     coordinates: {
       type: ParameterType.OBJECT,

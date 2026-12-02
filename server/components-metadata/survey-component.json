@@ -19,7 +19,7 @@
     },
     "min_width": {
       "type": "string",
-      "default": "min(100vw, 800px)"
+      "default": "min(100cqw, 800px)"
     },
     "coordinates": {
       "type": "object",
