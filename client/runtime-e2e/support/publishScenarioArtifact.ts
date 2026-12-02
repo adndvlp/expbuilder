@@ -8,6 +8,7 @@ export async function publishScenarioArtifact(
   page: Page,
   experimentId: string,
   localUrl: string,
+  generatedPublicCode?: string,
 ) {
   await page
     .context()
@@ -18,14 +19,18 @@ export async function publishScenarioArtifact(
       "utf8",
     ),
   );
-  const local = load(await (await page.request.get(localUrl)).text());
+  const code =
+    generatedPublicCode ??
+    load(await (await page.request.get(localUrl)).text())(
+      "script#generated-script",
+    ).text();
   const response = await page.request.post(
     `${runtimeApiBaseUrl}/api/publish-experiment/${experimentId}`,
     {
       data: {
         uid: "runtime-test-user",
         storage: "googledrive",
-        generatedPublicCode: local("script#generated-script").text(),
+        generatedPublicCode: code,
       },
     },
   );

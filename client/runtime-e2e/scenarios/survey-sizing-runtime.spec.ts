@@ -1,14 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import { RuntimeObserver } from "../runtime/RuntimeObserver";
+import { publishSurveyScenario } from "../support/publicSurveyRuntime";
 import { typed } from "../support/responsiveScene";
 import { loadPersistedSession, runtimeApiBaseUrl } from "../support/session";
 
-test("[RUNTIME-SURVEY-SIZING] sizes and scales a scrollable survey and saves its response", async ({
-  page,
-}) => {
+async function authorSurvey(mode: "local" | "public", contentScale: number) {
   const author = new ScenarioAuthor(runtimeApiBaseUrl);
-  await author.createExperiment(`survey-sizing-${Date.now()}`);
+  await author.createExperiment(`survey-sizing-${mode}-${Date.now()}`);
   await author.createTrial("Survey");
   await author.configureDynamicTrial("Survey", {
     components: typed([]),
@@ -23,7 +22,7 @@ test("[RUNTIME-SURVEY-SIZING] sizes and scales a scrollable survey and saves its
         survey_json: typed({
           widthMode: "static",
           width: "1100px",
-          contentScale: 85,
+          contentScale,
           pages: [
             {
               elements: Array.from({ length: 6 }, (_, index) => ({
@@ -50,10 +49,12 @@ test("[RUNTIME-SURVEY-SIZING] sizes and scales a scrollable survey and saves its
     response_ends_trial: typed(true),
   });
 
-  const artifact = await author.compileAndBuild();
-  const runtime = new RuntimeObserver(page);
+  return { author, artifact: await author.compileAndBuild() };
+}
+
+async function completeSurvey(page: Page, url: string, themeLengths: string[]) {
   await page.setViewportSize({ width: 1280, height: 725 });
-  await page.goto(artifact.experimentUrl);
+  await page.goto(url);
 
   const box = page.locator("#jspsych-survey-surveyjs-container");
   const form = box.locator(".sd-root-modern");
@@ -82,10 +83,15 @@ test("[RUNTIME-SURVEY-SIZING] sizes and scales a scrollable survey and saves its
         style.getPropertyValue("--sjs-base-unit"),
       ];
     }),
-  ).toEqual(["13.6px", "6.8px"]);
+  ).toEqual(themeLengths);
 
   await page.getByPlaceholder("Answer 1").fill("First response");
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  await next.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => box.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0);
+  await next.click();
   const lastAnswer = page.getByPlaceholder("Last answer");
   await lastAnswer.fill("Last response");
   await lastAnswer.focus();
@@ -110,11 +116,55 @@ test("[RUNTIME-SURVEY-SIZING] sizes and scales a scrollable survey and saves its
 
   await page.getByRole("button", { name: "Complete", exact: true }).click();
   await expect(page.getByText("Experiment complete. Thank you!")).toBeVisible();
+}
+
+test("[RUNTIME-SURVEY-SIZING] sizes and scales a scrollable local survey and saves its response", async ({
+  page,
+}) => {
+  const { author, artifact } = await authorSurvey("local", 85);
+  const runtime = new RuntimeObserver(page);
+  await completeSurvey(page, artifact.experimentUrl, ["13.6px", "6.8px"]);
+
   const { session } = await loadPersistedSession(
     author.experimentId,
     await runtime.sessionId(),
   );
-  expect(JSON.stringify(session.data)).toContain('"first0":"First response"');
-  expect(JSON.stringify(session.data)).toContain('"last":"Last response"');
+  const responses = session.data.filter(
+    (row) => String(row.builder_id) === String(author.id("Survey")),
+  );
+  expect(responses).toHaveLength(1);
+  expect(JSON.stringify(responses[0])).toContain('"first0":"First response"');
+  expect(JSON.stringify(responses[0])).toContain('"last":"Last response"');
+  await runtime.assertNoRuntimeFailures();
+});
+
+test("[RUNTIME-SURVEY-SIZING-PUBLIC] completes a resized survey from the public artifact", async ({
+  page,
+}) => {
+  const { author, artifact } = await authorSurvey("public", 110);
+  const { url, uploads } = await publishSurveyScenario(
+    page,
+    author,
+    artifact.experimentUrl,
+  );
+  const runtime = new RuntimeObserver(page);
+  await completeSurvey(page, url, ["17.6px", "8.8px"]);
+  await expect(
+    page.locator(
+      'link[href="https://unpkg.com/@jspsych/plugin-survey@4.0.0/css/survey.css"]',
+    ),
+  ).toHaveCount(1);
+
+  const events = uploads
+    .filter((upload) => upload.action === "appendEvents")
+    .flatMap((upload) => upload.data.events ?? []);
+  expect(events).toHaveLength(1);
+  expect(JSON.stringify(events[0].payload)).toContain(
+    '"first0":"First response"',
+  );
+  expect(JSON.stringify(events[0].payload)).toContain('"last":"Last response"');
+  expect(
+    uploads.filter((upload) => upload.action === "completeSession"),
+  ).toEqual([expect.objectContaining({ expectedEventCount: 1 })]);
   await runtime.assertNoRuntimeFailures();
 });

@@ -49,3 +49,21 @@ The build outputs:
 
 - `dist/index.es.js`
 - `dist/index.iife.js`
+
+## Release 1.2.0
+
+SurveyComponent supports explicit `survey_width` and `survey_height` in design
+pixels and `survey_json.contentScale` for text and spacing. Existing surveys
+keep automatic dimensions and the default content scale when these values are
+absent. The release also includes the Survey fix for missing images.
+
+Build the workspace from the repository root before packing the release:
+
+```bash
+npm run build --workspace=jspsych-expbuilder-plugin-dynamic
+npm pack --workspace=jspsych-expbuilder-plugin-dynamic
+```
+
+Publish the package and confirm that its versioned browser bundle is available
+on unpkg before distributing an ExpBuilder build that publishes with 1.2.0.
+Republish existing experiments to apply the new version to their public HTML.
