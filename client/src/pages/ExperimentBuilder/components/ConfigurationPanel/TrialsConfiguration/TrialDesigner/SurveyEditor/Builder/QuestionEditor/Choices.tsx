@@ -1,8 +1,6 @@
 import { FiPlus } from "react-icons/fi";
 import { Question, ChoiceItem, UploadedFile } from "../types";
-import { getApiBaseUrl } from "../../../../../../../../../lib/apiBaseUrl";
-
-const API_URL = getApiBaseUrl();
+import { normalizeSurveyImageLink } from "../../../../utils/surveyImageLinks";
 
 type Props = {
   question: Question;
@@ -176,7 +174,7 @@ function Choices({
               </div>
               {question.type === "imagepicker" && (
                 <select
-                  value={choice.imageLink || ""}
+                  value={normalizeSurveyImageLink(choice.imageLink)}
                   onChange={(e) =>
                     onUpdateChoice(choiceIndex, "imageLink", e.target.value)
                   }
@@ -192,7 +190,7 @@ function Choices({
                 >
                   <option value="">Select image</option>
                   {imageFiles.map((f) => (
-                    <option key={f.url} value={`${API_URL}/${f.url}`}>
+                    <option key={f.url} value={f.url}>
                       {f.name}
                     </option>
                   ))}

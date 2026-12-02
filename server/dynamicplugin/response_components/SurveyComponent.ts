@@ -1,7 +1,12 @@
 import { positionElement } from "../layout/domLayout";
 import "survey-js-ui";
 import { ParameterType } from "jspsych";
-import { Model } from "survey-core";
+import {
+  AnswerRequiredError,
+  Model,
+  QuestionImagePickerModel,
+  type ImageItemValue,
+} from "survey-core";
 import { getResponseRT } from "../utils/PrecisionTiming";
 
 var version = "4.0.0";
@@ -92,7 +97,7 @@ const info = {
  */
 class SurveyjsComponent {
   private jsPsych: any;
-  private survey: any = null;
+  private survey: Model | null = null;
   private response: any = {};
   private rt: number = 0;
   private startTime: number = 0;
@@ -162,6 +167,20 @@ class SurveyjsComponent {
         isPanelless: false,
       });
     }
+    this.survey.onValidateQuestion.add((_sender, { question, errors }) => {
+      if (!(question instanceof QuestionImagePickerModel)) return;
+      const choices = question.visibleChoices as ImageItemValue[];
+      if (
+        choices.some((choice) => choice.imageLink?.trim() && !choice.contentNotLoaded)
+      ) return;
+
+      // SurveyJS disables choices with unavailable media. An empty picker
+      // cannot provide a required answer, so let the survey continue.
+      const requiredError = errors.findIndex(
+        (error) => error instanceof AnswerRequiredError,
+      );
+      if (requiredError !== -1) errors.splice(requiredError, 1);
+    });
     if (
       trial.validation_function &&
       typeof trial.validation_function === "function"

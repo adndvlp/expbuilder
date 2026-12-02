@@ -2,6 +2,9 @@
 import React, { useEffect, useState } from "react";
 import { Model } from "survey-core";
 import { Survey } from "survey-react-ui";
+import { useExperimentID } from "../../../../../hooks/useExperimentID";
+import { resolveMediaPreviewUrl } from "../../../../../utils/resolveMediaPreviewUrl";
+import { mapSurveyImageLinks } from "../../utils/surveyImageLinks";
 import "survey-core/survey-core.min.css";
 
 interface SurveyPreviewProps {
@@ -15,6 +18,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
 }) => {
   const [survey, setSurvey] = useState<Model | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const experimentID = useExperimentID();
 
   useEffect(() => {
     try {
@@ -102,7 +106,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
                       return {
                         value,
                         text,
-                        imageLink: String(cRecord["imageLink"]),
+                        imageLink: cRecord["imageLink"],
                       };
                     return { value, text };
                   },
@@ -122,7 +126,11 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
       );
 
       // Crear el modelo de la encuesta (forzar recreación para aplicar nuevos temas)
-      const model = new Model(sanitized);
+      const model = new Model(
+        mapSurveyImageLinks(sanitized, (link) =>
+          resolveMediaPreviewUrl(link, { experimentID }),
+        ),
+      );
 
       if (displayMode) {
         model.mode = "display";
@@ -147,7 +155,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
       setError(err instanceof Error ? err.message : "Invalid survey JSON");
       setSurvey(null);
     }
-  }, [displayMode, surveyJson]);
+  }, [displayMode, experimentID, surveyJson]);
 
   if (error) {
     return (

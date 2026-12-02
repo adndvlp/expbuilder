@@ -1,4 +1,5 @@
 import { mapFileToUrl } from "../../../../../utils/mapFileToUrl";
+import { mapSurveyImageLinks } from "../../utils/surveyImageLinks";
 
 // Helper para procesar componentes - remover valores undefined/null y mapear archivos
 export function processDynamicComponents(
@@ -72,6 +73,10 @@ export function processDynamicComponents(
     // para migrar trials antiguos que aún lo tengan guardado.
     if ("button_html" in processedComp) {
       delete processedComp.button_html;
+    }
+
+    if (processedComp.type === "SurveyComponent" && processedComp.survey_json) {
+      processedComp.survey_json = mapSurveyImageLinks(processedComp.survey_json);
     }
 
     // Luego, mapear archivos multimedia en componentes (stimulus, src, etc.)

@@ -115,6 +115,14 @@ export function installExpBuilderRuntime(targetWindow, targetDocument) {
   targetWindow.addEventListener("error", function (event) {
     if (event.target && event.target !== targetWindow) {
       const target = event.target;
+      if (
+        (target.tagName === "IMG" || target.tagName === "VIDEO") &&
+        target.closest(".jspsych-survey-container")
+      ) {
+        // SurveyJS handles these failures with its missing-media placeholder.
+        emit("survey-media-error", { src: target.currentSrc || target.src });
+        return;
+      }
       reportError(`Failed to load ${target.src || target.href || target.tagName}`,
         { source: "resource", tagName: target.tagName });
       return;

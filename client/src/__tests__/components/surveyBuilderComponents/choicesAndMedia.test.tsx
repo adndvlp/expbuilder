@@ -79,8 +79,8 @@ describe("Survey Builder choices and uploaded media", () => {
 
   it("edits image-picker choices and media display settings from uploaded files", () => {
     const uploadedFiles: UploadedFile[] = [
-      { name: "cat.png", url: "uploads/cat.png", type: "image/png" },
-      { name: "movie.mp4", url: "uploads/movie.mp4", type: "video/mp4" },
+      { name: "cat.png", url: "img/cat.png", type: "image/png" },
+      { name: "movie.mp4", url: "vid/movie.mp4", type: "video/mp4" },
       { name: "notes.csv", url: "uploads/notes.csv", type: "csv" },
     ];
     const { container } = render(
@@ -89,26 +89,33 @@ describe("Survey Builder choices and uploaded media", () => {
           type: "imagepicker",
           name: "q_images",
           title: "Pick image",
-          choices: [{ value: "Cat", text: "Cat", imageLink: "" }],
+          choices: [
+            {
+              value: "Cat",
+              text: "Cat",
+              imageLink: "http://localhost:3299/img/cat.png",
+            },
+          ],
         }}
         uploadedFiles={uploadedFiles}
       />,
     );
 
     const selects = container.querySelectorAll<HTMLSelectElement>("select");
+    expect(selects[1]).toHaveValue("img/cat.png");
     fireEvent.change(selects[1], {
-      target: { value: "http://localhost:3000/uploads/cat.png" },
+      target: { value: "img/cat.png" },
     });
 
     expect(screen.getByTestId("question-json")).toHaveTextContent(
-      "http://localhost:3000/uploads/cat.png",
+      '"imageLink":"img/cat.png"',
     );
 
     fireEvent.change(selects[0], { target: { value: "image" } });
     const updatedSelects =
       container.querySelectorAll<HTMLSelectElement>("select");
     fireEvent.change(updatedSelects[1], {
-      target: { value: "http://localhost:3000/uploads/movie.mp4" },
+      target: { value: "vid/movie.mp4" },
     });
     fireEvent.change(screen.getByPlaceholderText("300 or 100%"), {
       target: { value: "640" },
@@ -122,6 +129,9 @@ describe("Survey Builder choices and uploaded media", () => {
     expect(screen.getByText("Image/Video Source")).toBeInTheDocument();
     expect(screen.getByTestId("question-json")).toHaveTextContent(
       '"type":"image"',
+    );
+    expect(screen.getByTestId("question-json")).toHaveTextContent(
+      '"imageLink":"vid/movie.mp4"',
     );
     expect(screen.getByTestId("question-json")).toHaveTextContent(
       '"imageWidth":"640"',

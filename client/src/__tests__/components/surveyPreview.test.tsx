@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { Model } from "survey-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SurveyPreview from "../../pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Preview";
+
+vi.unmock("react-router");
 
 describe("SurveyPreview", () => {
   beforeEach(() => {
@@ -20,6 +23,57 @@ describe("SurveyPreview", () => {
       screen.getByText("Your survey will appear here as you build it"),
     ).toBeInTheDocument();
     expect(Model).not.toHaveBeenCalled();
+  });
+
+  it("resolves uploaded survey images against the experiment in live preview", () => {
+    const elements = [
+      {
+        type: "image",
+        name: "legacy",
+        imageLink: "http://localhost:3299/img/cover.png",
+      },
+      {
+        type: "imagepicker",
+        name: "pick",
+        choices: [
+          { value: "one", imageLink: "img/one%20photo.png" },
+          { value: "blank", imageLink: "" },
+        ],
+      },
+    ];
+    render(
+      <MemoryRouter initialEntries={["/exp-id"]}>
+        <Routes>
+          <Route
+            path="/:id"
+            element={<SurveyPreview surveyJson={{ pages: [{ elements }] }} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(Model).toHaveBeenCalledWith({
+      pages: [
+        {
+          elements: [
+            {
+              ...elements[0],
+              imageLink: "http://localhost:3000/exp-id/img/cover.png",
+            },
+            {
+              ...elements[1],
+              choices: [
+                {
+                  value: "one",
+                  imageLink: "http://localhost:3000/exp-id/img/one%20photo.png",
+                },
+                { value: "blank", imageLink: "" },
+              ],
+            },
+          ],
+        },
+      ],
+    });
   });
 
   it("sanitizes rating and choice fields before creating the Survey model", async () => {
@@ -154,7 +208,12 @@ describe("SurveyPreview", () => {
       this.applyTheme = vi.fn();
     } as any);
 
-    render(<SurveyPreview surveyJson={{ title: "Only title" }} displayMode={false} />);
+    render(
+      <SurveyPreview
+        surveyJson={{ title: "Only title" }}
+        displayMode={false}
+      />,
+    );
 
     await waitFor(() => {
       expect(Model).toHaveBeenCalledWith({ title: "Only title" });

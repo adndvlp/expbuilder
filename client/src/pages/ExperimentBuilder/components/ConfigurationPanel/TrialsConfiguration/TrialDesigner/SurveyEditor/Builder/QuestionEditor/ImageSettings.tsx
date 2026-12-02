@@ -1,7 +1,5 @@
 import { Question, UploadedFile } from "../types";
-import { getApiBaseUrl } from "../../../../../../../../../lib/apiBaseUrl";
-
-const API_URL = getApiBaseUrl();
+import { normalizeSurveyImageLink } from "../../../../utils/surveyImageLinks";
 
 type Props = {
   question: Question;
@@ -32,7 +30,7 @@ function ImageSettings({ question, onUpdate, uploadedFiles }: Props) {
           Image/Video Source
         </label>
         <select
-          value={question.imageLink || ""}
+          value={normalizeSurveyImageLink(question.imageLink)}
           onChange={(e) => onUpdate({ imageLink: e.target.value })}
           style={{
             width: "100%",
@@ -46,7 +44,7 @@ function ImageSettings({ question, onUpdate, uploadedFiles }: Props) {
         >
           <option value="">Select File</option>
           {imageFiles.map((f) => (
-            <option key={f.url} value={`${API_URL}/${f.url}`}>
+            <option key={f.url} value={f.url}>
               {f.name}
             </option>
           ))}

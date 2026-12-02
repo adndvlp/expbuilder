@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Model } from "survey-core";
+import { mapSurveyImageLinks } from "../../utils/surveyImageLinks";
 import { Survey } from "survey-react-ui";
 import "survey-core/survey-core.min.css";
 import imagePlaceholder from "../../../../../../../assets/image.png";
@@ -144,12 +145,19 @@ function renderPreviewSurveyComponent(
   container: HTMLElement,
   config: any,
   previewViewport: PreviewViewport,
+  resolveAsset: AssetResolver,
 ): RuntimeCopy {
   const surveyJson =
     config.survey_json && typeof config.survey_json === "object"
-      ? JSON.parse(JSON.stringify(config.survey_json))
+      ? mapSurveyImageLinks(
+          JSON.parse(JSON.stringify(config.survey_json)),
+          resolveAsset,
+        )
       : {};
-  const themeVariables = surveyJson.themeVariables || {};
+  const themeVariables = (surveyJson.themeVariables || {}) as Record<
+    string,
+    unknown
+  >;
   const survey = new Model(surveyJson);
 
   if (typeof config.survey_function === "function") {
@@ -229,7 +237,12 @@ export function renderRuntimeCopy(
   const context: RenderContext = { coordinateMode: "none", previewViewport };
 
   if (component.type === "SurveyComponent") {
-    return renderPreviewSurveyComponent(container, config, previewViewport);
+    return renderPreviewSurveyComponent(
+      container,
+      config,
+      previewViewport,
+      resolveAsset,
+    );
   }
 
   if (component.type === "SketchpadComponent") {
