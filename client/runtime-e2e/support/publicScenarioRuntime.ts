@@ -14,7 +14,7 @@ import type { UploadedFile } from "../../src/pages/ExperimentBuilder/utils/codeg
 import { scenarioAppearance } from "../authoring/scenarioTrialConfiguration";
 import { publishScenarioArtifact } from "./publishScenarioArtifact";
 
-export async function publishSurveyScenario(
+export async function publishScenarioWithPersistence(
   page: Page,
   { apiBaseUrl, client, experimentId }: ScenarioAuthor,
   localUrl: string,

@@ -1,14 +1,16 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import { RuntimeObserver } from "../runtime/RuntimeObserver";
+import { buildScenarioTrialPreview } from "../support/buildScenarioPreview";
+import { publishScenarioWithPersistence } from "../support/publicScenarioRuntime";
 import { typed } from "../support/responsiveScene";
 import { loadPersistedSession, runtimeApiBaseUrl } from "../support/session";
 
 test.use({ hasTouch: true, video: "off" });
 
-async function buildSliderTrial(
+async function authorSliderTrial(
   min: number,
-  max: number,
+  max: number | { source: "csv"; value: string },
   start: number,
   width: number,
 ) {
@@ -25,7 +27,7 @@ async function buildSliderTrial(
         width,
         likert_mode: typed(true),
         min: typed(min),
-        max: typed(max),
+        max: typeof max === "number" ? typed(max) : max,
         slider_start: typed(start),
         step: typed(2),
         labels: typed(["Low", "High"]),
@@ -50,8 +52,7 @@ async function buildSliderTrial(
     ]),
     response_ends_trial: typed(true),
   });
-  const artifact = await author.compileAndBuild();
-  return { author, artifact };
+  return author;
 }
 
 async function center(locator: Locator) {
@@ -59,10 +60,31 @@ async function center(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+async function confirmRating(page: Page) {
+  const scene = (await page
+    .locator("canvas.dynamic-canvas-stage")
+    .boundingBox())!;
+  // Continue is drawn at x: 0, y: -55 in scene coordinates.
+  await page.mouse.click(
+    scene.x + scene.width / 2,
+    scene.y + scene.height * 0.775,
+  );
+}
+
+function ratings(rows: Record<string, unknown>[], trialId: string | number) {
+  return rows
+    .filter((row) => String(row.builder_id) === String(trialId))
+    .map((row) => ({
+      value: row.rating_response,
+      start: row.rating_slider_start,
+    }));
+}
+
 test("[RUNTIME-SLIDER-LIKERT] aligns marks with the indicator and saves the selected integer", async ({
   page,
 }) => {
-  const { author, artifact } = await buildSliderTrial(1, 5, 3, 45);
+  const author = await authorSliderTrial(1, 5, 3, 45);
+  const artifact = await author.compileAndBuild();
   const runtime = new RuntimeObserver(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(artifact.experimentUrl);
@@ -115,14 +137,7 @@ test("[RUNTIME-SLIDER-LIKERT] aligns marks with the indicator and saves the sele
 
   await slider.press("ArrowLeft");
   await expect(selected).toHaveText("4");
-  const scene = (await page
-    .locator("canvas.dynamic-canvas-stage")
-    .boundingBox())!;
-  // The timed response button is painted and hit-tested on the scene canvas.
-  await page.mouse.click(
-    scene.x + scene.width / 2,
-    scene.y + scene.height * 0.775,
-  );
+  await confirmRating(page);
   await expect(page.getByText("Experiment complete. Thank you!")).toBeVisible();
   await runtime.waitForPersistence();
   const { session } = await loadPersistedSession(
@@ -138,13 +153,17 @@ test("[RUNTIME-SLIDER-LIKERT] aligns marks with the indicator and saves the sele
       }),
     ]),
   );
+  expect(ratings(session.data, author.id("rating"))).toEqual([
+    { value: 4, start: 3 },
+  ]);
   await runtime.assertNoRuntimeFailures();
 });
 
 test("keeps a narrow Likert scale aligned and scrolls to the selected mark", async ({
   page,
 }) => {
-  const { artifact } = await buildSliderTrial(120, 126, 123, 5);
+  const author = await authorSliderTrial(120, 126, 123, 5);
+  const artifact = await author.compileAndBuild();
   await page.goto(artifact.experimentUrl);
   const control = page.locator("[data-likert-slider]");
   const slider = control.getByRole("slider");
@@ -161,4 +180,95 @@ test("keeps a narrow Likert scale aligned and scrolls to the selected mark", asy
   expect(mark.x).toBeGreaterThan(bounds.x);
   expect(mark.x).toBeLessThan(bounds.x + bounds.width);
   expect(Math.abs((await center(indicator)).x - mark.x)).toBeLessThan(0.5);
+});
+
+test("[RUNTIME-SLIDER-LIKERT-DEMO] Run Demo resolves the scale for each CSV row and reports the selected numbers", async ({
+  page,
+}) => {
+  const author = await authorSliderTrial(
+    1,
+    { source: "csv", value: "ceiling" },
+    3,
+    45,
+  );
+  await author.session.canvasDependencies().updateTrial(author.id("rating"), {
+    csvColumns: ["ceiling"],
+    csvJson: [{ ceiling: "5" }, { ceiling: "7" }],
+  });
+  const url = await buildScenarioTrialPreview(author, "rating");
+  const runtime = new RuntimeObserver(page);
+  await page.goto(url);
+  const control = page.locator("[data-likert-slider]");
+  const marks = control.locator("[data-likert-mark]");
+  const selected = control.locator("[data-likert-mark][data-selected]");
+  const slider = control.getByRole("slider");
+
+  for (const max of [5, 7]) {
+    await expect(marks).toHaveText(
+      Array.from({ length: max }, (_, index) => String(index + 1)),
+    );
+    await expect(selected).toHaveText("3");
+    await slider.press("End");
+    await expect(selected).toHaveText(String(max));
+    await confirmRating(page);
+  }
+
+  const output = page.locator("#jspsych-data-display");
+  await expect(output).toBeVisible();
+  expect(
+    ratings(JSON.parse((await output.textContent())!), author.id("rating")),
+  ).toEqual([
+    { value: 5, start: 3 },
+    { value: 7, start: 3 },
+  ]);
+  await runtime.assertNoRuntimeFailures();
+});
+
+test("[RUNTIME-SLIDER-LIKERT-PUBLIC] the published artefact reports exactly the highlighted rating", async ({
+  page,
+}) => {
+  const author = await authorSliderTrial(1, 5, 3, 45);
+  const artifact = await author.compileAndBuild();
+  const { url, uploads } = await publishScenarioWithPersistence(
+    page,
+    author,
+    artifact.experimentUrl,
+  );
+  const runtime = new RuntimeObserver(page);
+  const plugin = page.waitForResponse((response) =>
+    response
+      .url()
+      .startsWith("https://unpkg.com/jspsych-expbuilder-plugin-dynamic@"),
+  );
+  await page.goto(url);
+  expect((await plugin).ok()).toBe(true);
+
+  const control = page.locator("[data-likert-slider]");
+  await expect(control.locator("[data-likert-mark]")).toHaveText([
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+  ]);
+  const selected = control.locator("[data-likert-mark][data-selected]");
+  await expect(selected).toHaveText("3");
+  await control.getByRole("slider").press("ArrowRight");
+  await expect(selected).toHaveText("4");
+  await confirmRating(page);
+  await expect(page.getByText("Experiment complete. Thank you!")).toBeVisible();
+
+  const events = uploads
+    .filter((upload) => upload.action === "appendEvents")
+    .flatMap((upload) => upload.data.events ?? []);
+  expect(
+    ratings(
+      events.map((event) => event.payload),
+      author.id("rating"),
+    ),
+  ).toEqual([{ value: 4, start: 3 }]);
+  expect(
+    uploads.filter((upload) => upload.action === "completeSession"),
+  ).toEqual([expect.objectContaining({ expectedEventCount: events.length })]);
+  await runtime.assertNoRuntimeFailures();
 });

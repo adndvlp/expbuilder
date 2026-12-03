@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { generateTrialCode } from "../../src/pages/ExperimentBuilder/utils/codegen/generateTrialCode";
 import { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import { RuntimeObserver } from "../runtime/RuntimeObserver";
-import { buildScenarioPreview } from "../support/buildScenarioPreview";
+import { buildScenarioTrialPreview } from "../support/buildScenarioPreview";
 import { image, typed } from "../support/responsiveScene";
 import { loadPersistedSession, runtimeApiBaseUrl } from "../support/session";
 
@@ -25,24 +24,6 @@ async function configureSurveyTrial(
     ]),
     response_ends_trial: typed(true),
   });
-}
-
-async function buildSurveyPreview(author: ScenarioAuthor) {
-  const { experimentId } = author;
-  const getTrial = (id: string | number) =>
-    author.client.getTrial(experimentId, id);
-  const trial = await getTrial(author.id("Survey"));
-  const { code } = await generateTrialCode(
-    trial,
-    [],
-    experimentId,
-    getTrial,
-    false,
-    undefined,
-    false,
-    { apiBaseUrl: runtimeApiBaseUrl },
-  );
-  return buildScenarioPreview(experimentId, "Survey", code);
 }
 
 test("[RUNTIME-SURVEY-MEDIA] submits a survey with an unset image", async ({
@@ -125,7 +106,7 @@ test("[RUNTIME-SURVEY-MEDIA-UNAVAILABLE] submits when a survey image file is una
       ],
     },
   ]);
-  const previewUrl = await buildSurveyPreview(author);
+  const previewUrl = await buildScenarioTrialPreview(author, "Survey");
   const runtime = new RuntimeObserver(page);
   const missingImage = page.waitForResponse((response) =>
     response.url().endsWith(`/${missing}`),

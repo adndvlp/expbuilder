@@ -54,7 +54,7 @@ Format: \`[ComponentType]_[Index]_[Property]\`
 | SketchpadComponent | \`SketchpadComponent_N_strokes\`, \`SketchpadComponent_N_png\` |
 | ButtonResponseComponent | \`ButtonResponseComponent_N_response\`, \`ButtonResponseComponent_N_rt\` |
 | KeyboardResponseComponent | \`KeyboardResponseComponent_N_response\`, \`KeyboardResponseComponent_N_rt\` |
-| SliderResponseComponent | \`SliderResponseComponent_N_response\`, \`SliderResponseComponent_N_rt\` |
+| SliderResponseComponent | \`SliderResponseComponent_N_response\`, \`SliderResponseComponent_N_slider_start\` |
 | InputResponseComponent | \`InputResponseComponent_N_response\`, \`InputResponseComponent_N_rt\` |
 | ClickResponseComponent | \`ClickResponseComponent_N_response\` (array \`[x, y]\`), \`ClickResponseComponent_N_rt\` |
 | AudioResponseComponent | \`AudioResponseComponent_N_response\` (base64), \`AudioResponseComponent_N_rt\` |

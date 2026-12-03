@@ -1,7 +1,11 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import TrialDesigner from "../../src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner";
+import type { Trial } from "../../src/pages/ExperimentBuilder/components/ConfigurationPanel/types";
+import TrialsContext from "../../src/pages/ExperimentBuilder/contexts/TrialsContext";
+import UrlContext from "../../src/pages/ExperimentBuilder/contexts/UrlContext";
+import DevModeProvider from "../../src/pages/ExperimentBuilder/providers/DevModeProvider";
 import { image, typed } from "../../runtime-e2e/support/responsiveScene";
 import "../../src/index.css";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -67,8 +71,22 @@ const sliders: Config = {
 };
 const sliderCsvColumns = ["ceiling"];
 const sliderCsvRow = { ceiling: "7" };
+const sliderTrial: Trial = {
+  id: 1,
+  name: "Slider trial",
+  type: "trial",
+  plugin: "plugin-dynamic",
+  parameters: {},
+  trialCode: "",
+  defaultNextTrialId: null,
+  csvColumns: sliderCsvColumns,
+  csvJson: [sliderCsvRow],
+  columnMapping: sliders,
+};
 
 export default function Harness() {
+  const context = useContext(TrialsContext);
+  const latest = useRef(recorded.saves.at(-1) ?? sliders);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     recorded.reopen = () => setRevision((value) => value + 1);
@@ -76,7 +94,7 @@ export default function Harness() {
       delete recorded.reopen;
     };
   }, []);
-  return (
+  const designer = (
     <TrialDesigner
       key={revision}
       isOpen
@@ -87,14 +105,58 @@ export default function Harness() {
       csvColumns={usesSliderFixture ? sliderCsvColumns : []}
       csvPreviewRow={usesSliderFixture ? sliderCsvRow : undefined}
       uploadedFiles={[]}
-      onSave={(config) => recorded.saves.push(config)}
-      onAutoSave={(config) => recorded.autosaves.push(config)}
+      onSave={(config) => {
+        latest.current = config;
+        recorded.saves.push(config);
+      }}
+      onAutoSave={(config) => {
+        latest.current = config;
+        recorded.autosaves.push(config);
+      }}
     />
+  );
+  if (!usesSliderFixture) return designer;
+
+  return (
+    <TrialsContext.Provider
+      value={{
+        ...context,
+        selectedTrial: sliderTrial,
+        getTrial: async () => ({
+          ...sliderTrial,
+          columnMapping: latest.current,
+        }),
+      }}
+    >
+      <UrlContext.Provider
+        value={{
+          experimentUrl: "",
+          trialUrl: "/slider-designer/preview",
+          setExperimentUrl() {},
+          setTrialUrl() {},
+        }}
+      >
+        {designer}
+      </UrlContext.Provider>
+    </TrialsContext.Provider>
   );
 }
 
 createRoot(document.getElementById("root")!).render(
-  <MemoryRouter>
-    <Harness />
+  <MemoryRouter initialEntries={["/slider-designer"]}>
+    {usesSliderFixture ? (
+      <Routes>
+        <Route
+          path="/:id"
+          element={
+            <DevModeProvider>
+              <Harness />
+            </DevModeProvider>
+          }
+        />
+      </Routes>
+    ) : (
+      <Harness />
+    )}
   </MemoryRouter>,
 );

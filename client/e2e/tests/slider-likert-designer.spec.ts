@@ -20,8 +20,51 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/component-metadata/slider-response", (route) =>
     route.fulfill({ json }),
   );
+  await page.route("**/api/*-config/slider-designer", (route) =>
+    route.fulfill({ json: {} }),
+  );
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/e2e/harness/proportional-designer.html?slider");
+});
+
+test("Run Demo compiles the latest Likert settings from Trial Designer", async ({
+  page,
+}) => {
+  const dynamicMetadata = JSON.parse(
+    await readFile(
+      new URL("../../../server/metadata/plugin-dynamic.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  await page.route("**/api/metadata/plugin-dynamic.json", (route) =>
+    route.fulfill({ json: dynamicMetadata }),
+  );
+  await page.route("**/api/list-files/*/slider-designer", (route) =>
+    route.fulfill({ json: { files: [] } }),
+  );
+  await page.route("**/api/experiment/slider-designer", (route) =>
+    route.fulfill({ json: { experiment: { name: "Slider designer" } } }),
+  );
+  let generated = "";
+  await page.route("**/api/trials-preview/slider-designer", (route) => {
+    generated = route.request().postDataJSON().generatedCode;
+    return route.fulfill({ json: {} });
+  });
+  await page.route("**/slider-designer/preview", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<p>Preview built</p>" }),
+  );
+
+  const slider = node(page, "default-slider");
+  await slider.click({ force: true });
+  await mode(page).check();
+  await page.getByRole("button", { name: "Run Demo", exact: true }).click();
+  await expect(
+    page
+      .frameLocator("iframe[title='Experiment Preview']")
+      .getByText("Preview built"),
+  ).toBeVisible();
+  expect(generated).toMatch(/\blikert_mode:\s*true\b/);
+  expect(generated).toMatch(/\bslider_start:\s*3\b/);
 });
 
 function node(page: Page, id: string) {

@@ -89,8 +89,11 @@ Click/tap anywhere. Parameters: `target` (null=anywhere), `coordinates`
 - Response: `{ x: number, y: number, is_touch: boolean }`
 
 ### 3. SliderResponseComponent
-Slider input. Parameters: `min`, `max`, `step`, `labels`, `slider_width`, `start`, `require_movement`, `coordinates`
-- Data: `{ response: number, rt: number, slider_start: number }`
+The Slider uses a native range input. In Trial Designer, turn on **Likert Mode** to show a mark for each integer and highlight the selected number. The mode uses increments of one. The editor applies a 1–5 range with an initial value of 3 to a Slider with factory settings.
+
+Configure the range with `min`, `max`, and `slider_start`. Set `likert_mode: true` to enable the numbered scale in generated code. The standard Slider uses `step` and `labels`. Both modes accept `slider_width`, `require_movement`, and `coordinates`.
+
+The trial exports the selected number as `<name>_response` and the initial value as `<name>_slider_start`.
 
 ### 4. KeyboardResponseComponent
 Keyboard input. Parameters: `choices` (allowed keys), `coordinates`

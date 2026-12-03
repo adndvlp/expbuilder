@@ -5,7 +5,7 @@ import type { UploadedFile } from "../../src/pages/ExperimentBuilder/utils/codeg
 import { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import { RuntimeObserver } from "../runtime/RuntimeObserver";
 import { buildScenarioPreview } from "../support/buildScenarioPreview";
-import { publishSurveyScenario } from "../support/publicSurveyRuntime";
+import { publishScenarioWithPersistence } from "../support/publicScenarioRuntime";
 import { image, typed } from "../support/responsiveScene";
 import { loadPersistedSession, runtimeApiBaseUrl } from "../support/session";
 
@@ -234,7 +234,7 @@ test("[RUNTIME-SURVEY-CSV-PUBLIC] the public artefact loads published images for
 }) => {
   const { author, uploadedFiles } = await authorSurvey(true);
   const artifact = await author.compileAndBuild(uploadedFiles);
-  const { url, uploads } = await publishSurveyScenario(
+  const { url, uploads } = await publishScenarioWithPersistence(
     page,
     author,
     artifact.experimentUrl,

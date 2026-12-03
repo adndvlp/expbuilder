@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import { RuntimeObserver } from "../runtime/RuntimeObserver";
-import { publishSurveyScenario } from "../support/publicSurveyRuntime";
+import { publishScenarioWithPersistence } from "../support/publicScenarioRuntime";
 import { typed } from "../support/responsiveScene";
 import { loadPersistedSession, runtimeApiBaseUrl } from "../support/session";
 
@@ -142,7 +142,7 @@ test("[RUNTIME-SURVEY-SIZING-PUBLIC] completes a resized survey from the public 
   page,
 }) => {
   const { author, artifact } = await authorSurvey("public", 110);
-  const { url, uploads } = await publishSurveyScenario(
+  const { url, uploads } = await publishScenarioWithPersistence(
     page,
     author,
     artifact.experimentUrl,
