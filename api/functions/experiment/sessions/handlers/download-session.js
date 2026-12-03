@@ -2,9 +2,7 @@ import { db } from "../../../app.js";
 import writeLog from "../logging/write-log.js";
 import { exportError, exportHash, validateExportIdentity } from "../export/contract.js";
 import { createExportAdapter } from "../export/providers/index.js";
-import { resolveFolderIdentifier } from "../finalization/storage-file.js";
-
-const providers = new Set(["googledrive", "dropbox", "osf"]);
+import { resolveRecordedStorageDestination } from "../storage/destination.js";
 
 function downloadError(status, code, message) {
   return exportError(message, { status, code });
@@ -16,21 +14,6 @@ function missingReference() {
 
 function unverifiedCsv() {
   return downloadError(409, "CSV_UNVERIFIED", "The stored CSV could not be verified. Refresh Results before retrying.");
-}
-
-function resolveDownloadDestination(session, owner, name) {
-  const stored = session.exportDestination ?? session.configuration?.exportDestination;
-  // Older sessions can carry a provider and its folder fields directly.
-  const provider = stored?.provider ?? session.storageProvider;
-  if (!providers.has(provider) || (stored?.owner && stored.owner !== owner)) throw missingReference();
-
-  let folder = stored?.folder ?? resolveFolderIdentifier(provider, session);
-  if (provider === "osf" && typeof folder === "string" && /^[A-Za-z0-9]+$/.test(folder)) {
-    folder = resolveFolderIdentifier(provider, { osfComponentId: folder });
-  }
-  if (typeof folder !== "string" || !folder) throw missingReference();
-
-  return { provider, owner, folder, name: stored?.name || name };
 }
 
 async function readStoredCsv(destination, resource) {
@@ -76,9 +59,10 @@ export async function handleDownloadSession(res, experimentID, sessionId, uid) {
     if (receipt?.eventCount === 0) throw downloadError(404, "CSV_NOT_FOUND", "This session has no CSV data.");
 
     const filename = `${experimentID}_${sessionId}.csv`.replace(/[^A-Za-z0-9._-]/g, "_");
-    const destination = resolveDownloadDestination(session, experiment.owner, filename);
+    const destination = resolveRecordedStorageDestination(session, experiment.owner);
+    if (!destination) throw missingReference();
     if (receipt && (!receipt.csvHash || receipt.resource?.provider !== destination.provider)) throw unverifiedCsv();
-    const csv = await readStoredCsv(destination, receipt?.resource);
+    const csv = await readStoredCsv({ name: filename, ...destination }, receipt?.resource);
     if (typeof csv !== "string" || (receipt && exportHash(csv) !== receipt.csvHash)) throw unverifiedCsv();
 
     res.setHeader("Content-Type", "text/csv");

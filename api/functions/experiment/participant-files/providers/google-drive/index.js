@@ -14,6 +14,7 @@ export async function uploadToGoogleDrive(
     parentFolderId,
     "participant-files",
   );
+  if (!subfolderId) throw new Error("Drive did not confirm the participant files folder");
 
   const metadata = {
     name: filename,
@@ -48,10 +49,7 @@ export async function uploadToGoogleDrive(
   );
 
   if (!uploadRes.ok) {
-    const errData = await uploadRes.json().catch(() => ({}));
-    throw new Error(
-      errData.error?.message || `Drive upload failed (${uploadRes.status})`,
-    );
+    throw Object.assign(new Error(`Drive upload failed (${uploadRes.status})`), { status: uploadRes.status });
   }
 
   const result = await uploadRes.json();
@@ -71,6 +69,7 @@ export async function getOrCreateDriveFolder(token, parentId, folderName) {
       `${endpoints.googleDrive.apiBase}/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,createdTime)&orderBy=createdTime`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
+    if (!searchRes.ok) throw Object.assign(new Error("Drive folder lookup failed"), { status: searchRes.status });
     const searchData = await searchRes.json();
     return searchData.files || [];
   }
@@ -95,6 +94,7 @@ export async function getOrCreateDriveFolder(token, parentId, folderName) {
       }),
     },
   );
+  if (!createRes.ok) throw Object.assign(new Error("Drive folder creation failed"), { status: createRes.status });
 
   const createData = await createRes.json();
   const afterCreate = await findFolder();
@@ -108,10 +108,10 @@ export async function getOrCreateDriveFolder(token, parentId, folderName) {
   return createData.id;
 }
 
-export async function uploadFile({ token, expData, filename, buffer, mimeType }) {
+export async function uploadFile({ token, folder, filename, buffer, mimeType }) {
   return uploadToGoogleDrive(
     token,
-    expData.driveFolderId,
+    folder,
     filename,
     buffer,
     mimeType,

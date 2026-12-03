@@ -42,6 +42,10 @@ beforeEach(() => {
   fs.db.collection.mockClear();
   fetchMock.__reset();
   mockGetValidToken.mockReset();
+  fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
+    exists: true,
+    data: () => ({ experimentID: "EID", sessionId: "S1" }),
+  });
 });
 
 function fileBody(overrides = {}) {
@@ -73,17 +77,15 @@ describe("uploadParticipantFile — metadata write tolerance", () => {
       { status: 200, body: { files: [{ id: "sub" }] } },
       { status: 200, body: { id: "fX", webViewLink: "https://drive.example/fX" } },
     ]);
-    // Pre-create the autoId doc ref the chain will hit, then force set() to reject.
-    fs
-      .getRef(
-        "experiments/EID/session_metadata/S1/participant_files/undefined",
-      )
-      .set.mockRejectedValueOnce(new Error("meta boom"));
+    const fileRef = fs.getRef("experiments/EID/session_metadata/S1/participant_files/test-file");
+    fileRef.set.mockRejectedValueOnce(new Error("meta boom"));
+    fs.getCol("experiments/EID/session_metadata/S1/participant_files").doc.mockReturnValueOnce(fileRef);
 
     const res = makeRes();
     await uploadParticipantFile(makeReq({ body: fileBody() }), res);
     expect(res.jsonBody.count).toBe(1);
     expect(res.jsonBody.fileUrl).toContain("fX");
+    expect(fileRef.set).toHaveBeenCalledTimes(1);
   });
 
   test("no sessionId → metadata writes under '_unlinked' bucket", async () => {

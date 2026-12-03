@@ -42,6 +42,10 @@ beforeEach(() => {
   fs.db.collection.mockClear();
   fetchMock.__reset();
   mockGetValidToken.mockReset();
+  fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
+    exists: true,
+    data: () => ({ experimentID: "EID", sessionId: "S1" }),
+  });
 });
 
 function fileBody(overrides = {}) {
@@ -56,7 +60,7 @@ function fileBody(overrides = {}) {
 // ─── Unsupported provider ─────────────────────────────────────────────────
 
 describe("uploadParticipantFile — Dropbox error/fallback branches", () => {
-  test("upload non-ok → 500 with error_summary", async () => {
+  test("Dropbox upload failure returns a retryable error with the provider name", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
@@ -74,11 +78,15 @@ describe("uploadParticipantFile — Dropbox error/fallback branches", () => {
     ]);
     const res = makeRes();
     await uploadParticipantFile(makeReq({ body: fileBody() }), res);
-    expect(res.statusCode).toBe(500);
-    expect(res.jsonBody.error).toMatch(/dbx fire/);
+    expect(res.statusCode).toBe(503);
+    expect(res.jsonBody).toMatchObject({
+      code: "STORAGE_UNAVAILABLE",
+      retryable: true,
+      error: expect.stringContaining("Dropbox"),
+    });
   });
 
-  test("upload non-ok no error_summary → status-coded fallback", async () => {
+  test("Dropbox upload without an error body still returns a retryable error", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
@@ -94,8 +102,12 @@ describe("uploadParticipantFile — Dropbox error/fallback branches", () => {
     fetchMock.__setMockResponses([{ status: 503, body: {} }]);
     const res = makeRes();
     await uploadParticipantFile(makeReq({ body: fileBody() }), res);
-    expect(res.statusCode).toBe(500);
-    expect(res.jsonBody.error).toMatch(/Dropbox upload failed \(503\)/);
+    expect(res.statusCode).toBe(503);
+    expect(res.jsonBody).toMatchObject({
+      code: "STORAGE_UNAVAILABLE",
+      retryable: true,
+      error: expect.stringContaining("Dropbox"),
+    });
   });
 
   test("default '/' folder when dropboxFolder missing on exp doc", async () => {
@@ -116,7 +128,7 @@ describe("uploadParticipantFile — Dropbox error/fallback branches", () => {
     expect(res.jsonBody.count).toBe(1);
     const uploadCall = fetchMock.__getCalls()[0];
     const apiArg = JSON.parse(uploadCall.options.headers["Dropbox-API-Arg"]);
-    expect(apiArg.path).toMatch(/^\/\/participant-files\//);
+    expect(apiArg.path).toMatch(/^\/participant-files\//);
   });
 
   test("share link already exists → returns metadata.url", async () => {

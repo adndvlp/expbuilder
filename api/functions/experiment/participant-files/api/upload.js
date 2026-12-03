@@ -1,7 +1,33 @@
 import { onRequest } from "firebase-functions/v2/https";
 import { db } from "../../../app.js";
 import { getValidToken } from "../../../oauth/index.js";
+import { validateExportIdentity } from "../../sessions/export/contract.js";
+import { getParticipantFileDestination } from "../destination.js";
 import { uploadFileToBucket } from "../upload.js";
+
+const providerLabels = { dropbox: "Dropbox", googledrive: "Google Drive", osf: "OSF" };
+
+async function getUploadContext(experimentID, sessionId) {
+  const experimentRef = db.collection("experiments").doc(experimentID);
+  const snapshot = await experimentRef.get();
+  if (!snapshot.exists) throw Object.assign(new Error("Experiment not found"), { status: 404, code: "EXPERIMENT_NOT_FOUND" });
+  const experiment = snapshot.data();
+
+  const destination = await getParticipantFileDestination(experimentRef, experiment, sessionId);
+  const token = await getValidToken(destination.provider, destination.owner);
+  const provider = providerLabels[destination.provider];
+  if (!token.success) {
+    if (token.retryable) {
+      throw Object.assign(new Error(`${provider} is temporarily unavailable. Try uploading again shortly.`), {
+        status: 503, code: "STORAGE_UNAVAILABLE", retryable: true,
+      });
+    }
+    throw Object.assign(new Error(`Ask the study owner to reconnect the original ${provider} account.`), {
+      status: 424, code: "STORAGE_RECONNECT_REQUIRED",
+    });
+  }
+  return { experimentRef, destination, accessToken: token.access_token, provider };
+}
 
 /**
  * Uploads a participant-submitted file to the experiment's configured storage
@@ -38,10 +64,17 @@ export const uploadParticipantFile = onRequest(
       return;
     }
 
-    const { experimentID, sessionId, files } = req.body ?? {};
+    const { experimentID, sessionId: requestedSessionId, files } = req.body ?? {};
+    const sessionId = requestedSessionId === "" || requestedSessionId == null ? null : requestedSessionId;
 
     if (!experimentID) {
       res.status(400).json({ error: "experimentID is required" });
+      return;
+    }
+    try {
+      validateExportIdentity({ experimentID, sessionId: sessionId ?? "_unlinked" });
+    } catch {
+      res.status(400).json({ code: "INVALID_SESSION_ID", error: "Invalid experiment or session ID" });
       return;
     }
 
@@ -67,7 +100,7 @@ export const uploadParticipantFile = onRequest(
     // Validate each file entry + enforce size limits
     let totalBytes = 0;
     for (const file of files) {
-      if (!file.name || !file.data || !file.type) {
+      if (!file || ![file.name, file.data, file.type].every(value => typeof value === "string" && value.length > 0)) {
         res
           .status(400)
           .json({ error: "Each file must have name, data, and type fields" });
@@ -94,38 +127,19 @@ export const uploadParticipantFile = onRequest(
       }
     }
 
-    // ── Load experiment metadata ─────────────────────────────────────────────
-    const expRef = db.collection("experiments").doc(experimentID);
-    const expDoc = await expRef.get();
-
-    if (!expDoc.exists) {
-      res.status(404).json({ error: "Experiment not found" });
-      return;
-    }
-
-    const expData = expDoc.data();
-    const storageProvider = expData.storageProvider || "googledrive";
-    const ownerUid = expData.owner;
-
-    if (!ownerUid) {
-      res
-        .status(500)
-        .json({ error: "Experiment has no owner — cannot determine storage" });
-      return;
-    }
-
-    // ── Obtain a valid OAuth token ───────────────────────────────────────────
-    const tokenResult = await getValidToken(storageProvider, ownerUid);
-
-    if (!tokenResult.success) {
-      res.status(400).json({
-        error: `Storage provider "${storageProvider}" token is invalid or missing`,
-        detail: tokenResult.error,
+    let context;
+    try {
+      context = await getUploadContext(experimentID, sessionId);
+    } catch (error) {
+      if (!error.status) console.error("Could not resolve participant file storage:", error.code || error.name);
+      res.status(error.status || 503).json({
+        error: error.status ? error.message : "Could not load the original storage location. Try uploading again shortly.",
+        code: error.status ? error.code : "STORAGE_UNAVAILABLE",
+        retryable: !error.status || error.retryable === true,
       });
       return;
     }
-
-    const accessToken = tokenResult.access_token;
+    const { destination, experimentRef, accessToken, provider } = context;
 
     // ── Upload each file ─────────────────────────────────────────────────────
     const fileUrls = [];
@@ -140,13 +154,13 @@ export const uploadParticipantFile = onRequest(
 
         const ts = Date.now();
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const prefix = sessionId ? `${sessionId}_` : "";
+        const prefix = sessionId ? `${sessionId.replace(/[^a-zA-Z0-9._-]/g, "_")}_` : "";
         const savedFilename = `${prefix}${ts}_${safeName}`;
 
         const url = await uploadFileToBucket(
-          storageProvider,
+          destination.provider,
           accessToken,
-          expData,
+          destination.folder,
           savedFilename,
           binaryBuffer,
           file.type,
@@ -156,9 +170,7 @@ export const uploadParticipantFile = onRequest(
 
         // Write file metadata to Firestore so the builder UI can list it
         try {
-          const fileDocRef = db
-            .collection("experiments")
-            .doc(experimentID)
+          const fileDocRef = experimentRef
             .collection("session_metadata")
             .doc(sessionId || "_unlinked")
             .collection("participant_files")
@@ -178,9 +190,16 @@ export const uploadParticipantFile = onRequest(
           // Don't fail the upload — the file is already saved in storage
         }
       } catch (uploadErr) {
-        console.error("Failed to upload file:", file.name, uploadErr);
-        res.status(500).json({
-          error: `Failed to upload "${file.name}": ${uploadErr.message}`,
+        const status = uploadErr.status;
+        const retryable = !status || status === 408 || status === 429 || status >= 500;
+        console.warn("Participant file upload failed:", destination.provider, status || uploadErr.code || uploadErr.name);
+        res.status(retryable ? 503 : 424).json({
+          error: retryable
+            ? `Could not upload "${file.name}" to ${provider}. Try again shortly.`
+            : `${provider} rejected "${file.name}". Ask the study owner to check the original storage destination.`,
+          code: retryable ? "STORAGE_UNAVAILABLE" : "STORAGE_WRITE_REJECTED",
+          retryable,
+          ...(fileUrls.length > 0 && { fileUrls, count: fileUrls.length }),
         });
         return;
       }

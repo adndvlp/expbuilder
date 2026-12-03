@@ -8,7 +8,7 @@ export async function uploadToDropbox(
   buffer,
   _mimeType,
 ) {
-  const filePath = `${experimentFolder}/${relativePath}`;
+  const filePath = `${experimentFolder.replace(/\/+$/, "")}/${relativePath}`;
 
   const uploadRes = await fetch(
     `${endpoints.dropbox.contentBase}/2/files/upload`,
@@ -29,10 +29,7 @@ export async function uploadToDropbox(
   );
 
   if (!uploadRes.ok) {
-    const errData = await uploadRes.json().catch(() => ({}));
-    throw new Error(
-      errData.error_summary || `Dropbox upload failed (${uploadRes.status})`,
-    );
+    throw Object.assign(new Error(`Dropbox upload failed (${uploadRes.status})`), { status: uploadRes.status });
   }
 
   const result = await uploadRes.json();
@@ -61,8 +58,7 @@ export async function uploadToDropbox(
   return result.path_lower || filePath;
 }
 
-export async function uploadFile({ token, expData, filename, buffer, mimeType }) {
-  const folderPath = expData.dropboxFolder || "/";
+export async function uploadFile({ token, folder, filename, buffer, mimeType }) {
   const relativePath = `participant-files/${filename}`;
-  return uploadToDropbox(token, folderPath, relativePath, buffer, mimeType);
+  return uploadToDropbox(token, folder, relativePath, buffer, mimeType);
 }

@@ -42,6 +42,10 @@ beforeEach(() => {
   fs.db.collection.mockClear();
   fetchMock.__reset();
   mockGetValidToken.mockReset();
+  fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
+    exists: true,
+    data: () => ({ experimentID: "EID", sessionId: "S1" }),
+  });
 });
 
 function fileBody(overrides = {}) {
@@ -56,7 +60,7 @@ function fileBody(overrides = {}) {
 // ─── Unsupported provider ─────────────────────────────────────────────────
 
 describe("uploadParticipantFile — OSF error/fallback branches", () => {
-  test("upload non-ok → 500 with text body", async () => {
+  test("OSF upload failure returns a retryable error with the provider name", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
@@ -78,11 +82,15 @@ describe("uploadParticipantFile — OSF error/fallback branches", () => {
     ]);
     const res = makeRes();
     await uploadParticipantFile(makeReq({ body: fileBody() }), res);
-    expect(res.statusCode).toBe(500);
-    expect(res.jsonBody.error).toMatch(/osf failure text/);
+    expect(res.statusCode).toBe(503);
+    expect(res.jsonBody).toMatchObject({
+      code: "STORAGE_UNAVAILABLE",
+      retryable: true,
+      error: expect.stringContaining("OSF"),
+    });
   });
 
-  test("upload non-ok empty text → status-coded fallback", async () => {
+  test("OSF upload without an error body still returns a retryable error", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
@@ -102,8 +110,12 @@ describe("uploadParticipantFile — OSF error/fallback branches", () => {
     ]);
     const res = makeRes();
     await uploadParticipantFile(makeReq({ body: fileBody() }), res);
-    expect(res.statusCode).toBe(500);
-    expect(res.jsonBody.error).toMatch(/OSF upload failed \(502\)/);
+    expect(res.statusCode).toBe(503);
+    expect(res.jsonBody).toMatchObject({
+      code: "STORAGE_UNAVAILABLE",
+      retryable: true,
+      error: expect.stringContaining("OSF"),
+    });
   });
 
   test("missing data.id → URL built from uploadLink path", async () => {
