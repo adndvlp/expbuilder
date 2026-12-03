@@ -25,16 +25,16 @@ const preflight = spawnSync(process.execPath, ['--test',
 if (preflight.status !== 0) process.exit(preflight.status || 1);
 const sdk = await preparePersistenceSdk();
 const directory = await mkdtemp(path.join(tmpdir(), 'public-persistence-e2e-'));
-const [firestore, database] = await Promise.all([freePort(), freePort()]);
+const [firestore, database, auth] = await Promise.all([freePort(), freePort(), freePort()]);
 const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 try {
   await writeFile(path.join(directory, 'firebase.json'), JSON.stringify({
     firestore: { rules: path.join(root, 'api/firestore.rules'), indexes: path.join(root, 'api/firestore.indexes.json') },
     database: { rules: path.join(root, 'api/database.rules.json') },
-    emulators: { firestore: { host: '127.0.0.1', port: firestore, websocketPort: await freePort() }, database: { host: '127.0.0.1', port: database }, ui: { enabled: false }, hub: { port: await freePort() }, logging: { port: await freePort() }, singleProjectMode: true },
+    emulators: { firestore: { host: '127.0.0.1', port: firestore, websocketPort: await freePort() }, database: { host: '127.0.0.1', port: database }, auth: { host: '127.0.0.1', port: auth }, ui: { enabled: false }, hub: { port: await freePort() }, logging: { port: await freePort() }, singleProjectMode: true },
   }));
   const command = [process.execPath, '--experimental-loader', path.join(root, 'api/persistence-e2e/task-queue-loader.mjs'), '--test', '--test-concurrency=1', '--test-force-exit', ...process.argv.slice(2), ...readdirSync(path.join(root, 'api/persistence-e2e')).filter(name => name.endsWith('.e2e.mjs')).map(name => path.join(root, 'api/persistence-e2e', name))].map(quote).join(' ');
-  const args = [path.join(root, 'node_modules/firebase-tools/lib/bin/firebase.js'), 'emulators:exec', '--only', 'firestore,database', '--project', 'demo-public-persistence', '--config', path.join(directory, 'firebase.json'), command];
+  const args = [path.join(root, 'node_modules/firebase-tools/lib/bin/firebase.js'), 'emulators:exec', '--only', 'firestore,database,auth', '--project', 'demo-public-persistence', '--config', path.join(directory, 'firebase.json'), command];
   const processHandle = spawn(process.execPath, args, { cwd: directory, stdio: 'inherit', env: { ...process.env,
     PERSISTENCE_E2E: '1', PERSISTENCE_SDK_DIR: sdk, JAVA_TOOL_OPTIONS: '-Xms32m -Xmx256m', PERSISTENCE_E2E_ROOT: root, PERSISTENCE_E2E_TEMP: directory, GCLOUD_PROJECT: 'demo-public-persistence',
     FIREBASE_CONFIG: JSON.stringify({ projectId: 'demo-public-persistence', databaseURL: 'https://demo-public-persistence-default-rtdb.firebaseio.com' }),

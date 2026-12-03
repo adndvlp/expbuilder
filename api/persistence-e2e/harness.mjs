@@ -20,7 +20,7 @@ import { handleGithub } from '../mock-providers/providers/github.mjs';
 import { deliveries } from './task-queue.mjs';
 import { createPublicGenerator } from './public-generator.mjs';
 
-export async function startHarness({ benchmark } = {}) {
+export async function startHarness({ benchmark, storageResults = false } = {}) {
   if (process.env.PERSISTENCE_E2E !== '1' || process.env.GCLOUD_PROJECT !== 'demo-public-persistence'
       || !process.env.FIRESTORE_EMULATOR_HOST?.startsWith('127.0.0.1:') || !process.env.FIREBASE_DATABASE_EMULATOR_HOST?.startsWith('127.0.0.1:')) throw new Error('This harness requires isolated demo emulators');
   const servers = [], faults = [], errors = [], root = process.env.PERSISTENCE_E2E_ROOT, temp = process.env.PERSISTENCE_E2E_TEMP;
@@ -46,7 +46,8 @@ export async function startHarness({ benchmark } = {}) {
   process.env.GOOGLE_DRIVE_API_BASE = await providerUrl('googledrive', handleGoogleDrive);
   process.env.DROPBOX_CONTENT_BASE = process.env.DROPBOX_API_BASE = await providerUrl('dropbox', handleDropbox);
   const osfOrigin = process.env.OSF_API_BASE = await providerUrl('osf', handleOsf);
-  process.env.GITHUB_API_BASE = await providerUrl('github', handleGithub);
+  let origin;
+  process.env.GITHUB_API_BASE = await providerUrl('github', (req, res, url, body) => handleGithub(req, res, url, body, origin));
   store.drive.tokens.set('token', {}); store.dropbox.tokens.set('token', {}); store.osf.tokens.set('token', {});
   const { db, app: adminApp } = await import('../functions/app.js');
   const { getDatabase } = requireFunctions('firebase-admin/database');
@@ -63,6 +64,10 @@ export async function startHarness({ benchmark } = {}) {
   await db.collection('users').doc('owner').set(Object.fromEntries(['googleDriveTokens', 'dropboxTokens', 'osfTokens'].map(key => [key,
     { access_token: 'token', refresh_token: 'refresh', expires_at: nativeNow() + 86400000, token_type: 'Bearer' }])));
   const fixture = express(); fixture.use(express.json({ limit: '20mb' }));
+  origin = await listen(fixture);
+  const storage = storageResults && await (await import('./storage-results.mjs')).mountStorageResults({
+    fixture, origin, db, root, auth: requireFunctions('firebase-admin/auth').getAuth(adminApp),
+  });
   const requests = []; let dropAppend = false, heldSequence = null, releaseHeld = null;
   fixture.post('/apiData', (req, res) => {
     requests.push(req.body);
@@ -77,11 +82,13 @@ export async function startHarness({ benchmark } = {}) {
   fixture.get('/dynamic.js', (_req, res) => res.type('js').sendFile(path.join(root, 'server/dynamicplugin/dist/index.iife.js')));
   fixture.get('/api/session-name-config/:id', (_req, res) => res.json({ tokens: [], separator: '_' }));
   fixture.get(/.*/, (req, res) => {
-    const [, id, ...parts] = req.path.split('/'), filename = parts.join('/') || 'index.html', file = store.github.contents.get(`lab/${id}/${filename}`);
+    const [, ...parts] = req.path.split('/');
+    if (storage && parts[0] === 'lab') parts.shift();
+    const [id, ...pathname] = parts;
+    const filename = pathname.join('/') || 'index.html', file = store.github.contents.get(`lab/${id}/${filename}`);
     if (!file) { res.status(404).end(); return; }
     res.type(path.extname(filename)).send(Buffer.from(file.content, 'base64'));
   });
-  const origin = await listen(fixture);
   await build({ stdin: { contents: `export { generateOnFinishCode } from '${path.join(root, 'client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialCode/TrialCodeGenerators/onFinishGenerator.ts')}'; export { branchingEvaluationRuntimeCode } from '${path.join(root, 'client/src/pages/ExperimentBuilder/components/Timeline/ExperimentCode/services/branchingRuntimeCode.ts')}';`, resolveDir: root },
     bundle: true, platform: 'node', format: 'esm', outfile: path.join(temp, 'generator.mjs') });
   const { generateOnFinishCode, branchingEvaluationRuntimeCode } = await import(pathToFileURL(path.join(temp, 'generator.mjs')));
@@ -113,8 +120,8 @@ export async function startHarness({ benchmark } = {}) {
     const folder = `folder-${id}`;
     store.osf.nodes.set(folder, { id: folder, kind: 'nodes', attributes: {} });
     const exists = (await db.collection('experiments').doc(id).get()).exists;
-    await db.collection('experiments').doc(id).set({ ...settings, active: true, owner: 'owner', ...(!exists && { sessions: 0, currentCondition: 0, nConditions: 1 }),
-      storageProvider, driveFolderId: folder, dropboxFolder: '/' + folder, osfUploadLink: `${osfOrigin}/v2/nodes/${folder}/files/osfstorage/`, batchConfig }, { merge: true });
+    await db.collection('experiments').doc(id).set({ ...settings, owner: 'owner', ...(!exists && { sessions: 0, currentCondition: 0, nConditions: 1 }),
+      ...(!storage && { active: true, storageProvider, driveFolderId: folder, dropboxFolder: '/' + folder, osfUploadLink: `${osfOrigin}/v2/nodes/${folder}/files/osfstorage/` }) }, { merge: true });
     const code = await generatePublic({ settings,
       firebaseWebConfig: { apiKey: 'demo', projectId: 'demo-public-persistence', databaseURL: 'https://demo-public-persistence-default-rtdb.firebaseio.com', authDomain: 'demo', storageBucket: 'demo', messagingSenderId: 'demo', appId: 'demo' },
       experimentID: id, useStorage: storageProvider, branchingEvaluation: branchingEvaluationRuntimeCode,
@@ -126,12 +133,17 @@ export async function startHarness({ benchmark } = {}) {
         const timeline = []; window.ExpBuilderNavigation.attach(jsPsych, timeline); jsPsych.run(timeline);` });
     const port = process.env.FIREBASE_DATABASE_EMULATOR_HOST.split(':')[1];
     const manifest = { version: 3, entries: { root: '1' }, loopContinuations: {}, revision: 'fixture', nextBySource: {}, scopes: { root: ids.map(String) }, allScopes: { root: ids.map(String) }, addressesByTarget: Object.fromEntries(ids.map(id => [id, { targetId: id, targetKind: 'trial', targetOwnerId: null, enterLoopIds: [] }])) };
-    const htmlContent = `<html><head><script src="${origin}/vendor.js"></script><script src="${origin}/jspsych.js"></script>${benchmark && baseCode ? `<script src="${origin}/dynamic.js"></script>` : ''}</head><body><div id="jspsych-container"></div><script>
+    const htmlContent = `<html><head><script src="${origin}/vendor.js"></script><script src="${origin}/jspsych.js"></script>${(benchmark || storage) && baseCode ? `<script src="${origin}/dynamic.js"></script>` : ''}</head><body><div id="jspsych-container"></div><script>
       firebase.initializeApp({ apiKey: 'demo', projectId: 'demo-public-persistence', databaseURL: 'https://demo-public-persistence-default-rtdb.firebaseio.com' }); firebase.database().useEmulator('127.0.0.1',${port});
       ${benchmark?.browserScript || ''}
       ${baseCode ? '' : `window.ExpBuilderExecutionAddresses = ${JSON.stringify(manifest)};`}
       ${benchmark ? benchmark.publicCode(code) : code}</script></body></html>`;
-    await publishCurrentExperiment({ accessToken: 'token', owner: 'lab', repoName: id, experimentID: id, htmlContent, mediaFiles });
+    const publication = { repoName: id, experimentID: id, htmlContent, mediaFiles };
+    if (storage) {
+      const url = await storage.publish({ ...publication, storageProvider });
+      return { id, url, indexed, size };
+    }
+    await publishCurrentExperiment({ ...publication, accessToken: 'token', owner: 'lab' });
     return { id, url: `${origin}/${id}/`, indexed, size };
   }
   async function result(experimentID, sessionId) {
@@ -143,7 +155,7 @@ export async function startHarness({ benchmark } = {}) {
     const providerFiles = session.exportDestination.provider === 'googledrive' ? [...store.drive.files.values()].filter(file => file.name === `${experimentID}_${sessionId}.csv`).length
       : session.exportDestination.provider === 'dropbox' ? [...store.dropbox.files.keys()].filter(key => key.endsWith(`${experimentID}_${sessionId}.csv`)).length
         : [...store.osf.files.values()].filter(file => file.name === `${experimentID}_${sessionId}.csv`).length;
-    return { session, rows: cells.map(row => Object.fromEntries(header.map((key, i) => [key, row[i]]))), pending: (await ref.collection('trials').get()).size, providerFiles };
+    return { session, csv: file.csv, rows: cells.map(row => Object.fromEntries(header.map((key, i) => [key, row[i]]))), pending: (await ref.collection('trials').get()).size, providerFiles };
   }
   return { get browser() { return browser; }, db, realtime, origin, study, result, pump, errors, faults, deliveries,
     async authoring() { const { startAuthoring } = await import('./authoring.mjs'); return startAuthoring({ listen, temp, root, study }); },

@@ -47,7 +47,6 @@ export function parseMultipart(body, contentType) {
     const headerEnd = section.indexOf("\r\n\r\n");
     if (headerEnd !== -1) {
       const headerBlock = section.slice(0, headerEnd);
-      const content = Buffer.from(section.slice(headerEnd + 4), "latin1");
       const headers = {};
       for (const line of headerBlock.split("\r\n")) {
         const colon = line.indexOf(":");
@@ -60,11 +59,12 @@ export function parseMultipart(body, contentType) {
       const disposition = headers["content-disposition"] ?? "";
       const nameMatch = disposition.match(/name="([^"]+)"/);
       const filenameMatch = disposition.match(/filename="([^"]+)"/);
+      const encoding = headers["content-transfer-encoding"]?.toLowerCase() === "base64" ? "base64" : "latin1";
       parts.push({
         name: nameMatch ? nameMatch[1] : null,
         filename: filenameMatch ? filenameMatch[1] : null,
         contentType: headers["content-type"] ?? "text/plain",
-        content,
+        content: Buffer.from(section.slice(headerEnd + 4), encoding),
       });
     }
     cursor = next;

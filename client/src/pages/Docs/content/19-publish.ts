@@ -53,5 +53,15 @@ Participant data in published experiments goes to:
 - **Google Drive, Dropbox or OSF** → confirmed session results
 - **Firebase Cloud Function** → file uploads (\`/uploadParticipantFile\`)
 - **IndexedDB** (optional, in the participant's browser) → pending responses until their exact server acknowledgement, with no age-based expiry
+
+### Changing the Storage Provider
+
+Choose the destination when you publish. After the publication succeeds, new sessions save their CSV and participant files to the selected provider. A session already started keeps its original provider and folder, even if the participant resumes after republication. Existing results and file links stay in place.
+
+### Downloading Online Results
+
+In **Results → Online**, use **Download** on a session to save its confirmed CSV. Use **Select sessions** to download several CSVs together, including sessions stored with different providers. Each download reads its session's original destination. If the connection to that provider has expired, reconnect the original account and try again.
+
+Open **Files** on a session to see its participant attachments. The links use the original provider's access permissions.
 `,
 };

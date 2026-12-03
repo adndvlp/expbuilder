@@ -108,7 +108,9 @@ La confirmación del destino corresponde a la subida aceptada por GitHub y a la 
 | AC-07 | Los enlaces históricos siguen utilizables. Una sesión sin referencia fiable muestra información accionable. Las lecturas de OSF conservan acceso con la cuenta original. | Probar los tres proveedores con fixtures históricos, un enlace válido, una sesión sin referencia y una respuesta de solo lectura de OSF. |
 | AC-08 | La descarga local y el flujo de guardar resultados públicos conservan sus contratos. | Ejecutar regresiones de Results, publicación única, retoma, exportación y descarga local. |
 
-La verificación usa las pruebas de Cloud Functions, las pruebas del componente Results y el arnés de persistencia con proveedores simulados por HTTP. El escenario integral debe iniciar y completar sesiones desde el artefacto público publicado en el entorno de prueba y recuperar sus CSV desde Results. [Arnés de republicación](../api/persistence-e2e/republication.e2e.mjs) · [Pruebas de Results](../client/src/__tests__/components/resultsListContainer)
+La prueba integral publica el experimento con Dropbox, retoma la primera sesión tras republicar con Drive y completa una segunda sesión. Comprueba los nombres y el contenido de los CSV descargados individualmente y en conjunto desde Results Online, además de las carpetas, el contenido y los enlaces de los adjuntos. Usa Chromium, emuladores de Firebase y proveedores simulados por HTTP. [Prueba de cambio de destino](../api/persistence-e2e/storage-republication.e2e.mjs)
+
+La regresión de retoma y exportación pública usa el arnés de persistencia. La descarga local se cubre con el recorrido HTTP de LowDB y CSV y con las pruebas de Results para CSV y ZIP. [Regresión de republicación](../api/persistence-e2e/republication.e2e.mjs) · [Regresión de descarga local](../server/__tests__/routes/session-flow.e2e.test.js) · [Pruebas de Results](../client/src/__tests__/components/resultsListContainer)
 
 ## 8. Secuencia de implementación
 
