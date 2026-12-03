@@ -4,6 +4,12 @@ import {
   type RenderContext,
 } from "./runtimePreviewShared";
 import {
+  getLikertDefaultStart,
+  getSliderTrackLayout,
+  isLikertRange,
+  renderLikertSlider,
+} from "../../../../../../../../../shared/dynamic-layout/likert";
+import {
   resolveSurveyLayout,
   type SurveyLayoutConfig,
 } from "../../../../../../../../../shared/dynamic-layout/survey";
@@ -76,22 +82,28 @@ export function renderPreviewSliderComponent(
   config: any,
   context: RenderContext = {},
 ) {
-  const width = Number(resolvePreviewParam(config.__preview_width, 300));
-  const height = Number(resolvePreviewParam(config.__preview_height, 120));
   const min = Number(resolvePreviewParam(config.min, 0));
   const max = Number(resolvePreviewParam(config.max, 100));
-  const value = Number(resolvePreviewParam(config.slider_start, 50));
+  const useLikert =
+    resolvePreviewParam<unknown>(config.likert_mode, false) === true &&
+    isLikertRange(min, max);
+  const defaultWidth = useLikert
+    ? resolvePreviewParam(config.slider_width, 300)
+    : 300;
+  const width = Number(resolvePreviewParam(config.__preview_width, defaultWidth));
+  const height = Number(resolvePreviewParam(config.__preview_height, 120));
+  const defaultStart = useLikert ? getLikertDefaultStart(min, max) : 50;
+  const value = Number(resolvePreviewParam(config.slider_start, defaultStart));
   const labelsRaw: unknown = resolvePreviewParam(config.labels, []);
   const labels: string[] = Array.isArray(labelsRaw)
     ? labelsRaw.map((label: unknown) => String(label))
     : typeof labelsRaw === "string"
       ? labelsRaw.split(",").map((label: string) => label.trim())
       : [];
-  const padding = Math.max(10, Math.min(40, width * 0.14));
-  const trackX = padding;
-  const trackY = height * 0.4;
-  const trackWidth = Math.max(1, width - padding * 2);
-  const thumbRadius = Math.max(5, Math.min(10, height * 0.07));
+  const { trackX, trackY, trackWidth, thumbRadius } = getSliderTrackLayout(
+    width,
+    height,
+  );
 
   const sliderContainer = document.createElement("div");
   sliderContainer.classList.add("jspsych-slider-response-container");
@@ -103,29 +115,36 @@ export function renderPreviewSliderComponent(
   sliderContainer.style.pointerEvents = "auto";
   sliderContainer.style.boxSizing = "border-box";
   applyPreviewPosition(sliderContainer, config, context);
+  container.appendChild(sliderContainer);
 
   const slider = document.createElement("input");
   slider.type = "range";
   slider.className = "jspsych-slider";
   slider.id = "jspsych-slider-response-component";
-  slider.value = String(value);
+  if (!useLikert) slider.value = String(value);
   slider.min = String(min);
   slider.max = String(max);
-  slider.step = String(resolvePreviewParam(config.step, 1));
+  slider.step = useLikert ? "1" : String(resolvePreviewParam(config.step, 1));
   slider.style.position = "absolute";
-  slider.style.left = `${trackX}px`;
-  slider.style.top = `${trackY - thumbRadius * 2}px`;
-  slider.style.width = `${trackWidth}px`;
-  slider.style.height = `${thumbRadius * 4}px`;
   slider.style.margin = "0";
   slider.style.padding = "0";
-  slider.style.opacity = "1";
   slider.style.cursor = "pointer";
   slider.style.pointerEvents = "auto";
   slider.style.accentColor = "#9333ea";
-  sliderContainer.appendChild(slider);
+  if (useLikert) {
+    slider.value = String(value);
+    slider.setAttribute("aria-label", config.name || "Rating");
+    renderLikertSlider(sliderContainer, slider).layout(trackX, trackY, trackWidth);
+  } else {
+    slider.style.left = `${trackX}px`;
+    slider.style.top = `${trackY - thumbRadius * 2}px`;
+    slider.style.width = `${trackWidth}px`;
+    slider.style.height = `${thumbRadius * 4}px`;
+    slider.style.opacity = "1";
+    sliderContainer.appendChild(slider);
+  }
 
-  if (labels.length >= 2) {
+  if (!useLikert && labels.length >= 2) {
     const labelsElement = document.createElement("div");
     labelsElement.style.position = "absolute";
     labelsElement.style.left = `${trackX}px`;
@@ -159,7 +178,6 @@ export function renderPreviewSliderComponent(
     sliderContainer.appendChild(note);
   }
 
-  container.appendChild(sliderContainer);
   return sliderContainer;
 }
 

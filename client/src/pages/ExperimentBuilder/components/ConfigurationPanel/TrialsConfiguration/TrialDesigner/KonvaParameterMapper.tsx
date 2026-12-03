@@ -1,8 +1,8 @@
 import { useMemo, useCallback } from "react";
 import { ComponentMetadata } from "../hooks/useComponentMetadata";
-import SurveySizeFields, {
-  SURVEY_SIZE_KEYS,
-} from "./components/SurveySizeFields";
+import SurveySizeFields from "./components/SurveySizeFields";
+import SliderLikertFields from "./components/SliderLikertFields";
+import { getMappedParameters } from "./componentParameterFields";
 import { TrialComponent } from "./types";
 import { syncConfigToComponent } from "./syncConfigToComponent";
 import ParameterMapper from "../ParameterMapper";
@@ -123,7 +123,6 @@ function KonvaParameterMapper({
       canvasWidth,
     ],
   );
-  const isSurvey = selectedComponent?.type === "SurveyComponent";
   return (
     <div
       style={{
@@ -197,10 +196,19 @@ function KonvaParameterMapper({
                 {selectedComponent.type.replace(/Component$/, "")}
               </div>
             </div>
-            {isSurvey && (
+            {selectedComponent.type === "SurveyComponent" && (
               <SurveySizeFields
                 key={selectedId}
                 config={componentColumnMapping}
+                onChange={handleComponentColumnMappingChange}
+              />
+            )}
+            {selectedComponent.type === "SliderResponseComponent" && (
+              <SliderLikertFields
+                key={selectedId}
+                component={selectedComponent}
+                config={componentColumnMapping}
+                csvPreviewRow={csvPreviewRow}
                 onChange={handleComponentColumnMappingChange}
               />
             )}
@@ -216,17 +224,7 @@ function KonvaParameterMapper({
               </div>
             ) : componentMetadata ? (
               <ParameterMapper
-                parameters={Object.entries(componentMetadata.parameters)
-                  .filter(([key]) => !isSurvey || !SURVEY_SIZE_KEYS.some((sizeKey) => sizeKey === key))
-                  .map(([key, param]) => ({
-                    key,
-                    label:
-                      (param as any).pretty_name ||
-                      key
-                        .replace(/_/g, " ")
-                        .replace(/\b\w/g, (l: string) => l.toUpperCase()),
-                    type: (param as any).type,
-                  }))}
+                parameters={getMappedParameters(selectedComponent, componentMetadata)}
                 columnMapping={componentColumnMapping}
                 setColumnMapping={handleComponentColumnMappingChange}
                 csvColumns={csvColumns}

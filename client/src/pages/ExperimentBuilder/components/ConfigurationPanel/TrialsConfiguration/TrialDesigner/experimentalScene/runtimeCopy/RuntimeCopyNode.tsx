@@ -5,7 +5,9 @@ import { resolveMediaPreviewUrl } from "../../../../../../utils/resolveMediaPrev
 import type { HtmlSceneNode, HtmlSceneNodeMetric } from "../sceneModel";
 import { renderRuntimeCopy } from "../runtimePreviewDom";
 import { getApiBaseUrl } from "../../../../../../../../lib/apiBaseUrl";
+import type { UploadedFile } from "../../../../../../utils/mapFileToUrl";
 import type { CsvRow } from "../../../Csv/useCsvData";
+import { isLikertEnabled } from "../../sliderLikertConfig";
 
 const API_URL = getApiBaseUrl();
 
@@ -15,7 +17,7 @@ interface Props {
   isTextEditing: boolean;
   node: HtmlSceneNode;
   onMeasure: (id: string, metric: HtmlSceneNodeMetric) => void;
-  uploadedFiles: any[];
+  uploadedFiles: UploadedFile[];
   csvPreviewRow?: CsvRow;
 }
 
@@ -30,12 +32,18 @@ export default function RuntimeCopyNode({
 }: Props) {
   const experimentID = useExperimentID();
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const surveyLayoutRef = useRef<
-    ReturnType<typeof renderRuntimeCopy>["updateSurveyLayout"]
-  >(undefined);
-  const { survey_width, survey_height, min_width } = node.component.config ?? {};
+  const surveyLayoutRef =
+    useRef<ReturnType<typeof renderRuntimeCopy>["updateSurveyLayout"]>(
+      undefined,
+    );
+  const { survey_width, survey_height, min_width } =
+    node.component.config ?? {};
   const isSurvey = node.type === "SurveyComponent";
-  const surveyRow = isSurvey ? csvPreviewRow : undefined;
+  const usesCsvRow =
+    isSurvey ||
+    (node.type === "SliderResponseComponent" &&
+      isLikertEnabled(node.component.config));
+  const previewRow = usesCsvRow ? csvPreviewRow : undefined;
   const renderSignature = useMemo(
     () => getRuntimeRenderSignature(node),
     [node],
@@ -56,7 +64,7 @@ export default function RuntimeCopyNode({
             experimentID,
             uploadedFiles: isSurvey ? undefined : uploadedFiles,
           }),
-        { row: surveyRow, uploadedFiles },
+        { row: previewRow, uploadedFiles },
       );
     } catch (error) {
       // User-authored component configs must never take the editor down: a
@@ -80,7 +88,7 @@ export default function RuntimeCopyNode({
     node.id,
     node.previewViewport,
     renderSignature,
-    surveyRow,
+    previewRow,
     uploadedFiles,
   ]);
 
@@ -111,7 +119,7 @@ export default function RuntimeCopyNode({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [node.id, onMeasure, renderSignature, surveyRow, uploadedFiles]);
+  }, [node.id, onMeasure, renderSignature, previewRow, uploadedFiles]);
 
   const hideRuntimeText =
     node.type === "TextComponent" && (isSelected || isTextEditing);

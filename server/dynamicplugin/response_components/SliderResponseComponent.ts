@@ -1,6 +1,8 @@
 import { getViewport } from "../layout/RuntimeViewport";
 import { relativeCenter } from "../../../shared/dynamic-layout/geometry";
 import {
+  getLikertDefaultStart,
+  getSliderTrackLayout,
   isLikertRange,
   renderLikertSlider,
 } from "../../../shared/dynamic-layout/likert";
@@ -202,17 +204,12 @@ class SliderResponseComponent {
         : 120;
     const coordinates = this.resolveParam(trial.coordinates, { x: 0, y: 0 });
     const { x: centerX, y: centerY } = relativeCenter(coordinates, { width: canvasWidth, height: canvasHeight });
-    const padding = Math.max(10, Math.min(40, width * 0.14));
-
     return {
       centerX,
       centerY,
       width,
       height,
-      trackX: padding,
-      trackY: height * 0.4,
-      trackWidth: Math.max(1, width - padding * 2),
-      thumbRadius: Math.max(5, Math.min(10, height * 0.07)),
+      ...getSliderTrackLayout(width, height),
       min: Number(this.resolveParam(trial.min, 0)),
       max: Number(this.resolveParam(trial.max, 100)),
       labels: this.getLabels(trial.labels),
@@ -270,7 +267,7 @@ class SliderResponseComponent {
     }
 
     // Store slider_start for data collection
-    const defaultStart = useLikert ? min + Math.round((max - min) / 2) : 50;
+    const defaultStart = useLikert ? getLikertDefaultStart(min, max) : 50;
     this.slider_start = Number(
       this.resolveParam(trial.slider_start, defaultStart),
     );

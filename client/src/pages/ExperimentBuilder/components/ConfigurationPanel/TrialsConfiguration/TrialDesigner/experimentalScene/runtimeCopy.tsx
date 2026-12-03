@@ -13,6 +13,7 @@ import {
 import "survey-core/survey-core.min.css";
 import imagePlaceholder from "../../../../../../../assets/image.png";
 import type { PreviewViewport, TrialComponent } from "../types";
+import { getLikertPreviewValues, isLikertEnabled } from "../sliderLikertConfig";
 import {
   isImageUrl,
   normalizePreviewChoices,
@@ -43,7 +44,10 @@ type RuntimeCopy = {
 };
 
 type AssetResolver = (value: string) => string;
-type SurveyCsvPreview = { row?: CsvRow; uploadedFiles: readonly UploadedFile[] };
+type ComponentCsvPreview = {
+  row?: CsvRow;
+  uploadedFiles: readonly UploadedFile[];
+};
 
 function resolveComponentConfig(
   component: TrialComponent,
@@ -147,7 +151,7 @@ function renderPreviewSurveyComponent(
   config: any,
   previewViewport: PreviewViewport,
   resolveAsset: AssetResolver,
-  csvPreview?: SurveyCsvPreview,
+  csvPreview?: ComponentCsvPreview,
 ): RuntimeCopy {
   const { definition, theme } = resolveSurveyDefinition(config.survey_json);
   const survey = new Model(
@@ -208,7 +212,7 @@ export function renderRuntimeCopy(
   component: TrialComponent,
   previewViewport: PreviewViewport,
   resolveAsset: AssetResolver = (value) => value,
-  csvPreview?: SurveyCsvPreview,
+  csvPreview?: ComponentCsvPreview,
 ): RuntimeCopy {
   const config = resolveComponentConfig(
     component,
@@ -216,6 +220,15 @@ export function renderRuntimeCopy(
     resolveAsset,
   );
   const context: RenderContext = { coordinateMode: "none", previewViewport };
+  if (
+    component.type === "SliderResponseComponent" &&
+    isLikertEnabled(component.config)
+  ) {
+    Object.assign(
+      config,
+      getLikertPreviewValues(component.config, csvPreview?.row),
+    );
+  }
 
   if (component.type === "SurveyComponent") {
     return renderPreviewSurveyComponent(

@@ -38,6 +38,35 @@ const initial: Config = {
     },
   ]),
 };
+const usesSliderFixture = new URLSearchParams(window.location.search).has(
+  "slider",
+);
+const sliders: Config = {
+  response_components: typed([
+    {
+      type: "SliderResponseComponent",
+      component_id: "default-slider",
+      coordinates: { x: 0, y: 40 },
+      width: 45,
+      min: typed(0),
+      max: typed(100),
+      slider_start: typed(50),
+      step: typed(5),
+      labels: typed(["Low", "High"]),
+    },
+    {
+      type: "SliderResponseComponent",
+      component_id: "csv-slider",
+      coordinates: { x: 0, y: -30 },
+      width: 5,
+      min: typed(1),
+      max: { source: "csv", value: "ceiling" },
+      slider_start: typed(4),
+    },
+  ]),
+};
+const sliderCsvColumns = ["ceiling"];
+const sliderCsvRow = { ceiling: "7" };
 
 export default function Harness() {
   const [revision, setRevision] = useState(0);
@@ -52,8 +81,11 @@ export default function Harness() {
       key={revision}
       isOpen
       onClose={() => {}}
-      columnMapping={recorded.saves.at(-1) ?? initial}
-      csvColumns={[]}
+      columnMapping={
+        recorded.saves.at(-1) ?? (usesSliderFixture ? sliders : initial)
+      }
+      csvColumns={usesSliderFixture ? sliderCsvColumns : []}
+      csvPreviewRow={usesSliderFixture ? sliderCsvRow : undefined}
       uploadedFiles={[]}
       onSave={(config) => recorded.saves.push(config)}
       onAutoSave={(config) => recorded.autosaves.push(config)}

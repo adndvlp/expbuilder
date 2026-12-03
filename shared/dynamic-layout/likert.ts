@@ -1,7 +1,11 @@
 const thumbSize = 16;
 const controlHeight = 28;
 const gapBelowThumb = 6;
-const maxMarks = 1_000;
+const minTrackPadding = 10;
+const maxTrackPadding = 40;
+const trackPaddingRatio = 0.14;
+export const MAX_LIKERT_MARKS = 1_000;
+export const LIKERT_LABEL_FONT = "400 12px/16px monospace";
 
 export function isLikertRange(min: number, max: number): boolean {
   // Guard against an out-of-range value from a trial parameter or CSV creating
@@ -10,8 +14,45 @@ export function isLikertRange(min: number, max: number): boolean {
     Number.isSafeInteger(min) &&
     Number.isSafeInteger(max) &&
     min < max &&
-    max - min < maxMarks
+    max - min < MAX_LIKERT_MARKS
   );
+}
+
+export function getSliderTrackLayout(width: number, height: number) {
+  const trackX = Math.max(
+    minTrackPadding,
+    Math.min(maxTrackPadding, width * trackPaddingRatio),
+  );
+  return {
+    trackX,
+    trackY: height * 0.4,
+    trackWidth: Math.max(1, width - trackX * 2),
+    thumbRadius: Math.max(5, Math.min(10, height * 0.07)),
+  };
+}
+
+export function getSliderWidthForTrack(trackWidth: number) {
+  return Math.max(
+    trackWidth + 2 * minTrackPadding,
+    Math.min(
+      trackWidth + 2 * maxTrackPadding,
+      trackWidth / (1 - 2 * trackPaddingRatio),
+    ),
+  );
+}
+
+export function getLikertMarkSpacing(min: number, max: number) {
+  const steps = max - min;
+  const labelLength = Math.max(String(min).length, String(max).length);
+  const inset = `max(${thumbSize / 2 + 4}px, ${labelLength / 2}ch)`;
+  return {
+    inset,
+    minWidth: `calc(${labelLength * steps}ch + ${8 * steps}px + 2 * ${inset})`,
+  };
+}
+
+export function getLikertDefaultStart(min: number, max: number) {
+  return min + Math.round((max - min) / 2);
 }
 
 const styles = `
@@ -78,8 +119,8 @@ export function renderLikertSlider(
   const min = Number(slider.min);
   const max = Number(slider.max);
   const steps = max - min;
-  const labelLength = Math.max(slider.min.length, slider.max.length);
   const position = (value: number) => `${((value - min) / steps) * 100}%`;
+  const spacing = getLikertMarkSpacing(min, max);
 
   const viewport = document.createElement("div");
   viewport.dataset.likertSlider = "";
@@ -88,17 +129,14 @@ export function renderLikertSlider(
     overflowX: "auto",
     overflowY: "hidden",
     direction: "ltr",
-    font: "400 12px/16px monospace",
+    font: LIKERT_LABEL_FONT,
   });
 
   const content = document.createElement("div");
   content.style.position = "relative";
   content.style.height = `${controlHeight / 2 + thumbSize / 2 + gapBelowThumb + 16}px`;
-  content.style.setProperty(
-    "--likert-inset",
-    `max(${thumbSize / 2 + 4}px, ${labelLength / 2}ch)`,
-  );
-  content.style.minWidth = `calc(${labelLength * steps}ch + ${8 * steps}px + 2 * var(--likert-inset))`;
+  content.style.setProperty("--likert-inset", spacing.inset);
+  content.style.minWidth = spacing.minWidth;
 
   const stylesheet = document.createElement("style");
   stylesheet.textContent = styles;
