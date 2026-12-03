@@ -57,8 +57,8 @@ export function buildProviderFields(provider, folderPath, folderResult) {
   }
   if (provider === "osf") {
     return {
-      osfComponentId: folderResult.folderId,
-      osfUploadLink: folderResult.uploadLink,
+      osfComponentId: folderResult.folderId ?? null,
+      osfUploadLink: folderResult.uploadLink ?? null,
     };
   }
   return {};

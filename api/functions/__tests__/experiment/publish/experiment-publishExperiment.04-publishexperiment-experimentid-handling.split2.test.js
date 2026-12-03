@@ -6,10 +6,11 @@
  * createExperiment-on-missing path, and the catch-all 500.
  */
 import { jest } from "@jest/globals";
-import { makeFsMock, makeReq, makeRes } from "../../helpers/firestore-mock.js";
+import { makeReq, makeRes } from "../../helpers/firestore-mock.js";
+import { makeTransactionalFirestore } from "../../helpers/transactional-firestore.js";
 import fetchMock from "../../helpers/fetch-mock.js";
 
-const fs = makeFsMock();
+const store = makeTransactionalFirestore();
 const mockWriteLog = jest.fn().mockResolvedValue(true);
 const mockGetValidToken = jest.fn();
 const mockCreateFolder = jest.fn();
@@ -46,7 +47,7 @@ jest.unstable_mockModule("firebase-admin/firestore", () => ({
 jest.unstable_mockModule("firebase-admin/database", () => ({
   getDatabase: mockGetDatabase,
 }));
-jest.unstable_mockModule("../../../app.js", () => ({ db: fs.db, app: {} }));
+jest.unstable_mockModule("../../../app.js", () => ({ db: store.db, app: {} }));
 jest.unstable_mockModule("../../../experiment/sessions/logging/write-log.js", () => ({
   default: mockWriteLog,
 }));
@@ -71,12 +72,11 @@ jest.unstable_mockModule("../../../oauth/providers/github/token.js", () => ({
 }));
 
 const { publishExperiment } = await import("../../../experiment/index.js");
+const mockExperiment = data => store.records.set("experiments/EID", { owner: "u1", ...data });
+const mockUser = data => store.records.set("users/u1", data);
 
 beforeEach(() => {
-  fs.refsByPath.clear();
-  fs.colsByPath.clear();
-  fs.db.collection.mockClear();
-  fs.db.batch.mockClear();
+  store.reset();
   mockWriteLog.mockClear();
   mockGetValidToken.mockReset();
   mockCreateFolder.mockReset();
@@ -104,12 +104,8 @@ beforeEach(() => {
 
 describe("publishExperiment — experimentID handling", () => {
   test("experiment exists + provider change to OSF + userDoc missing → 400 (cannot resolve projectId)", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "googledrive" }),
-    });
+    mockExperiment({ storageProvider: "googledrive" });
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "osftok" });
-    fs.getRef("users/u1").get.mockResolvedValueOnce({ exists: false });
 
     const res = makeRes();
     await publishExperiment(
@@ -133,17 +129,11 @@ describe("publishExperiment — experimentID handling", () => {
   });
 
   test("experiment exists + provider change to OSF + project creation fails → 400", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "googledrive" }),
-    });
+    mockExperiment({ storageProvider: "googledrive" });
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "osftok" });
-    fs.getRef("users/u1").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({}),
-    });
-    // OSF project creation returns 5xx
-    fetchMock.__setMockResponses([{ status: 500, body: "boom" }]);
+    mockUser({});
+    // OSF project lookup returns no project and creation returns 5xx
+    fetchMock.__setMockResponses([{ status: 200, body: { data: [] } }, { status: 500 }]);
 
     const res = makeRes();
     await publishExperiment(
@@ -164,8 +154,7 @@ describe("publishExperiment — experimentID handling", () => {
     expect(mockCreateFolder).not.toHaveBeenCalled();
   });
 
-  test("experiment NOT exists → calls createExperiment which sets the Firestore doc", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({ exists: false });
+  test("first publication confirms a new experiment and its destination", async () => {
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "drtok" });
     mockCreateFolder.mockResolvedValueOnce({ success: true, folderId: "fid1" });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "ghtok" });
@@ -194,10 +183,9 @@ describe("publishExperiment — experimentID handling", () => {
       "/ExpBuilder/r",
       "r",
     );
-    expect(fs.getRef("experiments/EID").create).toHaveBeenCalled();
-    const setArg = fs.getRef("experiments/EID").create.mock.calls[0][0];
-    expect(setArg.title).toBe("r");
-    expect(setArg.storageProvider).toBe("googledrive");
-    expect(setArg.owner).toBe("u1");
+    expect(store.records.get("experiments/EID")).toMatchObject({
+      title: "r", owner: "u1", active: true, storageProvider: "googledrive", driveFolderId: "fid1",
+      publishedConfiguration: { exportDestination: { provider: "googledrive", owner: "u1", folder: "fid1" } },
+    });
   });
 });

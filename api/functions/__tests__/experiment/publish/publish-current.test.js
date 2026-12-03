@@ -7,7 +7,10 @@ const store = makeTransactionalFirestore(), files = new Map();
 const upload = jest.fn(async (_token, _owner, _repo, filePath, content) => {
   files.set(filePath, content); return { success: true };
 });
+const getStorageToken = jest.fn();
+const createFolder = jest.fn();
 jest.unstable_mockModule('../../../app.js', () => ({ db: store.db }));
+jest.unstable_mockModule('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => ({ __op: 'serverTimestamp' }) } }));
 jest.unstable_mockModule('firebase-functions/v2/https', () => ({ onRequest: (_options, handler) => handler }));
 jest.unstable_mockModule('../../../utils/auth.js', () => ({ requireAuth: async () => 'owner' }));
 jest.unstable_mockModule('../../../experiment/hosting/services.js', () => ({ uploadFileGithub: upload }));
@@ -17,9 +20,9 @@ jest.unstable_mockModule('../../../oauth/providers/github/token.js', () => ({
 jest.unstable_mockModule('../../../experiment/publish/repo.js', () => ({
   provisionRepository: async () => ({ success: true, repoExists: true }), enablePages: async () => 'https://lab.github.io/study/',
 }));
-jest.unstable_mockModule('../../../experiment/publish/create-if-missing.js', () => ({ createExperimentIfMissing: jest.fn() }));
-jest.unstable_mockModule('../../../experiment/publish/provider-change.js', () => ({ handleProviderChange: jest.fn() }));
-jest.unstable_mockModule('../../../experiment/publish/ensure-storage.js', () => ({ ensureExperimentStorage: async () => ({ ok: true }) }));
+jest.unstable_mockModule('../../../oauth/index.js', () => ({ getValidToken: getStorageToken }));
+jest.unstable_mockModule('../../../experiment/sessions/services/folder.js', () => ({ createFolder }));
+jest.unstable_mockModule('../../../experiment/sessions/logging/write-log.js', () => ({ default: async () => {} }));
 
 const { publishCurrentExperiment: publish } = await import('../../../experiment/publish/current.js');
 const { publishExperiment } = await import('../../../experiment/publish/index.js');
@@ -29,11 +32,104 @@ function input(code = 'A') {
     htmlContent: `<html><head></head><body><script>window.JSPSYCH_EXPERIMENT_ID = 'EID';</script>${code}<img src="img/a.bin"></body></html>`,
     mediaFiles: ['img', 'vid', 'aud'].map(type => ({ type, filename: `${type === 'img' ? 'a' : type}.bin`, content: Buffer.from(code).toString('base64') })) };
 }
+async function publishWithProvider(storageProvider, code) {
+  const response = makeRes();
+  await publishExperiment(makeReq({ body: { ...input(code), storageProvider } }), response);
+  return response;
+}
 beforeEach(() => {
   store.reset(); files.clear(); upload.mockReset();
+  getStorageToken.mockReset().mockResolvedValue({ success: true, access_token: 'storage-token' });
+  createFolder.mockReset().mockResolvedValue({ success: true, folderId: 'original' });
   upload.mockImplementation(async (_token, _owner, _repo, filePath, content) => { files.set(filePath, content); return { success: true }; });
   store.records.set('experiments/EID', { ...createDefaultPublicSettings(), owner: 'owner', storageProvider: 'googledrive', driveFolderId: 'original',
     useValidation: true, requiredFields: ['trial_type'] });
+});
+
+test.each(['credentials', 'folder', 'media', 'HTML', 'confirmation'])('a %s failure preserves the old destination and permits retry', async failure => {
+  expect((await publishWithProvider('googledrive')).statusCode).toBe(200);
+  const experiment = 'experiments/EID';
+  const session = `${experiment}/sessions/S1`;
+  const previous = store.records.get(experiment).publishedConfiguration;
+  store.records.set(session, { exportDestination: previous.exportDestination });
+
+  if (failure === 'credentials') getStorageToken.mockResolvedValueOnce({ success: false, error: 'Expired token' });
+  if (failure === 'folder') createFolder.mockResolvedValueOnce({ success: false, errorText: 'Folder unavailable' });
+  if (failure === 'media') upload.mockResolvedValueOnce({ success: false });
+  if (failure === 'HTML' || failure === 'confirmation') {
+    upload.mockImplementation(async (_token, _owner, _repo, filePath, content) => {
+      expect(store.records.get(experiment)).toMatchObject({ storageProvider: 'googledrive', driveFolderId: 'original', publishedConfiguration: previous });
+      if (filePath === 'index.html') {
+        if (failure === 'HTML') return { success: false };
+        store.failNextCommit(new Error('Firestore confirmation unavailable'));
+      }
+      files.set(filePath, content);
+      return { success: true };
+    });
+  }
+
+  const rejected = await publishWithProvider('dropbox', 'B');
+  expect(rejected.statusCode).toBe(failure === 'credentials' || failure === 'folder' ? 400 : 500);
+  expect(store.records.get(experiment)).toMatchObject({ storageProvider: 'googledrive', driveFolderId: 'original',
+    publishedConfiguration: previous, publicationLeaseId: null, publicationLeaseUntil: 0 });
+
+  upload.mockResolvedValue({ success: true });
+  expect((await publishWithProvider('dropbox', 'B')).statusCode).toBe(200);
+  expect(store.records.get(experiment)).toMatchObject({ storageProvider: 'dropbox', driveFolderId: null, dropboxFolder: '/ExpBuilder/study',
+    publishedConfiguration: { exportDestination: { provider: 'dropbox', owner: 'owner', folder: '/ExpBuilder/study' } } });
+  expect(store.records.get(session).exportDestination).toEqual(previous.exportDestination);
+});
+
+test('a first publication holds an inactive draft until the upload and destination are confirmed', async () => {
+  store.records.clear();
+  upload.mockImplementationOnce(async () => {
+    expect(store.records.get('experiments/EID')).toMatchObject({ active: null, owner: 'owner' });
+    expect(store.records.get('experiments/EID')).not.toHaveProperty('storageProvider');
+    return { success: false };
+  });
+  expect((await publishWithProvider('dropbox')).statusCode).toBe(500);
+  expect(store.records.get('experiments/EID')).toMatchObject({ active: null, publicationLeaseUntil: 0, sessions: 0 });
+  expect(store.records.get('experiments/EID')).not.toHaveProperty('publishedConfiguration');
+  expect((await publishWithProvider('googledrive')).statusCode).toBe(200);
+  expect(store.records.get('experiments/EID')).toMatchObject({ active: true, storageProvider: 'googledrive',
+    publishedConfiguration: { exportDestination: { provider: 'googledrive', folder: 'original' } } });
+});
+
+test('another provider cannot prepare a destination while the current publisher holds the lease', async () => {
+  let entered, resume;
+  const started = new Promise(resolve => { entered = resolve; });
+  const waiting = new Promise(resolve => { resume = resolve; });
+  getStorageToken.mockImplementationOnce(async () => {
+    entered();
+    await waiting;
+    return { success: true, access_token: 'dropbox-token' };
+  });
+  const first = publishWithProvider('dropbox');
+  await started;
+  try {
+    expect((await publishWithProvider('googledrive')).statusCode).toBe(409);
+    expect(getStorageToken).toHaveBeenCalledTimes(1);
+    expect(store.records.get('experiments/EID').storageProvider).toBe('googledrive');
+  } finally {
+    resume();
+  }
+  expect((await first).statusCode).toBe(200);
+  expect(store.records.get('experiments/EID').storageProvider).toBe('dropbox');
+});
+
+test('a publisher that lost the lease cannot activate its destination or release the new lease', async () => {
+  const experiment = 'experiments/EID';
+  upload.mockImplementation(async (_token, _owner, _repo, filePath) => {
+    if (filePath === 'index.html') {
+      Object.assign(store.records.get(experiment), { publicationLeaseId: 'another-publisher' });
+    }
+    return { success: true };
+  });
+  expect((await publishWithProvider('dropbox')).statusCode).toBe(409);
+  expect(store.records.get(experiment)).toMatchObject({
+    storageProvider: 'googledrive', driveFolderId: 'original', publicationLeaseId: 'another-publisher',
+  });
+  expect(store.records.get(experiment)).not.toHaveProperty('publishedConfiguration');
 });
 
 test('the HTTP publisher writes only the current HTML/media and one configuration on the experiment', async () => {

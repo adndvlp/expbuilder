@@ -1,14 +1,35 @@
-import { validatePublicationIdentity, publishCurrentExperiment } from "./current.js";
+import { publishCurrentExperiment } from "./current.js";
 import { onRequest } from "firebase-functions/v2/https";
-import { db } from "../../app.js";
 import { uploadFileGithub } from "../hosting/services.js";
 import { getGithubToken, getGithubOwner } from "../../oauth/providers/github/token.js";
 import { requireAuth } from "../../utils/auth.js";
 import { uploadMediaFiles } from "./media.js";
 import { provisionRepository, enablePages } from "./repo.js";
-import { handleProviderChange } from "./provider-change.js";
-import { createExperimentIfMissing } from "./create-if-missing.js";
-import { ensureExperimentStorage } from "./ensure-storage.js";
+import { prepareExperimentStorage } from "./ensure-storage.js";
+
+function publishError(message, detail) {
+  return Object.assign(new Error(message), { status: 400, detail });
+}
+
+async function prepareRepository(uid, repoName, isPrivate, description) {
+  const token = await getGithubToken(uid);
+  if (!token.success) throw publishError("GitHub token not found or invalid", token.error);
+
+  const accessToken = token.access_token;
+  const owner = await getGithubOwner(accessToken);
+  const provision = await provisionRepository(accessToken, owner, repoName, isPrivate, description);
+  if (!provision.success) throw publishError("Error creating repository", provision.errorText);
+  return { accessToken, owner, repoExists: provision.repoExists };
+}
+
+async function publishLegacyExperiment({ uid, repoName, isPrivate, description, htmlContent, mediaFiles }) {
+  const repository = await prepareRepository(uid, repoName, isPrivate, description);
+  const { accessToken, owner, repoExists } = repository;
+  const uploaded = await uploadFileGithub(accessToken, owner, repoName, "index.html", htmlContent,
+    repoExists ? "Update experiment HTML" : "Add experiment HTML file");
+  if (!uploaded.success) throw publishError("Error uploading HTML file", uploaded.errorText);
+  return { ...repository, mediaUploadResults: await uploadMediaFiles(accessToken, owner, repoName, mediaFiles) };
+}
 
 /**
  * Endpoint unificado para publicar experimento en GitHub
@@ -64,143 +85,19 @@ export const publishExperiment = onRequest({ cors: true, timeoutSeconds: 300, ma
       });
     }
 
-    if (experimentID !== undefined) validatePublicationIdentity(experimentID);
-
-    console.log(
-      "Publishing experiment to GitHub for user:",
-      uid,
-      "repo:",
-      repoName,
-    );
-
-    // Verificar si el experimento existe en Firestore
-    if (experimentID) {
-      const experimentRef = db.collection("experiments").doc(experimentID);
-      const experimentDoc = await experimentRef.get();
-
-      if (!experimentDoc.exists) {
-        try {
-          await createExperimentIfMissing(
-            experimentID,
-            repoName,
-            uid,
-            storageProvider,
-          );
-        } catch (storageSetupError) {
-          // All-or-nothing: publishing without the experiment storage folder
-          // would silently lose participant data.
-          console.error(
-            "[publish] Experiment storage setup failed:",
-            storageSetupError.message,
-          );
-          return res.status(400).json({
-            success: false,
-            message:
-              "Could not set up experiment storage. Connect the storage provider and try again.",
-            error: storageSetupError.message,
-          });
-        }
-      } else {
-        console.log("Experiment already exists in Firestore");
-
-        // Actualizar storage provider si es diferente
-        const currentData = experimentDoc.data();
-        const currentProvider = currentData.storageProvider || "googledrive";
-        const newProvider = storageProvider || "googledrive";
-
-        if (currentProvider !== newProvider) {
-          const providerChange = await handleProviderChange(
-            experimentRef,
-            currentData,
-            newProvider,
-            uid,
-            repoName,
-          );
-          if (!providerChange.ok) {
-            return res
-              .status(providerChange.response.status)
-              .json(providerChange.response.body);
-          }
-        } else {
-          // All-or-nothing: on republish the storage token must still be
-          // valid and the experiment folder must still exist, otherwise the
-          // published experiment would silently fail to save data.
-          const storageCheck = await ensureExperimentStorage(
-            experimentRef,
-            currentData,
-            currentProvider,
-            uid,
-            repoName,
-          );
-          if (!storageCheck.ok) {
-            return res
-              .status(storageCheck.response.status)
-              .json(storageCheck.response.body);
-          }
-        }
-      }
-    }
-
-    // Obtener el token de GitHub
-    const tokenResult = await getGithubToken(uid);
-    if (!tokenResult.success) {
-      return res.status(400).json({
-        success: false,
-        message: "GitHub token not found or invalid",
-        error: tokenResult.error,
-      });
-    }
-
-    const accessToken = tokenResult.access_token;
-    const owner = await getGithubOwner(accessToken);
-
-    const provision = await provisionRepository(
-      accessToken,
-      owner,
-      repoName,
-      isPrivate,
-      description,
-    );
-    if (!provision.success) {
-      return res.status(400).json({
-        success: false,
-        message: "Error creating repository",
-        error: provision.errorText,
-      });
-    }
-    const repoExists = provision.repoExists;
-
-    let currentPublication = null;
-    if (experimentID !== undefined) {
-      currentPublication = await publishCurrentExperiment({ accessToken, owner, repoName, experimentID, htmlContent, mediaFiles });
-    }
-    // Subir/actualizar el archivo HTML
-    console.log("Uploading/updating index.html...");
-    const uploadHtmlResult = currentPublication ? { success: true } : await uploadFileGithub(
-      accessToken,
-      owner,
-      repoName,
-      "index.html",
-      htmlContent,
-      repoExists ? "Update experiment HTML" : "Add experiment HTML file",
-    );
-
-    if (!uploadHtmlResult.success) {
-      return res.status(400).json({
-        success: false,
-        message: "Error uploading HTML file",
-        error: uploadHtmlResult.errorText,
-      });
-    }
-
-    console.log("HTML file uploaded successfully");
-
-    const mediaUploadResults = currentPublication?.mediaUploadResults || await uploadMediaFiles(
-      accessToken,
-      owner,
-      repoName,
-      mediaFiles,
-    );
+    const publication = experimentID === undefined
+      ? await publishLegacyExperiment({ uid, repoName, isPrivate, description, htmlContent, mediaFiles })
+      : await publishCurrentExperiment({
+          uid, repoName, experimentID, htmlContent, mediaFiles,
+          prepare: async experiment => {
+            const provider = storageProvider || experiment.publishedConfiguration?.storageProvider
+              || experiment.storageProvider || "googledrive";
+            const storageFields = await prepareExperimentStorage(experiment, provider, uid, repoName);
+            const repository = await prepareRepository(uid, repoName, isPrivate, description);
+            return { ...repository, storageFields };
+          },
+        });
+    const { accessToken, owner, repoExists, mediaUploadResults } = publication;
 
     const pagesUrl = await enablePages(accessToken, owner, repoName);
 
@@ -229,6 +126,7 @@ export const publishExperiment = onRequest({ cors: true, timeoutSeconds: 300, ma
     return res.status(error.status || 500).json({
       success: false,
       message: error.status ? error.message : "Internal server error",
+      ...(error.status && error.detail && { error: error.detail }),
     });
   }
 });

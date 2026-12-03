@@ -498,15 +498,18 @@ describe('POST /api/publish-experiment/:experimentID', () => {
 
   test('publishes from existing HTML with media, CDN swaps, plugin scripts, and storage update', async () => {
     const originalFetch = global.fetch
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      json: async () => ({
-        success: true,
-        pagesUrl: 'https://pages.example.com/publish-exp',
-        repoUrl: 'https://github.com/u/publish-exp',
-      }),
-    })
     process.env.FIREBASE_URL = 'https://firebase.example.com'
     const { app, db, tmpDir } = await freshApp()
+    global.fetch = jest.fn().mockImplementationOnce(async () => {
+      expect(db.data.experiments[0].storage).toBe('googledrive')
+      return {
+        json: async () => ({
+          success: true,
+          pagesUrl: 'https://pages.example.com/publish-exp',
+          repoUrl: 'https://github.com/u/publish-exp',
+        }),
+      }
+    })
     db.data.experiments.push({
       experimentID: 'E1',
       name: 'Publish Exp!',
@@ -611,17 +614,21 @@ describe('POST /api/publish-experiment/:experimentID', () => {
       .mockRejectedValueOnce(new Error('network down'))
 
     const first = await freshApp()
-    first.db.data.experiments.push({ experimentID: 'E1', name: 'Fail One', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+    first.db.data.experiments.push({ experimentID: 'E1', name: 'Fail One', storage: 'dropbox', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
     first.db.data.trials.push({ entryItemId: null, experimentID: 'E1', trials: [], loops: [], timeline: [] })
     await first.db.write()
-    await request(first.app).post('/api/publish-experiment/E1').send({ uid: 'u1', generatedPublicCode: 'code' }).expect(400)
+    await request(first.app).post('/api/publish-experiment/E1').send({ uid: 'u1', storage: 'googledrive', generatedPublicCode: 'code' }).expect(400)
+    await first.db.read()
+    expect(first.db.data.experiments[0].storage).toBe('dropbox')
 
     const second = await freshApp()
-    second.db.data.experiments.push({ experimentID: 'E2', name: 'Fail Two', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+    second.db.data.experiments.push({ experimentID: 'E2', name: 'Fail Two', storage: 'dropbox', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
     second.db.data.trials.push({ entryItemId: null, experimentID: 'E2', trials: [], loops: [], timeline: [] })
     await second.db.write()
-    const res = await request(second.app).post('/api/publish-experiment/E2').send({ uid: 'u1', generatedPublicCode: 'code' }).expect(500)
+    const res = await request(second.app).post('/api/publish-experiment/E2').send({ uid: 'u1', storage: 'googledrive', generatedPublicCode: 'code' }).expect(500)
     expect(res.body.error).toContain('network down')
+    await second.db.read()
+    expect(second.db.data.experiments[0].storage).toBe('dropbox')
     global.fetch = originalFetch
   })
 })
