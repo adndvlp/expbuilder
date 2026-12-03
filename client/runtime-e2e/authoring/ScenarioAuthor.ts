@@ -3,6 +3,7 @@ import {
   createScopedTrial,
 } from "../../src/pages/ExperimentBuilder/components/Canvas/actions";
 import type { Trial } from "../../src/pages/ExperimentBuilder/components/ConfigurationPanel/types";
+import type { UploadedFile } from "../../src/pages/ExperimentBuilder/utils/codegen/types";
 import {
   commitLoopBranchIntent,
   isBranchTargetFromUserContext,
@@ -271,12 +272,13 @@ export class ScenarioAuthor {
     return graph;
   }
 
-  async compileAndBuild() {
+  async compileAndBuild(uploadedFiles?: UploadedFile[]) {
     await this.assertHealthyGraph();
     return compileScenarioArtifact({
       apiBaseUrl: this.apiBaseUrl,
       client: this.client,
       experimentId: this.experimentId,
+      uploadedFiles,
     });
   }
 }

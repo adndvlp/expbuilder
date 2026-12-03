@@ -52,7 +52,15 @@ export async function publishScenarioArtifact(
       response: await page.request.get(`${runtimeApiBaseUrl}${resource}`),
     });
   });
-  const url = `${runtimeApiBaseUrl}/published-${experimentId}`;
+  const url = `${runtimeApiBaseUrl}/published-${experimentId}/`;
+  await page.route(`${url}**`, async (route) => {
+    const relativeUrl = route.request().url().slice(url.length);
+    await route.fulfill({
+      response: await page.request.get(
+        new URL(relativeUrl, published.pagesUrl).href,
+      ),
+    });
+  });
   await page.route(url, (route) =>
     route.fulfill({ contentType: "text/html", body: html }),
   );

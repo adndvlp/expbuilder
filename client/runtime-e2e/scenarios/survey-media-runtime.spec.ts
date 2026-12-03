@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { buildSelectedPreviewCode } from "../../src/pages/ExperimentBuilder/components/experiment-preview/selectedPreviewPersistence";
 import { generateTrialCode } from "../../src/pages/ExperimentBuilder/utils/codegen/generateTrialCode";
 import { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import { RuntimeObserver } from "../runtime/RuntimeObserver";
+import { buildScenarioPreview } from "../support/buildScenarioPreview";
 import { image, typed } from "../support/responsiveScene";
 import { loadPersistedSession, runtimeApiBaseUrl } from "../support/session";
 
@@ -42,24 +42,7 @@ async function buildSurveyPreview(author: ScenarioAuthor) {
     false,
     { apiBaseUrl: runtimeApiBaseUrl },
   );
-  expect(code).toBeTruthy();
-  const generatedCode = buildSelectedPreviewCode({
-    experimentID: experimentId,
-    selectionName: "Survey",
-    isSaveMode: false,
-    generatedCode: code,
-  });
-  const response = await fetch(
-    `${runtimeApiBaseUrl}/api/trials-preview/${experimentId}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ generatedCode }),
-    },
-  );
-  expect(response.ok).toBe(true);
-  const { experimentUrl } = await response.json();
-  return experimentUrl as string;
+  return buildScenarioPreview(experimentId, "Survey", code);
 }
 
 test("[RUNTIME-SURVEY-MEDIA] submits a survey with an unset image", async ({

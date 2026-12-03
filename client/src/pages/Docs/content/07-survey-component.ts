@@ -18,6 +18,7 @@ The \`SurveyComponent\` integrates the **SurveyJS** survey engine within the Dyn
 | \`dropdown\` | Dropdown menu |
 | \`rating\` | Rating scale (stars, numbers, etc.) |
 | \`boolean\` | Yes/No |
+| \`image\` | Image or video shown inside the Survey |
 | \`imagepicker\` | Image selection |
 | \`ranking\` | Sort items by preference |
 | \`matrix\` | Question matrix (single/multiple/dropdown) |
@@ -47,6 +48,22 @@ Edited visually in the **SurveyEditor** of the Trial Designer. The config is ser
 ]
 }
 \`\`\`
+
+## Images from CSV
+
+1. Upload the images to the experiment. Add a CSV to the loop that contains the Survey trial, with one row for each image or set of images.
+2. In **Design Survey**, open an **Image/Video Display** element. Set **Image/Video Source** to **CSV Column** and choose a column. In **Image Picker**, choose a source for each option.
+3. Click **Save Survey**. The canvas and **Live Preview** use the first CSV row. Use **Run Demo** to see the images change as the trial runs through the rows.
+
+\`\`\`csv
+photo,left_photo,right_photo
+face-one.png,face-two.png,face-one.png
+face-two.png,face-one.png,face-two.png
+\`\`\`
+
+Assign \`photo\` to the display image and \`left_photo\` and \`right_photo\` to the two picker options. The CSV can contain uploaded filenames, experiment-relative paths such as \`img/face-one.png\`, or public HTTP(S) image URLs. Each option keeps the same response value when its image changes.
+
+The selector uses the trial's effective CSV, including its own CSV when the trial uses one. An empty cell or a missing uploaded file leaves the image unavailable for that row. A required **Image Picker** still requires a choice when it has an available option. Return to **File** to recover the previous fixed image.
 
 ## Size on the Canvas
 

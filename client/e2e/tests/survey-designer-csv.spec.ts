@@ -5,6 +5,7 @@ test("binds Survey images to CSV columns and previews the first row", async ({
   page,
 }) => {
   let savedConfig: unknown;
+  let demoCode = "";
   await mockSurveyDesigner(page);
   await page.route("**/survey-designer/save", (route) => {
     savedConfig = route.request().postDataJSON();
@@ -18,6 +19,13 @@ test("binds Survey images to CSV columns and previews the first row", async ({
         "base64",
       ),
     }),
+  );
+  await page.route("**/api/trials-preview/survey-designer", (route) => {
+    demoCode = route.request().postDataJSON().generatedCode;
+    return route.fulfill({ json: {} });
+  });
+  await page.route("**/survey-designer/preview", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<p>Preview built</p>" }),
   );
   await page.goto("/e2e/harness/survey-designer.html?csv");
 
@@ -96,6 +104,20 @@ test("binds Survey images to CSV columns and previews the first row", async ({
         ],
       },
     });
+
+  await page.getByRole("button", { name: "Run Demo" }).click();
+  await expect(
+    page
+      .frameLocator("iframe[title='Experiment Preview']")
+      .getByText("Preview built"),
+  ).toBeVisible();
+  const demoImages = Array.from(
+    demoCode.matchAll(/"name":"stimulus"[^}]*"imageLink":"([^"]*)"/g),
+    ([, link]) => link,
+  );
+  expect(demoImages).toEqual(["img/face-a.png", "img/face-b.png"]);
+  expect(demoCode).not.toContain("imageLinkColumn");
+  await page.getByRole("button", { name: "Stop Demo" }).click();
 
   await designSurvey.click();
   await editor.getByText("Stimulus", { exact: true }).click();

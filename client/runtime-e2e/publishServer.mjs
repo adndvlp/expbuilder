@@ -14,12 +14,20 @@ const server = createServer(async (request, response) => {
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
       const payload = JSON.parse(Buffer.concat(chunks).toString());
-      artifacts.set(String(payload.experimentID), payload.htmlContent);
+      artifacts.set(String(payload.experimentID), {
+        html: payload.htmlContent,
+        media: new Map(
+          (payload.mediaFiles ?? []).map(({ type, filename, content }) => [
+            `${type}/${encodeURIComponent(filename)}`,
+            Buffer.from(content, "base64"),
+          ]),
+        ),
+      });
       response.setHeader("Content-Type", "application/json");
       response.end(
         JSON.stringify({
           success: true,
-          pagesUrl: `${baseUrl}/${payload.experimentID}`,
+          pagesUrl: `${baseUrl}/${payload.experimentID}/`,
           repoUrl: baseUrl,
         }),
       );
@@ -29,10 +37,19 @@ const server = createServer(async (request, response) => {
       response.end("Runtime publisher ready");
       return;
     }
-    const html = artifacts.get(request.url?.slice(1));
-    response.statusCode = html ? 200 : 404;
-    response.setHeader("Content-Type", "text/html");
-    response.end(html ?? "Artifact not found");
+    const [, experimentId, ...segments] = new URL(
+      request.url,
+      baseUrl,
+    ).pathname.split("/");
+    const artifact = artifacts.get(experimentId);
+    const mediaPath = segments.join("/");
+    const content = mediaPath ? artifact?.media.get(mediaPath) : artifact?.html;
+    response.statusCode = content === undefined ? 404 : 200;
+    response.setHeader(
+      "Content-Type",
+      mediaPath ? "application/octet-stream" : "text/html",
+    );
+    response.end(content ?? "Artifact not found");
   } catch (error) {
     response.statusCode = 400;
     response.end(error.message);

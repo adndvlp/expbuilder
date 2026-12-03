@@ -10,6 +10,7 @@ import {
   type Upload,
 } from "../../src/pages/ExperimentBuilder/components/Timeline/ExperimentCode/services/__tests__/publicBatchTestHarness";
 import type { ScenarioAuthor } from "../authoring/ScenarioAuthor";
+import type { UploadedFile } from "../../src/pages/ExperimentBuilder/utils/codegen/types";
 import { scenarioAppearance } from "../authoring/scenarioTrialConfiguration";
 import { publishScenarioArtifact } from "./publishScenarioArtifact";
 
@@ -17,11 +18,13 @@ export async function publishSurveyScenario(
   page: Page,
   { apiBaseUrl, client, experimentId }: ScenarioAuthor,
   localUrl: string,
+  uploadedFiles?: UploadedFile[],
 ) {
   const baseCode = await generateExperimentBaseCode({
     apiBaseUrl,
     experimentID: experimentId,
     appearance: scenarioAppearance,
+    uploadedFiles,
     getTrial: (id) => client.getTrial(experimentId, id),
     getLoop: (id) => client.getLoop(experimentId, id),
     getLoopTimeline: async (id) => {
@@ -66,7 +69,7 @@ export async function publishSurveyScenario(
             callback: (snapshot: { val(): boolean }) => void,
           ) => callback({ val: () => true }),
           onDisconnect: () => ({
-                set: async () => {},
+            set: async () => {},
             update: async () => {},
             cancel: async () => {},
           }),
@@ -98,7 +101,11 @@ export async function publishSurveyScenario(
               resumeTimeoutMinutes: 1,
             },
             recruitmentConfig: { platform: "none", prolificCompletionCode: "" },
-            captchaConfig: { enabled: false, provider: "hcaptcha", siteKey: "" },
+            captchaConfig: {
+              enabled: false,
+              provider: "hcaptcha",
+              siteKey: "",
+            },
           },
           connection: {
             id: "runtime-connection",
