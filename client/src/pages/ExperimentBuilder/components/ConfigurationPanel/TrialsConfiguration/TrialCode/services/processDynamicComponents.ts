@@ -1,5 +1,5 @@
 import { mapFileToUrl } from "../../../../../utils/mapFileToUrl";
-import { mapSurveyImageLinks } from "../../utils/surveyImageLinks";
+import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
 
 // Helper para procesar componentes - remover valores undefined/null y mapear archivos
 export function processDynamicComponents(
@@ -76,7 +76,11 @@ export function processDynamicComponents(
     }
 
     if (processedComp.type === "SurveyComponent" && processedComp.survey_json) {
-      processedComp.survey_json = mapSurveyImageLinks(processedComp.survey_json);
+      processedComp.survey_json = resolveSurveyImageColumns(
+        processedComp.survey_json,
+        row,
+        uploadedFiles,
+      );
     }
 
     // Luego, mapear archivos multimedia en componentes (stimulus, src, etc.)

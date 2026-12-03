@@ -1,7 +1,7 @@
 import { ColumnMapping, ColumnMappingEntry } from "../../types";
 import { mapFileToUrl } from "../../../../utils/mapFileToUrl";
 import { processDynamicComponents } from "./services/processDynamicComponents";
-import { mapSurveyImageLinks } from "../utils/surveyImageLinks";
+import { resolveSurveyImageColumns } from "../utils/surveyImageLinks";
 
 type Props = {
   isInLoop: boolean | undefined;
@@ -208,7 +208,9 @@ export default function MappedJson({
               ? row[key]
               : getColumnValue(columnMapping[key], row, undefined, key);
           result[prefixedkey] =
-            key === "survey_json" && value ? mapSurveyImageLinks(value) : value;
+            key === "survey_json" && value
+              ? resolveSurveyImageColumns(value, row, uploadedFiles)
+              : value;
         }
       });
 
