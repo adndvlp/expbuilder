@@ -118,14 +118,13 @@ describe("apiData — action dispatch", () => {
     expect(mockHandleListSessions).toHaveBeenCalledWith(req, res, "EID");
   });
 
-  test("action=download → handleDownloadSession(req,res,experimentID,sessionId)", async () => {
-    mockOwnedExperiment();
+  test("action=download passes the authenticated requester to the download handler", async () => {
     const res = makeRes();
     const req = makeReq({
       body: { action: "download", experimentID: "EID", sessionId: "S1" },
     });
     await apiData(req, res);
-    expect(mockHandleDownloadSession).toHaveBeenCalledWith(req, res, "EID", "S1");
+    expect(mockHandleDownloadSession).toHaveBeenCalledWith(res, "EID", "S1", "u1");
   });
 
   test("action=delete → handleDeleteSession(req,res,experimentID,sessionId)", async () => {

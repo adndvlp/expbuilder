@@ -209,7 +209,8 @@ describe("ResultsList container", () => {
     render(<ResultsList activeTab="online" />);
 
     expect(await screen.findByText("online-empty")).toBeInTheDocument();
-    expect(screen.getAllByText("-").length).toBeGreaterThanOrEqual(4);
+    expect(screen.getAllByText("-").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Files" }));
 
     expect(await screen.findByText("No files")).toBeInTheDocument();

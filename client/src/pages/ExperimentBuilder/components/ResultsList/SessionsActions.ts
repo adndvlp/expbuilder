@@ -41,24 +41,36 @@ export default function SessionsActions({
 }: Props) {
   const [allSessions, setAllSessions] = useState<SessionMeta[]>([]);
   const [onlineSessions, setOnlineSessions] = useState<SessionMeta[]>([]);
-  const [onlineLoaded, setOnlineLoaded] = useState(false);
+  const [onlineDownloadErrors, setOnlineDownloadErrors] = useState<string[]>([]);
   const [localLoadError, setLocalLoadError] = useState<string | null>(null);
   const loadedExperimentID = useRef<string | undefined>(undefined);
   const localRequestVersion = useRef(0);
+  const onlineExperimentID = useRef<string | undefined>(undefined);
+  const onlineRequestVersion = useRef(0);
+  const onlineDownloadVersion = useRef(0);
 
   const fetchOnlineSessions = async () => {
     if (!experimentID) return;
+    const requestVersion = ++onlineRequestVersion.current;
+    if (onlineExperimentID.current !== experimentID) {
+      onlineExperimentID.current = experimentID;
+      setOnlineSessions([]);
+      setOnlineDownloadErrors([]);
+    }
     setOnlineLoading(true);
     try {
-      setOnlineSessions(await loadOnlineSessions(experimentID));
+      const results = await loadOnlineSessions(experimentID);
+      if (requestVersion === onlineRequestVersion.current) setOnlineSessions(results);
     } catch (error) {
+      if (requestVersion !== onlineRequestVersion.current) return;
       console.error(
         "Error fetching online session metadata from Firestore:",
         error,
       );
       setOnlineSessions([]);
+    } finally {
+      if (requestVersion === onlineRequestVersion.current) setOnlineLoading(false);
     }
-    setOnlineLoading(false);
   };
 
   const fetchSessions = async () => {
@@ -103,12 +115,12 @@ export default function SessionsActions({
   };
 
   useEffect(() => {
-    if (activeTab === "online" && !onlineLoaded) {
-      fetchOnlineSessions().then(() => setOnlineLoaded(true));
+    if (activeTab === "online" && onlineExperimentID.current !== experimentID) {
+      fetchOnlineSessions();
     }
-    // The loader intentionally runs once when the online tab is first opened.
+    // Load only when opening the online tab for a different experiment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  }, [activeTab, experimentID]);
 
   useEffect(() => {
     if (activeTab === "preview") {
@@ -235,19 +247,32 @@ export default function SessionsActions({
     }
   };
 
+  const downloadOnline = async (ids: string[]) => {
+    if (!experimentID || onlineExperimentID.current !== experimentID) return;
+    const version = ++onlineDownloadVersion.current;
+    if (onlineDownloadErrors.length) setOnlineDownloadErrors([]);
+    const failures = await downloadOnlineSessions(
+      onlineSessions.filter((session) => ids.includes(session.sessionId)),
+      experimentID,
+    );
+    if (failures.length && version === onlineDownloadVersion.current && onlineExperimentID.current === experimentID) {
+      setOnlineDownloadErrors(failures);
+    }
+  };
+
   return {
     handleDeleteSession,
     handleDownloadCSV: (sessionId: string) =>
-      downloadSessionCsv(sessionId, experimentID),
+      activeTab === "online" ? downloadOnline([sessionId]) : downloadSessionCsv(sessionId, experimentID),
     handleDeleteSelected,
     handleDownloadSelected: () => downloadSessionsZip(selected, experimentID),
-    handleDownloadSelectedOnline: () =>
-      downloadOnlineSessions(sessions, selected),
+    handleDownloadSelectedOnline: () => downloadOnline(selected),
     toggleSelect,
     toggleSelectAll,
     handleCancelSelect,
     handleRefresh,
     fetchOnlineSessionFiles,
     localLoadError,
+    onlineDownloadErrors,
   };
 }

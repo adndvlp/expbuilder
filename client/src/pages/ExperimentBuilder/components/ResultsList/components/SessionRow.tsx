@@ -1,7 +1,7 @@
 import Switch from "react-switch";
-import { openExternal } from "../../../../../lib/openExternal";
 import { ParticipantFile, SessionMeta, TabType } from "../types";
 import { formatSessionDate } from "../services/sessionDates";
+import { getOnlineCsvAction } from "../services/sessionDownloads";
 import SessionFilesCell from "./SessionFilesCell";
 import StateBadge from "./StateBadge";
 
@@ -33,6 +33,7 @@ export default function SessionRow({
   onDeleteSession,
 }: Props) {
   const showsMetadata = activeTab === "local" || activeTab === "online";
+  const onlineCsv = activeTab === "online" ? getOnlineCsvAction(session) : undefined;
   return (
     <tr>
       {selectMode && (
@@ -81,18 +82,18 @@ export default function SessionRow({
         onToggle={onToggleFiles}
         onDelete={onDeleteFile}
       />
-      {activeTab === "online" && (
+      {onlineCsv && (
         <td>
-          {session.fileUrl ? (
+          {onlineCsv.kind === "unavailable" ? (
+            onlineCsv.message
+          ) : (
             <button
               className="download-csv-btn"
-              onClick={() => openExternal(session.fileUrl!)}
+              onClick={() => onDownloadCsv(session.sessionId)}
               style={{ fontSize: 12 }}
             >
               Download
             </button>
-          ) : (
-            "-"
           )}
         </td>
       )}

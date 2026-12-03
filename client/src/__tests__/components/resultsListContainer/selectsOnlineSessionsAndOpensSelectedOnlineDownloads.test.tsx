@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ResultsList from "../../../pages/ExperimentBuilder/components/ResultsList";
 
@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   collection: vi.fn((...segments: unknown[]) => segments.slice(1).join("/")),
   getDocs: vi.fn(),
   openExternal: vi.fn(),
+  getFirebaseAuth: vi.fn(),
 }));
 
 vi.mock("socket.io-client", () => ({
@@ -29,6 +30,12 @@ vi.mock("firebase/firestore", () => ({
 
 vi.mock("../../../lib/openExternal", () => ({
   openExternal: mocks.openExternal,
+}));
+
+vi.mock("../../../lib/firebase", () => ({
+  auth: null,
+  getFirebaseDb: async () => ({}),
+  getFirebaseAuth: mocks.getFirebaseAuth,
 }));
 
 vi.mock("../../../pages/ExperimentBuilder/hooks/useExperimentID", () => ({
@@ -185,6 +192,7 @@ describe("ResultsList container", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it("selects online sessions and opens selected online downloads", async () => {
@@ -206,5 +214,57 @@ describe("ResultsList container", () => {
     );
 
     vi.useRealTimers();
+  });
+
+  it("downloads confirmed CSVs from the active backend and continues a batch after a failure", async () => {
+    vi.stubEnv("DEV", false);
+    mocks.getFirebaseAuth.mockResolvedValue({
+      app: { options: { projectId: "active-backend" } },
+      authStateReady: async () => {},
+      currentUser: { getIdToken: async () => "firebase-id-token" },
+    });
+    mocks.getDocs.mockResolvedValue({ docs: ["dropbox", "missing", "drive", "pending"].map((id) => ({
+      id,
+      data: () => ({ sessionId: id, state: "completed", exportStatus: id === "pending" ? "pending" : "confirmed", exportedCount: 1 }),
+    })) });
+    const url = "https://us-central1-active-backend.cloudfunctions.net/apiData";
+    const downloads = vi.fn(async (body: { sessionId: string }) => body.sessionId === "missing"
+      ? new Response(JSON.stringify({ message: "The CSV is missing from the original storage provider." }), { status: 404 })
+      : new Response(
+          `response\n${body.sessionId}`,
+          { headers: { "Content-Type": "text/csv", "Content-Disposition": `attachment; filename="verified_${body.sessionId}.csv"` } },
+        ));
+    const localFetch = globalThis.fetch;
+    const fetchMock = vi.fn(async (request: string, init?: RequestInit) => {
+      if (request !== url) return localFetch(request, init);
+      expect(init?.headers).toMatchObject({ Authorization: "Bearer firebase-id-token" });
+      return downloads(JSON.parse(String(init?.body)));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL = vi.fn(() => "blob:csv");
+      static revokeObjectURL = vi.fn();
+    });
+    const files: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      files.push(this.download);
+    });
+
+    render(<ResultsList activeTab="online" />);
+    const row = (await screen.findByText("dropbox")).closest("tr")!;
+    expect(screen.getByText("CSV pending")).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(files).toEqual(["verified_dropbox.csv"]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Select sessions" }));
+    fireEvent.click(screen.getAllByLabelText("toggle switch")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Download (4)" }));
+
+    expect(await screen.findByText(/missing — The CSV is missing/)).toBeInTheDocument();
+    expect(files).toEqual(["verified_dropbox.csv", "verified_dropbox.csv", "verified_drive.csv"]);
+    expect(downloads.mock.calls.map(([body]) => body)).toEqual(
+      ["dropbox", "dropbox", "missing", "drive"].map((sessionId) => ({ action: "download", experimentID: "exp-123", sessionId })),
+    );
+    expect(mocks.openExternal).not.toHaveBeenCalled();
   });
 });

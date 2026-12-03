@@ -1,6 +1,6 @@
 # SDD del destino de almacenamiento por sesión al republicar
 
-**Punto 1 implementado** · 3 de diciembre de 2026
+**Puntos 1 y 2 implementados** · 3 de diciembre de 2026
 
 ## 1. Objetivo y alcance
 
@@ -14,7 +14,7 @@ El diseño cubre la publicación inicial y la republicación, las descargas indi
 | --- | --- |
 | Iniciar o retomar | Al iniciar, el servidor copia `publishedConfiguration.exportDestination` a la sesión. Al retomar, conserva el destino que ya tenía. [Registro de sesión](../api/functions/experiment/sessions/lifecycle/handshake.js#L47) |
 | Exportar CSV | El trabajo de exportación toma el destino de la sesión y guarda el recurso y el hash del CSV en el recibo de exportación. [Solicitud de exportación](../api/functions/experiment/sessions/export/request.js#L20) · [Recibo](../api/functions/experiment/sessions/export/confirmation.js#L11) |
-| Descargar CSV | La acción `download` de `apiData` busca en el proveedor actual del experimento. En la app, **Results → Online** abre el `fileUrl` guardado. El exportador actual de Dropbox deja ese campo vacío, por lo que el CSV puede estar guardado sin un botón de descarga. [Descarga por API](../api/functions/experiment/sessions/handlers/download-session.js#L26) · [Fila de Results](../client/src/pages/ExperimentBuilder/components/ResultsList/components/SessionRow.tsx#L84) · [Adaptador de Dropbox](../api/functions/experiment/sessions/export/providers/dropbox.js#L9) |
+| Descargar CSV | **Results → Online** usa la acción `download` de `apiData` para los CSV confirmados. La descarga verifica el archivo del proveedor original contra el recibo de la sesión y funciona aunque `fileUrl` esté vacío. Los enlaces históricos válidos siguen disponibles desde Results. [Descarga por API](../api/functions/experiment/sessions/handlers/download-session.js#L52) · [Fila de Results](../client/src/pages/ExperimentBuilder/components/ResultsList/components/SessionRow.tsx#L85) |
 | Subir adjuntos | El componente envía el ID de la sesión al backend público. El backend usa el proveedor actual del experimento para subir el archivo. [Envío del adjunto](../server/dynamicplugin/response_components/FileUploadResponseComponent.ts#L312) · [Destino actual de adjuntos](../api/functions/experiment/participant-files/api/upload.js#L97) |
 | Republicar | El nuevo destino se prepara durante el bloqueo de publicación. Firestore guarda el proveedor, la carpeta y la configuración publicada en una transacción después de subir el HTML y los recursos. El servidor local guarda su selección tras recibir la confirmación. [Confirmación en Firestore](../api/functions/experiment/publish/current.js#L55) · [Publicación local](../server/routes/experiments/publish.js#L258) |
 

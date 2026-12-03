@@ -182,6 +182,11 @@ export default function ResultsList({ activeTab }: ResultsListProps) {
           {actions.localLoadError}
         </p>
       )}
+      {activeTab === "online" && actions.onlineDownloadErrors.length > 0 && (
+        <ul className="results-text" role="alert">
+          {actions.onlineDownloadErrors.map((error) => <li key={error}>{error}</li>)}
+        </ul>
+      )}
       {isLoading ? (
         <p className="results-text">Loading...</p>
       ) : sessions.length === 0 ? (

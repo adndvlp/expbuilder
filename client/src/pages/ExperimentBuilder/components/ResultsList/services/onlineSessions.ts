@@ -23,6 +23,8 @@ export async function loadOnlineSessions(
       state: (data.state as SessionMeta["state"]) || "completed",
       metadata: data.metadata || {},
       fileUrl: data.fileUrl || undefined,
+      exportStatus: data.exportStatus,
+      exportedCount: data.exportedCount,
     };
   });
 }
