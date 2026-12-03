@@ -2,6 +2,7 @@
 // This registry is incremental; it does not claim exhaustive behavior coverage.
 export const runtimeScenarios = {
   "RUNTIME-RESPONSIVE-VIEWPORT": "responsive-viewport-runtime.spec.ts",
+  "RUNTIME-SLIDER-LIKERT": "slider-likert-runtime.spec.ts",
   "RUNTIME-SURVEY-MEDIA": "survey-media-runtime.spec.ts",
   "RUNTIME-SURVEY-MEDIA-UNAVAILABLE": "survey-media-runtime.spec.ts",
   "RUNTIME-SURVEY-SIZING": "survey-sizing-runtime.spec.ts",

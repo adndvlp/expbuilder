@@ -21,6 +21,10 @@
       "type": "number",
       "default": 1
     },
+    "likert_mode": {
+      "type": "boolean",
+      "default": false
+    },
     "labels": {
       "type": "string_array",
       "default": []
