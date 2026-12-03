@@ -1,54 +1,26 @@
 import { Question, UploadedFile } from "../types";
-import { normalizeSurveyImageLink } from "../../../../utils/surveyImageLinks";
+import ImageSource from "./ImageSource";
 
 type Props = {
   question: Question;
   onUpdate: (updates: Partial<Question>) => void;
   uploadedFiles: UploadedFile[];
+  csvColumns: string[];
 };
 
-function ImageSettings({ question, onUpdate, uploadedFiles }: Props) {
-  const imageFiles = uploadedFiles.filter(
-    (f) =>
-      f.type === "img" ||
-      f.type === "vid" ||
-      f.type.startsWith("image/") ||
-      f.type.startsWith("video/"),
-  );
+function ImageSettings({ question, onUpdate, uploadedFiles, csvColumns }: Props) {
   return (
     <>
       <div style={{ marginBottom: "12px" }}>
-        <label
-          style={{
-            display: "block",
-            marginBottom: "6px",
-            fontWeight: 500,
-            fontSize: "13px",
-            color: "var(--text-dark)",
-          }}
-        >
-          Image/Video Source
-        </label>
-        <select
-          value={normalizeSurveyImageLink(question.imageLink)}
-          onChange={(e) => onUpdate({ imageLink: e.target.value })}
-          style={{
-            width: "100%",
-            padding: "8px 12px",
-            border: "1px solid #d1d5db",
-            borderRadius: "6px",
-            fontSize: "14px",
-            backgroundColor: "var(--neutral-light)",
-            color: "var(--text-dark)",
-          }}
-        >
-          <option value="">Select File</option>
-          {imageFiles.map((f) => (
-            <option key={f.url} value={f.url}>
-              {f.name}
-            </option>
-          ))}
-        </select>
+        <ImageSource
+          label="Image/Video Source"
+          imageLink={question.imageLink}
+          imageLinkColumn={question.imageLinkColumn}
+          csvColumns={csvColumns}
+          uploadedFiles={uploadedFiles}
+          onFileChange={(imageLink) => onUpdate({ imageLink })}
+          onColumnChange={(imageLinkColumn) => onUpdate({ imageLinkColumn })}
+        />
       </div>
 
       <div
@@ -138,6 +110,7 @@ function ImageSettings({ question, onUpdate, uploadedFiles }: Props) {
             Image Fit
           </label>
           <select
+            aria-label="Image Fit"
             value={question.imageFit || "contain"}
             onChange={(e) =>
               onUpdate({
@@ -177,6 +150,7 @@ function ImageSettings({ question, onUpdate, uploadedFiles }: Props) {
             Content Mode
           </label>
           <select
+            aria-label="Content Mode"
             value={question.contentMode || "auto"}
             onChange={(e) =>
               onUpdate({

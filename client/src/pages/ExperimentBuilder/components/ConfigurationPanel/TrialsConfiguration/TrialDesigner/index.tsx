@@ -28,6 +28,7 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
   onAutoSave,
   columnMapping,
   csvColumns,
+  csvPreviewRow,
   uploadedFiles = [],
 }) => {
   const { selectedId, selectedIds, setSelectedId, setSelectedIds } =
@@ -228,6 +229,7 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
         components,
         uploadedFiles,
         activeGuides,
+        csvPreviewRow,
         onGuidesChange: setActiveGuides,
         editingTextId,
         onCommitTextEdit: actions.commitTextEdit,
@@ -256,6 +258,7 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
         setShowRightPanel,
         setRightPanelWidth,
         csvColumns,
+        csvPreviewRow,
         uploadedFiles,
       }}
       contextMenuProps={{

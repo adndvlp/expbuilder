@@ -100,4 +100,22 @@ describe("TrialsConfig", () => {
       expect(screen.getByTestId("mapper-cols")).toHaveTextContent("");
     });
   });
+
+  it("uses the trial CSV for preview when the trial does not inherit the loop CSV", async () => {
+    installTrialsContext(
+      makeTrial({
+        parentLoopId: "loop_1",
+        csvFromLoop: false,
+        csvColumns: ["photo"],
+        csvJson: [{ photo: "" }, { photo: "second.png" }],
+      }),
+    );
+    render(<TrialsConfig pluginName="plugin-dynamic" />);
+
+    await waitFor(() => {
+      expect(mocks.tabContentProps.csvColumns).toEqual(["photo"]);
+      expect(mocks.tabContentProps.csvPreviewRow).toEqual({ photo: "" });
+    });
+    expect(screen.queryByText("Using CSV from loop")).not.toBeInTheDocument();
+  });
 });

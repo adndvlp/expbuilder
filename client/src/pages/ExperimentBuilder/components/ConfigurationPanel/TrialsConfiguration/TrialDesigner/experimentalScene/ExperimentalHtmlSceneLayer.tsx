@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { PreviewViewport, TrialComponent } from "../types";
+import type { CsvRow } from "../../Csv/useCsvData";
 import {
   getHtmlSceneNodes,
   type HtmlSceneMetrics,
@@ -14,6 +15,7 @@ type Props = {
   stageScale: number;
   metrics: HtmlSceneMetrics;
   uploadedFiles?: any[];
+  csvPreviewRow?: CsvRow;
   onMetricsChange: (metrics: HtmlSceneMetrics) => void;
   selectedId?: string | null;
   activeDomId?: string | null;
@@ -26,6 +28,7 @@ export default function ExperimentalHtmlSceneLayer({
   stageScale,
   metrics,
   uploadedFiles = [],
+  csvPreviewRow,
   onMetricsChange,
   selectedId,
   activeDomId,
@@ -92,6 +95,7 @@ export default function ExperimentalHtmlSceneLayer({
           key={node.id}
           node={node}
           uploadedFiles={uploadedFiles}
+          csvPreviewRow={csvPreviewRow}
           isSelected={selectedId === node.id}
           isDomActive={activeDomId === node.id}
           isTextEditing={editingTextId === node.id}

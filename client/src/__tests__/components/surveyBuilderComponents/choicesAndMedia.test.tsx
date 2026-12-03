@@ -101,9 +101,11 @@ describe("Survey Builder choices and uploaded media", () => {
       />,
     );
 
-    const selects = container.querySelectorAll<HTMLSelectElement>("select");
-    expect(selects[1]).toHaveValue("img/cat.png");
-    fireEvent.change(selects[1], {
+    const choiceFile = screen.getByRole("combobox", {
+      name: "Option 1 Image Source File",
+    });
+    expect(choiceFile).toHaveValue("img/cat.png");
+    fireEvent.change(choiceFile, {
       target: { value: "img/cat.png" },
     });
 
@@ -111,20 +113,27 @@ describe("Survey Builder choices and uploaded media", () => {
       '"imageLink":"img/cat.png"',
     );
 
-    fireEvent.change(selects[0], { target: { value: "image" } });
-    const updatedSelects =
-      container.querySelectorAll<HTMLSelectElement>("select");
-    fireEvent.change(updatedSelects[1], {
-      target: { value: "vid/movie.mp4" },
+    fireEvent.change(container.querySelector("select")!, {
+      target: { value: "image" },
     });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Image/Video Source File" }),
+      {
+        target: { value: "vid/movie.mp4" },
+      },
+    );
     fireEvent.change(screen.getByPlaceholderText("300 or 100%"), {
       target: { value: "640" },
     });
     fireEvent.change(screen.getByPlaceholderText("200 or auto"), {
       target: { value: "360" },
     });
-    fireEvent.change(updatedSelects[2], { target: { value: "cover" } });
-    fireEvent.change(updatedSelects[3], { target: { value: "video" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Image Fit" }), {
+      target: { value: "cover" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Content Mode" }), {
+      target: { value: "video" },
+    });
 
     expect(screen.getByText("Image/Video Source")).toBeInTheDocument();
     expect(screen.getByTestId("question-json")).toHaveTextContent(

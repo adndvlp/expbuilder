@@ -4,6 +4,7 @@ import Modal from "../../ParameterMapper/Modal";
 import CustomSurveyEditor from "./Builder";
 import SurveyPreview from "./Preview";
 import { ensureQuestionNames } from "./ensureQuestionNames";
+import type { CsvRow } from "../../Csv/useCsvData";
 
 type UploadedFile = { name: string; url: string; type: string };
 
@@ -15,6 +16,8 @@ interface SurveyBuilderProps {
   onAutoSave?: (surveyJson: Record<string, unknown>) => void;
   title?: string;
   uploadedFiles?: UploadedFile[];
+  csvColumns?: string[];
+  csvPreviewRow?: CsvRow;
 }
 
 const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
@@ -25,6 +28,8 @@ const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
   onAutoSave,
   title = "Survey Builder",
   uploadedFiles = [],
+  csvColumns,
+  csvPreviewRow,
 }) => {
   const [surveyJson, setSurveyJson] = useState<Record<string, unknown>>({
     title: "My Survey",
@@ -195,6 +200,7 @@ const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
                 handleAutoSave(newJson);
               }}
               uploadedFiles={uploadedFiles}
+              csvColumns={csvColumns}
             />
           </div>
 
@@ -217,7 +223,11 @@ const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
             >
               Live Preview
             </div>
-            <SurveyPreview surveyJson={previewJson} />
+            <SurveyPreview
+              surveyJson={previewJson}
+              csvPreviewRow={csvPreviewRow}
+              uploadedFiles={uploadedFiles}
+            />
           </div>
         </div>
       </div>

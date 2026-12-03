@@ -1,6 +1,7 @@
 import { useTrialCode } from "../../components/ConfigurationPanel/TrialsConfiguration/TrialCode/useTrialCode";
 import { generateOnFinishCode } from "../../components/ConfigurationPanel/TrialsConfiguration/TrialCode/TrialCodeGenerators/onFinishGenerator";
 import { Trial } from "../../components/ConfigurationPanel/types";
+import { getEffectiveTrialCsv } from "../../components/ConfigurationPanel/TrialsConfiguration/services/getLoopCsvData";
 import { generateExtensionCode } from "../generateExtensionCode";
 import { resolveColumnValue } from "./columnValues";
 import { toCodeIdentifier } from "./codeIdentifier";
@@ -145,12 +146,7 @@ export async function generateTrialCode(
       key?: string,
     ) => resolveColumnValue(parameters, mapping, row, defaultValue, key);
 
-    // Determine which CSV data to use
-    // If trial is set to use loop CSV and loop CSV is provided, use it
-    const effectiveCsvJson =
-      fullTrial.csvFromLoop && loopCsvJson && loopCsvJson.length > 0
-        ? loopCsvJson
-        : fullTrial.csvJson || [];
+    const effectiveCsv = getEffectiveTrialCsv(fullTrial, { csvJson: loopCsvJson });
 
     // Generate code using useTrialCode (which is actually just a function, not a React hook)
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -165,7 +161,7 @@ export async function generateTrialCode(
       getColumnValue,
       columnMapping: fullTrial.columnMapping || {},
       uploadedFiles,
-      csvJson: effectiveCsvJson,
+      csvJson: effectiveCsv.csvJson || [],
       trialName: fullTrial.name,
       data,
       includesExtensions: fullTrial.parameters?.includesExtensions || false,

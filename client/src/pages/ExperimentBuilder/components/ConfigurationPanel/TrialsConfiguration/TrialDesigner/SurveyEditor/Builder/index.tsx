@@ -13,12 +13,14 @@ type CustomSurveyEditorProps = {
   surveyJson: Record<string, unknown>;
   onChange: (json: Record<string, unknown>) => void;
   uploadedFiles?: UploadedFile[];
+  csvColumns?: string[];
 };
 
 const CustomSurveyEditor: React.FC<CustomSurveyEditorProps> = ({
   surveyJson,
   onChange,
   uploadedFiles = [],
+  csvColumns = [],
 }) => {
   const [expandedQuestion, setExpandedQuestion] = useState<number | null>(null);
   const questions = useMemo(
@@ -38,7 +40,11 @@ const CustomSurveyEditor: React.FC<CustomSurveyEditorProps> = ({
     useRateValueActions({ questions, updateQuestion });
 
   return (
-    <div style={{ padding: "16px", height: "100%", overflowY: "auto" }}>
+    <div
+      role="region"
+      aria-label="Survey editor"
+      style={{ padding: "16px", height: "100%", overflowY: "auto" }}
+    >
       {/* Survey Title */}
       <div style={{ marginBottom: "20px" }}>
         <label
@@ -193,6 +199,7 @@ const CustomSurveyEditor: React.FC<CustomSurveyEditorProps> = ({
                 canMoveUp={index > 0}
                 canMoveDown={index < questions.length - 1}
                 uploadedFiles={uploadedFiles}
+                csvColumns={csvColumns}
               />
             ))}
           </div>

@@ -99,6 +99,7 @@ export function resolveSurveyImageColumns(
   surveyJson: unknown,
   row: Record<string, unknown> | undefined,
   uploadedFiles: readonly UploadedFile[],
+  resolveLink?: (link: string) => string,
 ): unknown {
   const serialized = typeof surveyJson === "string";
   let definition = surveyJson;
@@ -119,7 +120,7 @@ export function resolveSurveyImageColumns(
 
   const resolved = mapSurveyImageLinks(
     definition as Record<string, unknown>,
-    undefined,
+    resolveLink,
     (column) => {
       const value =
         row && Object.prototype.hasOwnProperty.call(row, column)

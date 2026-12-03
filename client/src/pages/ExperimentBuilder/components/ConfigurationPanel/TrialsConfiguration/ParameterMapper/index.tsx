@@ -31,6 +31,7 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
   columnMapping = {},
   setColumnMapping,
   csvColumns = [],
+  csvPreviewRow,
   pluginName,
   componentMode = false,
   uploadedFiles = [],
@@ -259,6 +260,8 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
         onChange={handleSurveyChange}
         onAutoSave={handleSurveyChange}
         uploadedFiles={uploadedFiles}
+        csvColumns={csvColumns}
+        csvPreviewRow={csvPreviewRow}
       />
     </div>
   );

@@ -1,3 +1,5 @@
+import type { CsvRow } from "../Csv/useCsvData";
+
 export type ComponentType =
   | "ImageComponent"
   | "VideoComponent"
@@ -74,6 +76,7 @@ export type KonvaTrialDesignerProps = {
   parameters: any[];
   columnMapping: Record<string, any>;
   csvColumns: string[];
+  csvPreviewRow?: CsvRow;
   pluginName: string;
   uploadedFiles?: any[];
 };

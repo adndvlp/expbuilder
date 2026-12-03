@@ -1,7 +1,9 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Model } from "survey-core";
-import { mapSurveyImageLinks } from "../../utils/surveyImageLinks";
+import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
+import type { CsvRow } from "../../Csv/useCsvData";
+import type { UploadedFile } from "../../../../../utils/codegen/types";
 import { Survey } from "survey-react-ui";
 import {
   resolveSurveyDefinition,
@@ -41,6 +43,7 @@ type RuntimeCopy = {
 };
 
 type AssetResolver = (value: string) => string;
+type SurveyCsvPreview = { row?: CsvRow; uploadedFiles: readonly UploadedFile[] };
 
 function resolveComponentConfig(
   component: TrialComponent,
@@ -144,10 +147,16 @@ function renderPreviewSurveyComponent(
   config: any,
   previewViewport: PreviewViewport,
   resolveAsset: AssetResolver,
+  csvPreview?: SurveyCsvPreview,
 ): RuntimeCopy {
   const { definition, theme } = resolveSurveyDefinition(config.survey_json);
   const survey = new Model(
-    mapSurveyImageLinks(JSON.parse(JSON.stringify(definition)), resolveAsset),
+    resolveSurveyImageColumns(
+      JSON.parse(JSON.stringify(definition)),
+      csvPreview?.row,
+      csvPreview?.uploadedFiles ?? [],
+      resolveAsset,
+    ),
   );
   const autoWidthMode = survey.widthMode;
   if (resolveSurveyLayout(config, previewViewport).width !== null) {
@@ -199,6 +208,7 @@ export function renderRuntimeCopy(
   component: TrialComponent,
   previewViewport: PreviewViewport,
   resolveAsset: AssetResolver = (value) => value,
+  csvPreview?: SurveyCsvPreview,
 ): RuntimeCopy {
   const config = resolveComponentConfig(
     component,
@@ -213,6 +223,7 @@ export function renderRuntimeCopy(
       config,
       previewViewport,
       resolveAsset,
+      csvPreview,
     );
   }
 

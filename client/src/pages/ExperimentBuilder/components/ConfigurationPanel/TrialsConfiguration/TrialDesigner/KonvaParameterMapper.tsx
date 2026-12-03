@@ -6,6 +6,7 @@ import SurveySizeFields, {
 import { TrialComponent } from "./types";
 import { syncConfigToComponent } from "./syncConfigToComponent";
 import ParameterMapper from "../ParameterMapper";
+import type { CsvRow } from "../Csv/useCsvData";
 
 type Props = {
   rightPanelWidth: number;
@@ -29,6 +30,7 @@ type Props = {
   setShowRightPanel: React.Dispatch<React.SetStateAction<boolean>>;
   setRightPanelWidth: React.Dispatch<React.SetStateAction<number>>;
   csvColumns: string[];
+  csvPreviewRow?: CsvRow;
   uploadedFiles?: { name: string; url: string; type: string }[];
 };
 
@@ -49,6 +51,7 @@ function KonvaParameterMapper({
   setShowRightPanel,
   setRightPanelWidth,
   csvColumns,
+  csvPreviewRow,
   uploadedFiles = [],
 }: Props) {
   const initResizeRight = () => {
@@ -227,6 +230,7 @@ function KonvaParameterMapper({
                 columnMapping={componentColumnMapping}
                 setColumnMapping={handleComponentColumnMappingChange}
                 csvColumns={csvColumns}
+                csvPreviewRow={csvPreviewRow}
                 pluginName={selectedComponent.type}
                 componentMode={true}
                 selectedComponentId={selectedId}

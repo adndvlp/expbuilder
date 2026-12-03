@@ -5,6 +5,7 @@ import { resolveMediaPreviewUrl } from "../../../../../../utils/resolveMediaPrev
 import type { HtmlSceneNode, HtmlSceneNodeMetric } from "../sceneModel";
 import { renderRuntimeCopy } from "../runtimePreviewDom";
 import { getApiBaseUrl } from "../../../../../../../../lib/apiBaseUrl";
+import type { CsvRow } from "../../../Csv/useCsvData";
 
 const API_URL = getApiBaseUrl();
 
@@ -15,11 +16,13 @@ interface Props {
   node: HtmlSceneNode;
   onMeasure: (id: string, metric: HtmlSceneNodeMetric) => void;
   uploadedFiles: any[];
+  csvPreviewRow?: CsvRow;
 }
 
 export default function RuntimeCopyNode({
   node,
   uploadedFiles,
+  csvPreviewRow,
   isSelected,
   isDomActive,
   isTextEditing,
@@ -31,6 +34,8 @@ export default function RuntimeCopyNode({
     ReturnType<typeof renderRuntimeCopy>["updateSurveyLayout"]
   >(undefined);
   const { survey_width, survey_height, min_width } = node.component.config ?? {};
+  const isSurvey = node.type === "SurveyComponent";
+  const surveyRow = isSurvey ? csvPreviewRow : undefined;
   const renderSignature = useMemo(
     () => getRuntimeRenderSignature(node),
     [node],
@@ -49,8 +54,9 @@ export default function RuntimeCopyNode({
           resolveMediaPreviewUrl(value, {
             apiUrl: API_URL,
             experimentID,
-            uploadedFiles,
+            uploadedFiles: isSurvey ? undefined : uploadedFiles,
           }),
+        { row: surveyRow, uploadedFiles },
       );
     } catch (error) {
       // User-authored component configs must never take the editor down: a
@@ -70,9 +76,11 @@ export default function RuntimeCopyNode({
     };
   }, [
     experimentID,
+    isSurvey,
     node.id,
     node.previewViewport,
     renderSignature,
+    surveyRow,
     uploadedFiles,
   ]);
 
@@ -103,7 +111,7 @@ export default function RuntimeCopyNode({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [node.id, onMeasure, renderSignature]);
+  }, [node.id, onMeasure, renderSignature, surveyRow, uploadedFiles]);
 
   const hideRuntimeText =
     node.type === "TextComponent" && (isSelected || isTextEditing);

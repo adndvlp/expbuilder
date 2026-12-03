@@ -4,12 +4,14 @@ import { MdEdit } from "react-icons/md";
 import ParameterMapper from "./ParameterMapper";
 import { ColumnMapping, FieldDefinition } from "../types";
 import { UploadedFile } from "../../Timeline/useFileUpload";
+import type { CsvRow } from "./Csv/useCsvData";
 
 type Props = {
   pluginName: string;
   parameters: FieldDefinition[];
   columnMapping: ColumnMapping;
   csvColumns: string[];
+  csvPreviewRow?: CsvRow;
   uploadedFiles: UploadedFile[];
   saveIndicator: boolean;
   savingField: string | null;
@@ -23,6 +25,7 @@ function TavNavigation({
   parameters,
   columnMapping,
   csvColumns,
+  csvPreviewRow,
   uploadedFiles,
   saveIndicator,
   savingField,
@@ -193,6 +196,7 @@ function TavNavigation({
             parameters={parameters}
             columnMapping={columnMapping}
             csvColumns={csvColumns}
+            csvPreviewRow={csvPreviewRow}
             pluginName={pluginName}
             uploadedFiles={uploadedFiles}
           />
@@ -204,6 +208,7 @@ function TavNavigation({
           columnMapping={columnMapping}
           setColumnMapping={setColumnMapping}
           csvColumns={csvColumns}
+          csvPreviewRow={csvPreviewRow}
           uploadedFiles={uploadedFiles}
           onSave={saveColumnMapping}
         />

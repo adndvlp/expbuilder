@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { mockSurveyDesigner } from "../harness/surveyDesignerRoutes";
 import { expect, test, type Page } from "@playwright/test";
 import type Konva from "konva";
 
@@ -13,29 +13,16 @@ async function handlePosition(page: Page, name: string) {
       if (!position || stage.getIntersection(position) !== anchor) return null;
       const bounds = stage.content.getBoundingClientRect();
       return {
-        x: bounds.left + position.x * (bounds.width / stage.content.clientWidth),
-        y: bounds.top + position.y * (bounds.height / stage.content.clientHeight),
+        x:
+          bounds.left + position.x * (bounds.width / stage.content.clientWidth),
+        y:
+          bounds.top +
+          position.y * (bounds.height / stage.content.clientHeight),
       };
     }, name);
   await expect.poll(locate).not.toBeNull();
   return (await locate())!;
 }
-
-const surveyMetadata = JSON.parse(
-  readFileSync(
-    new URL(
-      "../../../server/components-metadata/survey-component.json",
-      import.meta.url,
-    ),
-    "utf8",
-  ),
-);
-const dynamicMetadata = JSON.parse(
-  readFileSync(
-    new URL("../../../server/metadata/plugin-dynamic.json", import.meta.url),
-    "utf8",
-  ),
-);
 
 test("resizes and saves a survey, then starts Run Demo with the latest configuration", async ({
   page,
@@ -43,21 +30,7 @@ test("resizes and saves a survey, then starts Run Demo with the latest configura
   let generated = "";
   let holdSave: Promise<void> | undefined;
   let rejectSave = false;
-  await page.route("**/api/list-files/*/survey-designer", (route) =>
-    route.fulfill({ json: { files: [] } }),
-  );
-  await page.route("**/api/experiment/survey-designer", (route) =>
-    route.fulfill({ json: { experiment: { name: "Survey designer" } } }),
-  );
-  await page.route("**/api/*-config/survey-designer", (route) =>
-    route.fulfill({ json: {} }),
-  );
-  await page.route("**/api/component-metadata/survey", (route) =>
-    route.fulfill({ json: surveyMetadata }),
-  );
-  await page.route("**/api/metadata/plugin-dynamic.json", (route) =>
-    route.fulfill({ json: dynamicMetadata }),
-  );
+  await mockSurveyDesigner(page);
   await page.route("**/survey-designer/save", async (route) => {
     await holdSave;
     await route.fulfill({ status: rejectSave ? 500 : 200, json: {} });
@@ -69,7 +42,6 @@ test("resizes and saves a survey, then starts Run Demo with the latest configura
   await page.route("**/survey-designer/preview", (route) =>
     route.fulfill({ contentType: "text/html", body: "<p>Preview built</p>" }),
   );
-  await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/e2e/harness/survey-designer.html");
 
   const survey = page.locator(

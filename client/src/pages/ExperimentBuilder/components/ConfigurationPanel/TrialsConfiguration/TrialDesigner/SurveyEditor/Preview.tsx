@@ -4,18 +4,24 @@ import { Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 import { useExperimentID } from "../../../../../hooks/useExperimentID";
 import { resolveMediaPreviewUrl } from "../../../../../utils/resolveMediaPreviewUrl";
-import { mapSurveyImageLinks } from "../../utils/surveyImageLinks";
+import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
+import type { CsvRow } from "../../Csv/useCsvData";
+import type { UploadedFile } from "./Builder/types";
 import { resolveSurveyDefinition } from "../../../../../../../../../shared/dynamic-layout/survey";
 import "survey-core/survey-core.min.css";
 
 interface SurveyPreviewProps {
   surveyJson: Record<string, unknown>;
   displayMode?: boolean;
+  csvPreviewRow?: CsvRow;
+  uploadedFiles?: UploadedFile[];
 }
 
 const SurveyPreview: React.FC<SurveyPreviewProps> = ({
   surveyJson,
   displayMode = true,
+  csvPreviewRow,
+  uploadedFiles,
 }) => {
   const [survey, setSurvey] = useState<Model | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,14 +129,14 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
       };
 
       const { definition, theme } = resolveSurveyDefinition(surveyJson);
-      const sanitized = sanitizeSurveyJson(definition);
+      const resolved = resolveSurveyImageColumns(
+        definition,
+        csvPreviewRow,
+        uploadedFiles ?? [],
+        (link) => resolveMediaPreviewUrl(link, { experimentID }),
+      ) as Record<string, unknown>;
 
-      // Crear el modelo de la encuesta (forzar recreación para aplicar nuevos temas)
-      const model = new Model(
-        mapSurveyImageLinks(sanitized, (link) =>
-          resolveMediaPreviewUrl(link, { experimentID }),
-        ),
-      );
+      const model = new Model(sanitizeSurveyJson(resolved));
 
       if (displayMode) {
         model.mode = "display";
@@ -144,7 +150,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
       setError(err instanceof Error ? err.message : "Invalid survey JSON");
       setSurvey(null);
     }
-  }, [displayMode, experimentID, surveyJson]);
+  }, [csvPreviewRow, displayMode, experimentID, surveyJson, uploadedFiles]);
 
   if (error) {
     return (
