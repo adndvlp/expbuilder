@@ -1,6 +1,6 @@
 /**
  * Tests for experiment/index.js::deleteExperiment.
- * Verifies E-4 (OSF folder cleanup) and E-5 (RTDB cleanup) fixes.
+ * Verifies Drive folder preservation and RTDB cleanup.
  */
 import { jest } from "@jest/globals";
 import { makeFsMock, makeSnapshot } from "../../helpers/firestore-mock.js";
@@ -105,16 +105,15 @@ function mockEmptyCleanupCollections(experimentID = "EID") {
 // ─── RTDB failure isolation ───────────────────────────────────────────────
 
 describe("deleteExperiment — googledrive", () => {
-  test("deletes Drive folder, clears subcollections, removes RTDB sessions/EID (E-5)", async () => {
+  test("preserves the Drive folder and clears Firestore and RTDB records", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
+        owner: "u1",
         storageProvider: "googledrive",
         driveFolderPath: "/ExpBuilder/EID",
       }),
     });
-    mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
-    mockDeleteFolder.mockResolvedValueOnce({ success: true });
 
     // No user doc → skip GitHub
     fs.getRef("users/u1").get.mockResolvedValueOnce({ exists: false });
@@ -130,14 +129,11 @@ describe("deleteExperiment — googledrive", () => {
     const r = await deleteExperiment("EID", "u1");
 
     expect(r.success).toBe(true);
-    expect(r.folderDeleted).toBe(true);
+    expect(r.folderDeleted).toBe(false);
     expect(r.rtdbCleared).toBe(true);
 
-    expect(mockDeleteFolder).toHaveBeenCalledWith(
-      "googledrive",
-      "tok",
-      "/ExpBuilder/EID",
-    );
+    expect(mockGetValidToken).not.toHaveBeenCalled();
+    expect(mockDeleteFolder).not.toHaveBeenCalled();
 
     // E-5: RTDB ref("sessions/EID").remove() must be called
     expect(rtdbRef).toHaveBeenCalledWith("sessions/EID");

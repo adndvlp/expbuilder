@@ -1,5 +1,6 @@
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { store } from '../mock-providers/store.mjs';
 import { startHarness } from './harness.mjs';
 
 let h;
@@ -7,7 +8,7 @@ before(async () => { try { h = await startHarness(); }
   catch (error) { setTimeout(() => process.exit(1), 500).unref(); throw error; } });
 after(async () => { await h?.close(); });
 
-test('current experiment deletion drains receipts, jobs, metadata and presence without a publication history', async () => {
+test('current experiment deletion drains receipts, jobs, metadata and presence and preserves the exported CSV', async () => {
   const study = await h.study(), page = await h.newPage();
   try {
     await page.goto(study.url);
@@ -20,12 +21,22 @@ test('current experiment deletion drains receipts, jobs, metadata and presence w
     await metadata.collection('trials').doc('trial-1').set({ response: 'metadata response' });
     assert.equal((await session.collection('event_receipts').get()).size, 5);
     const jobs = await session.collection('export_jobs').get(); assert.ok(jobs.size > 0);
-    assert.equal((await h.result(study.id, sid)).rows.length, 5);
+    const exported = await h.result(study.id, sid);
+    assert.equal(exported.rows.length, 5);
     assert.equal((await experiment.get()).data().sessionExportProtocolVersion, 1);
 
+    const { folder } = exported.session.exportDestination;
+    store.drive.files.set(folder, {
+      id: folder, name: study.id, parents: [], mimeType: 'application/vnd.google-apps.folder',
+    });
+    await experiment.update({ driveFolderPath: `/${study.id}` });
+
     const { deleteExperiment } = await import('../functions/experiment/delete.js');
-    const result = await deleteExperiment(study.id, null);
+    const result = await deleteExperiment(study.id, exported.session.exportDestination.owner);
     assert.equal(result.success, true); assert.equal(result.rtdbCleared, true);
+    assert.equal(result.folderDeleted, false);
+    assert.ok(store.drive.files.has(folder));
+    assert.equal(store.drive.files.get(exported.session.exportReceipt.resource.id).content.toString('utf8'), exported.csv);
     assert.equal((await experiment.get()).exists, false); assert.equal((await session.get()).exists, false);
     assert.equal((await metadata.get()).exists, false);
     for (const name of ['trials', 'event_receipts', 'export_jobs']) assert.equal((await session.collection(name).get()).size, 0);

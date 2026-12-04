@@ -1,6 +1,6 @@
 /**
  * Tests for experiment/index.js::deleteExperiment.
- * Verifies E-4 (OSF folder cleanup) and E-5 (RTDB cleanup) fixes.
+ * Verifies OSF component preservation.
  */
 import { jest } from "@jest/globals";
 import { makeFsMock, makeSnapshot } from "../../helpers/firestore-mock.js";
@@ -104,18 +104,17 @@ function mockEmptyCleanupCollections(experimentID = "EID") {
 
 // ─── RTDB failure isolation ───────────────────────────────────────────────
 
-describe("deleteExperiment — OSF (E-4 fix)", () => {
-  test("uses osfComponentId as folderIdentifier and calls deleteFolder('osf', ...)", async () => {
+describe("deleteExperiment — OSF", () => {
+  test("preserves the OSF component and files", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
+        owner: "u1",
         storageProvider: "osf",
         osfComponentId: "comp42",
         osfUploadLink: "https://files.osf.io/v1/resources/comp42/providers/osfstorage/",
       }),
     });
-    mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
-    mockDeleteFolder.mockResolvedValueOnce({ success: true });
 
     fs.getRef("users/u1").get.mockResolvedValueOnce({ exists: false });
     fs.getCol("experiments/EID/session_metadata").get.mockResolvedValueOnce(
@@ -127,8 +126,8 @@ describe("deleteExperiment — OSF (E-4 fix)", () => {
 
     const r = await deleteExperiment("EID", "u1");
 
-    expect(r.folderDeleted).toBe(true);
-    expect(mockDeleteFolder).toHaveBeenCalledTimes(1);
-    expect(mockDeleteFolder).toHaveBeenCalledWith("osf", "tok", "comp42");
+    expect(r).toMatchObject({ success: true, folderDeleted: false });
+    expect(mockGetValidToken).not.toHaveBeenCalled();
+    expect(mockDeleteFolder).not.toHaveBeenCalled();
   });
 });

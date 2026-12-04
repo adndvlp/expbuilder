@@ -1,6 +1,6 @@
 /**
  * Tests for experiment/index.js::deleteExperiment.
- * Verifies E-4 (OSF folder cleanup) and E-5 (RTDB cleanup) fixes.
+ * Verifies lookup errors and the preservation of stored results.
  */
 import { jest } from "@jest/globals";
 import { makeFsMock, makeSnapshot } from "../../helpers/firestore-mock.js";
@@ -107,65 +107,27 @@ function mockEmptyCleanupCollections(experimentID = "EID") {
 describe("deleteExperiment — error paths", () => {
   test("throws EXPERIMENT_NOT_FOUND when exp doc missing", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({ exists: false });
-    await expect(deleteExperiment("EID", "u1")).rejects.toThrow(
-      "EXPERIMENT_NOT_FOUND",
-    );
+    await expect(deleteExperiment("EID", "u1")).rejects.toMatchObject({
+      status: 404, code: "EXPERIMENT_NOT_FOUND",
+    });
   });
 
-  test("continues with storageWarning when token lookup fails", async () => {
+  test("preserves the Dropbox folder without obtaining storage credentials", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
+        owner: "u1",
         storageProvider: "dropbox",
         dropboxFolder: "/ExpBuilder/EID",
       }),
     });
-    mockGetValidToken.mockResolvedValueOnce({ success: false, error: "no token" });
     fs.getRef("users/u1").get.mockResolvedValueOnce({ exists: false });
     mockEmptyCleanupCollections();
 
     const result = await deleteExperiment("EID", "u1");
 
-    expect(result.success).toBe(true);
-    expect(result.folderDeleted).toBe(false);
-    expect(result.storageWarning).toBe("Token error: no token");
+    expect(result).toMatchObject({ success: true, folderDeleted: false });
+    expect(mockGetValidToken).not.toHaveBeenCalled();
     expect(mockDeleteFolder).not.toHaveBeenCalled();
-  });
-
-  test("continues with storageWarning when deleteFolder fails or throws", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({
-        storageProvider: "dropbox",
-        dropboxFolder: "/ExpBuilder/EID",
-      }),
-    });
-    mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
-    mockDeleteFolder.mockResolvedValueOnce({
-      success: false,
-      errorText: "folder locked",
-    });
-    fs.getRef("users/u1").get.mockResolvedValueOnce({ exists: false });
-    mockEmptyCleanupCollections();
-
-    const failedDelete = await deleteExperiment("EID", "u1");
-    expect(failedDelete.storageWarning).toBe("folder locked");
-    expect(failedDelete.folderDeleted).toBe(false);
-
-    fs.getRef("experiments/E2").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({
-        storageProvider: "googledrive",
-        driveFolderPath: "/ExpBuilder/E2",
-      }),
-    });
-    mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
-    mockDeleteFolder.mockRejectedValueOnce(new Error("drive down"));
-    fs.getRef("users/u1").get.mockResolvedValueOnce({ exists: false });
-    mockEmptyCleanupCollections("E2");
-
-    const thrownDelete = await deleteExperiment("E2", "u1");
-    expect(thrownDelete.storageWarning).toBe("drive down");
-    expect(thrownDelete.folderDeleted).toBe(false);
   });
 });

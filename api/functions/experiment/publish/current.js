@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../../app.js';
 import { buildExperimentDocument } from '../create.js';
+import { validateExperimentIdentity } from '../identity.js';
 import { uploadFileGithub } from '../hosting/services.js';
 import { uploadMediaFiles } from './media.js';
 import { resolveFolderIdentifier } from '../sessions/finalization/storage-file.js';
@@ -8,15 +9,10 @@ import writeLog from '../sessions/logging/write-log.js';
 
 const releasedLease = { publicationLeaseId: null, publicationLeaseUntil: 0 };
 
-export function validatePublicationIdentity(experimentID) {
-  if (typeof experimentID !== 'string' || !/^[\w-]{1,128}$/.test(experimentID)) {
-    throw Object.assign(new Error('Invalid experiment identity'), { status: 400 });
-  }
-}
 export async function publishCurrentExperiment({
   accessToken, owner, repoName, experimentID, htmlContent, mediaFiles = [], uid, prepare,
 }) {
-  validatePublicationIdentity(experimentID);
+  validateExperimentIdentity(experimentID);
   if (mediaFiles.some(file => !['img', 'vid', 'aud'].includes(file.type) || !file.filename || /[\\/]/.test(file.filename) || ['.', '..'].includes(file.filename))) {
     throw Object.assign(new Error('Invalid publication media path'), { status: 400 });
   }

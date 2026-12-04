@@ -51,7 +51,7 @@ test('current experiment deletion removes session data and presence without cons
   store.records.set('experiments/EID', { ...store.records.get('experiments/EID'), sessionExportProtocolVersion: 1 });
   store.records.set('experiments/another/sessions/S2/trials/B', { response: 'keep' });
   const { deleteExperiment } = await import('../../../experiment/delete.js');
-  await deleteExperiment('EID', null);
+  await deleteExperiment('EID', 'owner');
   expect([...store.records.keys()].filter(key => key.startsWith('experiments/EID'))).toEqual([]);
   expect(collectionPaths).not.toContain('experiments/EID/publications');
   expect(removePresence.mock.calls.map(([path]) => path).sort()).toEqual(['session_connection_leases/EID', 'session_connections/EID', 'sessions/EID']);
@@ -61,12 +61,12 @@ test('experiment deletion waits for uncertain writes instead of removing their o
   store.records.set('experiments/EID', { ...store.records.get('experiments/EID'), sessionExportProtocolVersion: 1 });
   store.records.set(base + '/export_jobs/1', { experimentID: 'EID', status: 'reconciling', phase: 'writing' });
   const { deleteExperiment } = await import('../../../experiment/delete.js');
-  await expect(deleteExperiment('EID', null)).rejects.toMatchObject({ status: 409 });
+  await expect(deleteExperiment('EID', 'owner')).rejects.toMatchObject({ status: 409 });
   expect(store.records.has(base + '/trials/A')).toBe(true);
 });
 test('experiment deletion waits for an in-flight publication so it cannot overwrite the deletion', async () => {
   store.records.set('experiments/EID', { ...store.records.get('experiments/EID'), publicationLeaseUntil: Date.now() + 60000 });
   const { deleteExperiment } = await import('../../../experiment/delete.js');
-  await expect(deleteExperiment('EID', null)).rejects.toMatchObject({ status: 409 });
+  await expect(deleteExperiment('EID', 'owner')).rejects.toMatchObject({ status: 409 });
   expect(store.records.has('experiments/EID')).toBe(true);
 });

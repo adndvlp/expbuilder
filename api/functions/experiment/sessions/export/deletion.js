@@ -1,6 +1,7 @@
 import { getDatabase } from 'firebase-admin/database';
 import { app } from '../../../app.js';
 import { db } from '../../../app.js';
+import { assertExperimentOwner } from '../../identity.js';
 import { exportError } from './contract.js';
 import { sessionReference } from './references.js';
 
@@ -41,10 +42,12 @@ export async function purgeSessionExportData(ref) {
   await drain(ref.collection('recovery_sources')); await drain(ref.collection('recovery_plans'));
   await drain(ref.collection('event_receipts')); await drain(ref.collection('trials')); await ref.delete();
 }
-export async function prepareExperimentExportDeletion(experimentRef) {
+export async function prepareExperimentExportDeletion(experimentRef, uid) {
   await db.runTransaction(async transaction => {
     const snapshot = await transaction.get(experimentRef);
-    if (snapshot.data()?.publicationLeaseUntil > Date.now()) throw exportError('Wait for the current publication before deleting this experiment', { status: 409 });
+    const experiment = snapshot.exists ? snapshot.data() : null;
+    assertExperimentOwner(experiment, uid);
+    if (experiment.publicationLeaseUntil > Date.now()) throw exportError('Wait for the current publication before deleting this experiment', { status: 409 });
     transaction.set(experimentRef, { deleting: true, active: false }, { merge: true });
   });
   const uncertain = await db.collectionGroup('export_jobs').where('experimentID', '==', experimentRef.id)
