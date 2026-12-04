@@ -4,21 +4,8 @@ import { Router } from "express";
 import { v4 as uuidv4 } from "uuid";
 import { withDbLock } from "../../modules/session-persistence/dbQueue.js";
 import { db, ensureDbData, userDataRoot } from "../../utils/db.js";
-import { resolveFirebaseFunctionsUrl } from "../../utils/firebaseUrl.js";
-import { experimentsHtmlDir, trialsPreviewsHtmlDir } from "./paths.js";
 
 const router = Router();
-
-function receiptBelongsToExperiment(receipt, experimentID) {
-  if (receipt.experimentId !== undefined && receipt.experimentId !== null) {
-    return String(receipt.experimentId) === String(experimentID);
-  }
-  try {
-    return String(JSON.parse(receipt.payload || "{}").experimentId) === String(experimentID);
-  } catch {
-    return false;
-  }
-}
 
 router.get("/api/load-experiments", async (req, res) => {
   try {
@@ -64,6 +51,7 @@ router.post("/api/create-experiment", async (req, res) => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       storage,
+      publicationStatus: "local",
     };
 
     await db.read();
@@ -79,122 +67,6 @@ router.post("/api/create-experiment", async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 });
-
-/* istanbul ignore next -- delete side-effect permutations are covered by route integration tests. */
-router.delete("/api/delete-experiment/:experimentID", async (req, res) => {
-  try {
-    const { experimentID } = req.params;
-    const { uid } = req.body;
-
-    await db.read();
-    ensureDbData();
-    const experiment = db.data.experiments.find(
-      (e) => e.experimentID === experimentID,
-    );
-
-    const experimentIndex = db.data.experiments.findIndex(
-      (e) => e.experimentID === experimentID,
-    );
-    if (experimentIndex !== -1) {
-      db.data.experiments.splice(experimentIndex, 1);
-    }
-
-    db.data.trials = db.data.trials.filter(
-      (t) => t.experimentID !== experimentID,
-    );
-    db.data.configs = db.data.configs.filter(
-      (c) => c.experimentID !== experimentID,
-    );
-    db.data.sessionResults = db.data.sessionResults.filter(
-      (s) => s.experimentID !== experimentID,
-    );
-    db.data.participantFiles ||= [];
-    db.data.participantFiles = db.data.participantFiles.filter(
-      (f) => f.experimentID !== experimentID,
-    );
-    db.data.mutationReceipts = (db.data.mutationReceipts || []).filter(
-      (receipt) => !receiptBelongsToExperiment(receipt, experimentID),
-    );
-    delete db.data.sessionCounters[experimentID];
-
-    await db.write();
-
-    if (experiment) {
-      const experimentHtmlPath = path.join(
-        experimentsHtmlDir,
-        `${experimentID}.html`,
-      );
-      if (fs.existsSync(experimentHtmlPath)) fs.unlinkSync(experimentHtmlPath);
-
-      const previewHtmlPath = path.join(
-        trialsPreviewsHtmlDir,
-        `${experimentID}.html`,
-      );
-      if (fs.existsSync(previewHtmlPath)) fs.unlinkSync(previewHtmlPath);
-    }
-
-    const experimentName = experiment?.name || experimentID;
-    const experimentUploadsDir = path.join(userDataRoot, experimentName);
-    if (fs.existsSync(experimentUploadsDir)) {
-      fs.rmSync(experimentUploadsDir, { recursive: true, force: true });
-    }
-
-    if (uid) {
-      await deleteFromFirebase(experiment, experimentID, uid);
-    }
-
-    res.json({ success: true });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
-  }
-});
-
-async function deleteFromFirebase(experiment, experimentID, uid) {
-  try {
-    const sanitizedRepoName = experiment?.name
-      ? experiment.name
-          .replace(/\s+/g, "-")
-          .replace(/[^a-zA-Z0-9-_]/g, "")
-          .toLowerCase()
-      : experimentID;
-
-    const functionsUrl = resolveFirebaseFunctionsUrl();
-    if (!functionsUrl) {
-      console.warn("Warning: Firebase experiment deletion skipped: Functions URL is not configured");
-      return;
-    }
-    const firebaseUrl = `${functionsUrl}/apiDeleteExperiment`;
-    const firebaseResponse = await fetch(firebaseUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        experimentID,
-        uid,
-        repoName: sanitizedRepoName,
-      }),
-    });
-
-    const firebaseData = await firebaseResponse.json();
-
-    if (firebaseData.success) {
-      console.log("Firebase experiment deleted successfully");
-      if (firebaseData.folderDeleted) console.log("Storage folder deleted");
-      if (firebaseData.repoDeleted) console.log("GitHub repository deleted");
-    } else {
-      console.warn(
-        "Warning: Firebase experiment deletion failed:",
-        firebaseData.message,
-      );
-    }
-  } catch (firebaseError) {
-    console.error(
-      "Error calling Firebase delete experiment:",
-      firebaseError.message,
-    );
-  }
-}
 
 export async function serveUploadedMedia(req, res, next) {
   const match = req.path.match(/^\/([^/]+)\/(img|aud|vid|others)\/(.+)$/);

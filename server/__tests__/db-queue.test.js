@@ -107,6 +107,16 @@ describe('database mutation queue', () => {
     expect(next).toHaveBeenCalledTimes(1)
   })
 
+  test('leaves local reads available during published experiment deletion', () => {
+    const next = jest.fn()
+    serializeDbRequest(
+      { method: 'DELETE', path: '/api/delete-experiment/E1' },
+      { once: jest.fn() },
+      next,
+    )
+    expect(next).toHaveBeenCalledTimes(1)
+  })
+
   test.each(['/experiment-1', '/experiment-1/preview'])(
     'does not hold the database lock while sending experiment HTML at %s',
     (path) => {

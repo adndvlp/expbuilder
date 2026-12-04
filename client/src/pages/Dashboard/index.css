@@ -256,6 +256,17 @@
   border-color: var(--gold);
 }
 
+.experiment-summary {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.experiment-deletion-status {
+  margin: 6px 0 0;
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
 @media (max-width: 700px) {
   .dashboard-bg {
     padding: 24px 12px;

@@ -21,7 +21,7 @@ export const apiDeleteExperiment = onRequest(
     const authedUid = await requireAuth(req, res);
     if (!authedUid) return;
 
-    const { experimentID, intent } = req.body ?? {};
+    const { experimentID, publishedExperiment, intent } = req.body ?? {};
     if (intent !== "deletePublishedExperiment") {
       res.status(400).json({
         success: false,
@@ -32,7 +32,8 @@ export const apiDeleteExperiment = onRequest(
     }
 
     try {
-      const result = await deleteExperiment(experimentID, authedUid);
+      const id = publishedExperiment === undefined ? experimentID : publishedExperiment?.experimentID;
+      const result = await deleteExperiment(id, authedUid);
       res.status(result.pending ? 202 : 200).json(result);
     } catch (error) {
       if ([400, 403, 404, 409, 424, 503].includes(error.status)) {

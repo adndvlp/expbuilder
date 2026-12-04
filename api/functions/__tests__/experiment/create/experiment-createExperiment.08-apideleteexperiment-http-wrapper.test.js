@@ -65,6 +65,12 @@ test("passes only the experiment identity and verified owner to deletion", async
   expect(deleteExperiment).toHaveBeenCalledWith("EID", "owner");
 });
 
+test("accepts the published experiment identity sent by Express without a top-level id", async () => {
+  const res = await request({ experimentID: undefined, publishedExperiment: { experimentID: "EID" } });
+  expect(res.statusCode).toBe(200);
+  expect(deleteExperiment).toHaveBeenCalledWith("EID", "owner");
+});
+
 test("returns 202 for an asynchronous dependency", async () => {
   deleteExperiment.mockResolvedValueOnce({ success: false, pending: true, code: "EXPORTS_PENDING" });
   const res = await request();

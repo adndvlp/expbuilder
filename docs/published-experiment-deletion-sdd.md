@@ -1,6 +1,6 @@
 # SDD del borrado de experimentos publicados y la conservación de resultados
 
-**Puntos 1 y 2 implementados** · 3 de diciembre de 2026
+**Puntos 1 a 3 implementados** · 3 de diciembre de 2026
 
 ## 1. Objetivo y alcance
 
@@ -12,8 +12,8 @@ La garantía abarca las respuestas aceptadas por Firebase y los adjuntos guardad
 
 | Paso | Comportamiento observado |
 | --- | --- |
-| Dashboard | La confirmación anuncia que se eliminará el repositorio y se conservará la carpeta de datos. Envía el UID y quita la fila si el servidor local responde `200`. [Dashboard](../client/src/pages/Dashboard/index.tsx#L58) |
-| Servidor local | Elimina la copia del experimento antes de llamar a Firebase. La llamada omite el token de sesión y el servidor devuelve éxito después de registrar el error remoto. [Ruta local](../server/routes/experiments/crud.js#L84) |
+| Dashboard | La confirmación anunciaba que se eliminaría el repositorio y se conservaría la carpeta de datos. Enviaba el UID y quitaba la fila si el servidor local respondía `200`. |
+| Servidor local | Eliminaba la copia del experimento antes de llamar a Firebase. La llamada omitía el token de sesión y el servidor devolvía éxito después de registrar el error remoto. |
 | Firebase | Exige un token válido. El borrado actual obtiene el documento y continúa sin comparar el UID autenticado con su campo `owner`. [API de borrado](../api/functions/experiment/api/delete.js#L16) · [Lectura del experimento](../api/functions/experiment/delete.js#L51) |
 | GitHub y almacenamiento | La función intenta eliminar la carpeta vigente y elige el repositorio por el nombre recibido o el título. Si GitHub falla, todavía puede purgar Firebase y devolver éxito. [Eliminación de archivos y repositorio](../api/functions/experiment/delete.js#L61) |
 | Exportaciones | El control actual marca `deleting` antes de buscar escrituras inciertas. Un `409` puede dejar el experimento desactivado y la recuperación de exportaciones bloqueada. Los trabajos pendientes que todavía no llegaron a la fase de escritura pueden quedar fuera del control. [Barrera actual](../api/functions/experiment/sessions/export/deletion.js#L44) · [Reactivación de exportaciones](../api/functions/experiment/sessions/export/status.js#L26) |
@@ -48,7 +48,7 @@ flowchart TD
 - El cliente obtiene el token de Firebase de la sesión activa y lo envía como `Authorization: Bearer <token>` a `DELETE /api/delete-experiment/:experimentID`. Express lo reenvía al backend Firebase configurado, siguiendo el patrón de publicación. El token se usa solamente en esa solicitud. [Proxy autenticado de publicación](../server/routes/experiments/publish.js#L248)
 - `apiDeleteExperiment` valida el identificador y limita el método a `POST`. Comprueba que el UID autenticado sea el propietario del documento o del registro de borrado antes de cambiar estado o llamar a GitHub. Un documento remoto sin propietario requiere verificar su asociación antes de habilitar el borrado.
 - La ruta local obtiene el experimento antes de modificar LowDB. Una publicación confirmada o una operación remota pendiente exige resolver el estado de Firebase antes de limpiar la copia. Un experimento acreditado como local usa el borrado local existente. En registros antiguos, la ausencia de `pagesUrl` por sí sola es insuficiente si Firestore o el estado de publicación indican que puede existir un repositorio.
-- El contrato remoto exige `intent` con el valor `deletePublishedExperiment`. El endpoint usa la identidad obtenida de Firebase y descarta el nombre de repositorio enviado en la solicitud. La opción `deleteRepos` de **Factory Reset** queda fuera de esta entrega. [Contrato de borrado](../api/functions/experiment/api/delete.js#L8) · [Llamada de Factory Reset](../server/routes/db/reset.js#L9)
+- Express envía `intent: "deletePublishedExperiment"` y `publishedExperiment: { experimentID }`. Las versiones anteriores de Firebase requieren el identificador en la raíz del cuerpo, por lo que rechazan esta solicitud antes de tocar las carpetas. Dashboard conserva la copia local e indica que el backend requiere actualización. El endpoint usa la identidad obtenida de Firebase y descarta el nombre de repositorio enviado en la solicitud. La opción `deleteRepos` de **Factory Reset** queda fuera de esta entrega. [Contrato de borrado](../api/functions/experiment/api/delete.js#L8) · [Llamada de Factory Reset](../server/routes/db/reset.js#L9)
 
 ### 4.2 Identidad del repositorio
 

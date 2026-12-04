@@ -57,6 +57,7 @@ export function serializeDbRequest(req, res, next) {
       (req.path === "/api/create-tunnel" ||
         req.path === "/api/close-tunnel")) ||
     (method === "POST" && req.path.startsWith("/api/upload-files/")) ||
+    (method === "DELETE" && /^\/api\/delete-experiment\/[^/]+\/?$/.test(req.path)) ||
     (method === "GET" && req.path.startsWith("/api/upload-jobs/")) ||
     (method === "GET" && /^\/[^/]+\/?$/.test(req.path)) ||
     (method === "GET" && /^\/[^/]+\/preview\/?$/.test(req.path)) ||
