@@ -58,7 +58,7 @@ const mockRefreshOSFToken = jest.fn();
 
 // ── Mocks must be registered BEFORE dynamic import (ESM) ───────────────────
 jest.unstable_mockModule("../../app.js", () => ({ db: mockDb, app: {} }));
-jest.unstable_mockModule("../../oauth/api/callbacks/osf.js", () => ({
+jest.unstable_mockModule("../../oauth/providers/osf/refresh.js", () => ({
   refreshOSFToken: mockRefreshOSFToken,
 }));
 
@@ -77,6 +77,15 @@ describe("getValidToken — user not found", () => {
     const r = await getValidToken("dropbox", "ghost");
     expect(r).toEqual({ success: false, error: "User not found" });
   });
+});
+
+test("rejects an unknown provider before reading stored credentials", async () => {
+  mockDb.collection.mockClear();
+  await expect(getValidToken("constructor", "u1")).resolves.toEqual({
+    success: false,
+    error: "Unknown provider: constructor",
+  });
+  expect(mockDb.collection).not.toHaveBeenCalled();
 });
 
 describe("getValidToken — dropbox (and googledrive same path)", () => {

@@ -10,6 +10,7 @@ import validateJSON from "../validation/validate-json.js";
 import { getValidToken } from "../../../oauth/index.js";
 import { finalizeSession } from "../finalization/finalize.js";
 import { postFile } from "../storage.js";
+import { resolveFolderIdentifier } from "../storage/destination.js";
 import { handleExportStatus } from "../export/status.js";
 import { handleCompleteSession } from "../handlers/complete-session.js";
 import {
@@ -224,15 +225,7 @@ async function handlePostFile(req, res, experimentID, data, filename) {
     return;
   }
 
-  const folderIdentifier =
-    storageProvider === "googledrive"
-      ? exp_data.driveFolderId
-      : storageProvider === "dropbox"
-        ? exp_data.dropboxFolder
-        : exp_data.osfUploadLink ||
-          (exp_data.osfComponentId
-            ? `https://files.osf.io/v1/resources/${exp_data.osfComponentId}/providers/osfstorage/`
-            : null);
+  const folderIdentifier = resolveFolderIdentifier(storageProvider, exp_data);
 
   const result = await postFile(
     storageProvider,

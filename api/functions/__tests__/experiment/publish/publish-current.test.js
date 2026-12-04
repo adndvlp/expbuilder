@@ -83,6 +83,23 @@ test.each(['credentials', 'folder', 'media', 'HTML', 'confirmation'])('a %s fail
   expect(store.records.get(session).exportDestination).toEqual(previous.exportDestination);
 });
 
+test('reuses the legacy Drive path and confirms the canonical provider ID', async () => {
+  const experimentId = 'experiments/EID';
+  Object.assign(store.records.get(experimentId), {
+    storageProvider: 'google-drive',
+    driveFolderPath: '/ExpBuilder/original-study',
+  });
+
+  expect((await publishWithProvider('google-drive')).statusCode).toBe(200);
+  expect(createFolder).toHaveBeenCalledWith('googledrive', 'storage-token', '/ExpBuilder/original-study', 'study');
+  expect(store.records.get(experimentId)).toMatchObject({
+    storageProvider: 'googledrive',
+    publishedConfiguration: {
+      exportDestination: { provider: 'googledrive', owner: 'owner', folder: 'original' },
+    },
+  });
+});
+
 test('a first publication holds an inactive draft until the upload and destination are confirmed', async () => {
   store.records.clear();
   upload.mockImplementationOnce(async () => {

@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../app.js";
 import { createDefaultPublicSettings, validatePublicSettings } from './settings.js';
 import writeLog from "./sessions/logging/write-log.js";
+import { getLegacyStorageFields, getStorageProvider } from "./storage-provider-registry.js";
 import {
   buildProviderFields,
   ensureProviderFolder,
@@ -11,7 +12,7 @@ export function buildExperimentDocument(experimentID, experimentName, uid, overr
   const publicSettings = validatePublicSettings({ ...createDefaultPublicSettings(), ...overrides });
   const lockedFields = new Set([
     "id", "owner", "sessions", "currentCondition", "createdAt", "storageProvider",
-    "title", "driveFolderPath", "driveFolderId", "dropboxFolder", "osfComponentId", "osfUploadLink",
+    "title", ...getLegacyStorageFields(),
   ]);
   const safeOverrides = Object.fromEntries(
     Object.entries(overrides || {}).filter(([key]) => !lockedFields.has(key)),
@@ -57,6 +58,8 @@ export async function createExperiment(
   await writeLog(experimentID, "createExperiment");
 
   const folderPath = `/ExpBuilder/${experimentName}`;
+  const provider = getStorageProvider(storageProvider);
+  const providerId = provider?.id ?? storageProvider;
 
   let folderCreated = false;
   let folderId = null;
@@ -68,16 +71,10 @@ export async function createExperiment(
     // folder cannot be created, creation fails (publish surfaces the error)
     // instead of leaving an experiment whose data has no folder to go to.
     try {
-      // Para OSF, necesitamos el projectId del usuario
-      let projectPath = folderPath;
-      if (storageProvider === "osf") {
-        const userDoc = await db.collection("users").doc(uid).get();
-        const userData = userDoc.exists ? userDoc.data() : null;
-        projectPath = userData?.osfProjectId || folderPath;
-      }
+      const projectPath = await provider?.destination?.legacyCreationPath?.(uid, folderPath) ?? folderPath;
 
       const folderResult = await ensureProviderFolder({
-        provider: storageProvider,
+        provider: providerId,
         uid,
         folderPath: projectPath,
         componentName: experimentName,
@@ -104,7 +101,7 @@ export async function createExperiment(
     }
   }
 
-  const providerFields = buildProviderFields(storageProvider, folderPath, {
+  const providerFields = buildProviderFields(providerId, folderPath, {
     folderId,
     uploadLink,
   });
@@ -116,7 +113,7 @@ export async function createExperiment(
     await experimentRef.create({
       ...experiment,
       ...providerFields,
-      storageProvider,
+      storageProvider: providerId,
     });
   } catch (err) {
     if (err?.code === 6 || /ALREADY_EXISTS/i.test(err?.message || "")) {

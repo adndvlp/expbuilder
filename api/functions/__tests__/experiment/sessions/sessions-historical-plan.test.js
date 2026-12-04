@@ -17,6 +17,23 @@ test('existing unreceipted CSV requires explicit reconciliation, never content-b
   const data = input(); data.remote = { exists: true, csvHash: 'hash' };
   expect(buildHistoricalPlan(data)).toMatchObject({ status: 'blocked', reason: 'unverified_existing_file' });
 });
+test('uses the original OSF component saved in the session after publication on Drive', () => {
+  const data = input();
+  data.experiment.publishedConfiguration = { exportDestination: { provider: 'googledrive', owner: 'owner', folder: 'new-drive' } };
+  data.session.configuration = { exportDestination: { provider: 'osf', owner: 'owner', folder: 'old-component' } };
+  expect(buildHistoricalPlan(data)).toMatchObject({ status: 'ready', destination: {
+    provider: 'osf', owner: 'owner', folder: 'https://files.osf.io/v1/resources/old-component/providers/osfstorage/',
+  } });
+});
+test('requires an explicit historical folder when the current publication cannot establish it', () => {
+  const data = input();
+  data.experiment.publishedConfiguration = { exportDestination: { provider: 'googledrive', owner: 'owner', folder: 'new-drive' } };
+  data.destination = { provider: 'dropbox' };
+  expect(buildHistoricalPlan(data)).toMatchObject({ status: 'blocked', reason: 'missing_destination' });
+
+  data.destination.folder = '/old-study';
+  expect(buildHistoricalPlan(data)).toMatchObject({ status: 'ready', destination: { provider: 'dropbox', folder: '/old-study' } });
+});
 test('never reconstructs participant or condition from the current experiment counter', () => {
   const data = input(); data.session = {}; data.experiment.currentCondition = 999;
   expect(buildHistoricalPlan(data)).toMatchObject({ status: 'blocked', reason: 'missing_identity' });

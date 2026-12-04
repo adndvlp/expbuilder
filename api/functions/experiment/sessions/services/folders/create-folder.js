@@ -1,7 +1,4 @@
-import { isSafeFolderPath } from "./helpers.js";
-import { createDropboxFolder } from "./create-dropbox.js";
-import { createDriveFolder } from "./create-drive.js";
-import { createOsfFolder } from "./create-osf.js";
+import { getStorageProvider } from "../../../storage-provider-registry.js";
 
 export async function createFolder(
   provider,
@@ -9,7 +6,9 @@ export async function createFolder(
   folderPath,
   componentName = "Data",
 ) {
-  if (provider !== "osf" && !isSafeFolderPath(folderPath)) {
+  const destination = getStorageProvider(provider)?.destination;
+  if (!destination?.createFolder) return { success: false, errorText: "Unknown provider" };
+  if (destination.validatePath && !destination.validatePath(folderPath)) {
     return {
       success: false,
       errorCode: 400,
@@ -18,16 +17,7 @@ export async function createFolder(
   }
 
   try {
-    if (provider === "dropbox") {
-      return await createDropboxFolder(token, folderPath);
-    }
-    if (provider === "googledrive") {
-      return await createDriveFolder(token, folderPath);
-    }
-    if (provider === "osf") {
-      return await createOsfFolder(token, folderPath, componentName);
-    }
-    return { success: false, errorText: "Unknown provider" };
+    return await destination.createFolder(token, folderPath, componentName);
   } catch (error) {
     return { success: false, errorText: error.message };
   }

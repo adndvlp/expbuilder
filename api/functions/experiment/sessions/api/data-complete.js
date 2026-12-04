@@ -6,6 +6,7 @@ import writeLog from "../logging/write-log.js";
 import MESSAGES from "../../api/messages.js";
 import { getValidToken } from "../../../oauth/index.js";
 import { appendResult } from "../storage.js";
+import { resolveFolderIdentifier } from "../storage/destination.js";
 import { writeSessionMetadata } from "../finalization/write-metadata.js";
 
 /**
@@ -101,15 +102,7 @@ export const apiDataComplete = onRequest({ cors: true }, async (req, res) => {
       return;
     }
 
-    const folderIdentifier =
-      storageProvider === "googledrive"
-        ? exp_data.driveFolderId
-        : storageProvider === "dropbox"
-          ? exp_data.dropboxFolder
-          : exp_data.osfUploadLink ||
-            (exp_data.osfComponentId
-              ? `https://files.osf.io/v1/resources/${exp_data.osfComponentId}/providers/osfstorage/`
-              : null);
+    const folderIdentifier = resolveFolderIdentifier(storageProvider, exp_data);
 
     // Con batch=0, NO crear sesión para NINGÚN proveedor
     // El CSV completo se envía directo sin archivo vacío previo

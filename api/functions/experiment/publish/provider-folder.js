@@ -1,5 +1,6 @@
 import { createFolder } from "../sessions/services/folder.js";
 import { getValidToken } from "../../oauth/index.js";
+import { getStorageProvider } from "../storage-provider-registry.js";
 
 /**
  * Validates the provider token (unless one is already resolved) and ensures
@@ -38,6 +39,7 @@ export async function ensureProviderFolder({
   }
 
   return {
+    ...folderResult,
     success: true,
     folderId: folderResult.folderId || folderResult.componentId,
     uploadLink: folderResult.uploadLink,
@@ -46,20 +48,6 @@ export async function ensureProviderFolder({
 }
 
 export function buildProviderFields(provider, folderPath, folderResult) {
-  if (provider === "googledrive") {
-    return {
-      driveFolderPath: folderPath,
-      driveFolderId: folderResult.folderId,
-    };
-  }
-  if (provider === "dropbox") {
-    return { dropboxFolder: folderPath };
-  }
-  if (provider === "osf") {
-    return {
-      osfComponentId: folderResult.folderId ?? null,
-      osfUploadLink: folderResult.uploadLink ?? null,
-    };
-  }
-  return {};
+  const destination = getStorageProvider(provider)?.destination;
+  return destination?.buildLegacyFields?.(folderPath, folderResult) ?? {};
 }

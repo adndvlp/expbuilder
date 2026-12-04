@@ -53,6 +53,24 @@ describe('createExportAdapter — token failure mapping', () => {
     expect(adapter).toHaveProperty('write');
   });
 
+  test('the Google Drive alias resolves credentials with the canonical ID', async () => {
+    setTokenResolver(async (provider, owner) => {
+      expect(provider).toBe('googledrive');
+      expect(owner).toBe(destination.owner);
+      return { success: true, access_token: 'at' };
+    });
+    const adapter = await createExportAdapter({ ...destination, provider: 'google-drive' });
+    expect(adapter).toHaveProperty('canRetryWrite');
+  });
+
+  test('unknown providers are rejected before resolving credentials', async () => {
+    setTokenResolver(async () => { throw new Error('must not be called'); });
+    await expect(createExportAdapter({ ...destination, provider: 'constructor' })).rejects.toMatchObject({
+      attention: true,
+      message: 'Unknown storage provider',
+    });
+  });
+
   test('tokenOverride bypasses getValidToken entirely', async () => {
     setTokenResolver(async () => { throw new Error('must not be called'); });
     const adapter = await createExportAdapter(destination, 'manual-token');

@@ -3,16 +3,7 @@ import { createSession, escapeDriveQueryValue } from "../storage.js";
 import { mergeCsvByColumns } from "../validation/serialize.js";
 import { PROVIDER_ENDPOINTS as endpoints } from "../../../utils/provider-endpoints.js";
 
-export function resolveFolderIdentifier(storageProvider, expData) {
-  if (storageProvider === "googledrive") return expData.driveFolderId;
-  if (storageProvider === "dropbox") return expData.dropboxFolder;
-  return (
-    expData.osfUploadLink ||
-    (expData.osfComponentId
-      ? `https://files.osf.io/v1/resources/${expData.osfComponentId}/providers/osfstorage/`
-      : null)
-  );
-}
+export { resolveFolderIdentifier } from "../storage/destination.js";
 
 function isPatchProvider(storageProvider) {
   return storageProvider === "googledrive" || storageProvider === "dropbox";

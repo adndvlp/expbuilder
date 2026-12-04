@@ -1,12 +1,11 @@
 import { onRequest } from "firebase-functions/v2/https";
 import { db } from "../../../app.js";
 import { getValidToken } from "../../../oauth/index.js";
+import { getStorageProvider } from "../../storage-provider-registry.js";
 import { validateExportIdentity } from "../../sessions/export/contract.js";
 import { getParticipantFileDestination } from "../destination.js";
 import { writeSessionMetadata } from "../../sessions/finalization/write-metadata.js";
 import { uploadFileToBucket } from "../upload.js";
-
-const providerLabels = { dropbox: "Dropbox", googledrive: "Google Drive", osf: "OSF" };
 
 async function getUploadContext(experimentID, sessionId) {
   const experimentRef = db.collection("experiments").doc(experimentID);
@@ -16,7 +15,7 @@ async function getUploadContext(experimentID, sessionId) {
 
   const destination = await getParticipantFileDestination(experimentRef, experiment, sessionId);
   const token = await getValidToken(destination.provider, destination.owner);
-  const provider = providerLabels[destination.provider];
+  const provider = getStorageProvider(destination.provider).name;
   if (!token.success) {
     if (token.retryable) {
       throw Object.assign(new Error(`${provider} is temporarily unavailable. Try uploading again shortly.`), {

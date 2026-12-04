@@ -1,13 +1,22 @@
 import { canonicalEventJson } from '../validation/event-contract.js';
 import { deserializeFromFirestore } from '../validation/serialize.js';
 import { exportHash, validateExportIdentity } from '../export/contract.js';
+import { getStorageProvider } from '../../storage-provider-registry.js';
+import { resolveFolderIdentifier, resolveHistoricalStorageDestination } from '../storage/destination.js';
 
 export const recoveryHash = value => exportHash(canonicalEventJson(JSON.parse(JSON.stringify(value))));
 export function recoveryDestination(experimentID, sessionId, experiment, session, override) {
-  const provider = experiment.storageProvider || 'googledrive';
-  const folder = provider === 'googledrive' ? experiment.driveFolderId : provider === 'dropbox' ? experiment.dropboxFolder
-    : experiment.osfUploadLink || (experiment.osfComponentId ? `https://files.osf.io/v1/resources/${experiment.osfComponentId}/providers/osfstorage/` : null);
-  return { provider, owner: experiment.owner, folder, ...session.exportDestination, ...override, name: `${experimentID}_${sessionId}.csv` };
+  const original = resolveHistoricalStorageDestination(experiment, session);
+  const providerId = override?.provider ?? original?.provider ?? session.exportDestination?.provider
+    ?? session.configuration?.exportDestination?.provider ?? session.storageProvider ?? experiment.storageProvider ?? 'googledrive';
+  const provider = getStorageProvider(providerId)?.id ?? providerId;
+  const reference = override?.folder ?? (original?.provider === provider ? original?.folder : null);
+  return {
+    provider,
+    owner: override?.owner ?? session.exportDestination?.owner ?? session.configuration?.exportDestination?.owner ?? experiment.owner,
+    folder: resolveFolderIdentifier(provider, {}, reference) ?? null,
+    name: `${experimentID}_${sessionId}.csv`,
+  };
 }
 export function buildHistoricalPlan(input) {
   validateExportIdentity(input);
@@ -26,7 +35,8 @@ export function buildHistoricalPlan(input) {
   if (session.sessionProtocolVersion >= 2 || session.eventProtocolVersion === 1 || session.exportProtocolVersion === 1 || input.hasReceipts) return blocked('already_versioned');
   if (experiment.deleting || session.deleting) return blocked('being_deleted');
   if (!Number.isSafeInteger(identity.participantNumber) || !Number.isSafeInteger(identity.condition) || !identity.createdAt) return blocked('missing_identity');
-  if (!['googledrive', 'dropbox', 'osf'].includes(destination.provider) || !destination.owner || !destination.folder) return blocked('missing_destination');
+  if (!getStorageProvider(destination.provider)?.createCsvAdapter || !destination.owner
+    || destination.owner !== experiment.owner || typeof destination.folder !== 'string' || !destination.folder) return blocked('missing_destination');
   if (remote.exists) return blocked('unverified_existing_file');
   try {
     const rows = sources.flatMap(source => {

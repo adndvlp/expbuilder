@@ -92,10 +92,10 @@ export const publishExperiment = onRequest({ cors: true, timeoutSeconds: 300, ma
           prepare: async experiment => {
             const provider = storageProvider || experiment.publishedConfiguration?.storageProvider
               || experiment.storageProvider || "googledrive";
-            const storageFields = await prepareExperimentStorage(experiment, provider, uid, repoName);
+            const storage = await prepareExperimentStorage(experiment, provider, uid, repoName);
             const linkedRepository = experiment.publication?.repository ?? experiment.publication?.pendingRepository;
             const repository = await prepareRepository(uid, repoName, isPrivate, description, linkedRepository);
-            return { ...repository, storageFields };
+            return { ...repository, ...storage };
           },
         });
     const { accessToken, owner, repoExists, mediaUploadResults } = publication;

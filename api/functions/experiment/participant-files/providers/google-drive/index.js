@@ -1,5 +1,5 @@
 import fetch from "../../../../utils/fetch-with-timeout.js";
-import { escapeDriveQueryValue } from "../../../sessions/storage.js";
+import { escapeDriveQueryValue } from "../../../sessions/storage/helpers.js";
 import { PROVIDER_ENDPOINTS as endpoints } from "../../../../utils/provider-endpoints.js";
 
 export async function uploadToGoogleDrive(

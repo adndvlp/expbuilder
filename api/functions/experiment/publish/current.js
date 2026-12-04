@@ -5,7 +5,8 @@ import { validateExperimentIdentity } from '../identity.js';
 import { uploadFileGithub } from '../hosting/services.js';
 import { repositoryIdentity } from '../hosting/repository-identity.js';
 import { uploadMediaFiles } from './media.js';
-import { resolveFolderIdentifier } from '../sessions/finalization/storage-file.js';
+import { resolveFolderIdentifier } from '../sessions/storage/destination.js';
+import { getStorageProvider } from '../storage-provider-registry.js';
 import writeLog from '../sessions/logging/write-log.js';
 
 const releasedLease = { publicationLeaseId: null, publicationLeaseUntil: 0 };
@@ -42,7 +43,7 @@ export async function publishCurrentExperiment({
   });
   try {
     if (created) await writeLog(experimentID, 'createExperiment');
-    const { storageFields = {}, ...repository } = prepare ? await prepare(experiment) : { accessToken, owner };
+    const { storageFields = {}, exportDestination, ...repository } = prepare ? await prepare(experiment) : { accessToken, owner };
     const identity = repositoryIdentity(repository.repository);
     if (prepare && (!identity || identity.owner.toLowerCase() !== repository.owner.toLowerCase()
         || identity.name.toLowerCase() !== repoName.toLowerCase())) {
@@ -64,8 +65,9 @@ export async function publishCurrentExperiment({
       });
     }
     const candidate = { ...experiment, ...storageFields };
-    const provider = candidate.storageProvider || 'googledrive';
-    const configuration = { storageProvider: provider, exportDestination: { provider, owner: candidate.owner ?? uid ?? null,
+    const fallbackProvider = candidate.storageProvider || 'googledrive';
+    const provider = exportDestination?.provider ?? (getStorageProvider(fallbackProvider)?.id ?? fallbackProvider);
+    const configuration = { storageProvider: provider, exportDestination: exportDestination ?? { provider, owner: candidate.owner ?? uid ?? null,
       folder: resolveFolderIdentifier(provider, candidate) }, validation: { useValidation: experiment.useValidation === true,
       allowJSON: experiment.allowJSON !== false, allowCSV: experiment.allowCSV !== false, requiredFields: experiment.requiredFields || [] } };
     const mediaUploadResults = await uploadMediaFiles(repository.accessToken, repository.owner, repoName, mediaFiles);
