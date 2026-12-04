@@ -2,6 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { jest } from '@jest/globals'
+import { buildDesktopAuthorizationUrl } from '../../oauth-handler.js'
 
 export const loadMain = async (options = {}) => {
   jest.resetModules()
@@ -91,6 +92,7 @@ export const loadMain = async (options = {}) => {
     }))
   }
   jest.unstable_mockModule('../../oauth-handler.js', () => ({
+    buildDesktopAuthorizationUrl,
     createOAuthCallbackServer,
     isPortAvailable,
     oauthPortInUseMessage,

@@ -59,7 +59,7 @@ test('one check runs unit, measurement and comparison once, keeps evidence and n
 test('the default check selects the measured oauth-export-fix baseline and strict policy without regenerating the reference', async t => {
   const f = await fixture(t);
   const result = await checkCosts({ output: f.output }, { run: f.run });
-  assert.equal(path.basename(result.baseline), 'persistence-oauth-export-fix-2026-11-26');
+  assert.equal(path.basename(result.baseline), 'persistence-oauth-export-fix-shared-fixture-2026-12-03');
   assert.equal(result.exitCode, 0);
   assert.deepEqual(f.calls.map(job => job.name), ['unit','measurement','comparison']);
   assert.ok(f.calls[2].args.includes(result.baseline));

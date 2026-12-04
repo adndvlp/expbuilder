@@ -1,4 +1,5 @@
 import "./index.css";
+import "./responsive.css";
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router";
 import { PromptModal } from "./PromptModal";

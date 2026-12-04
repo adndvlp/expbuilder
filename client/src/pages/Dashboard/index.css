@@ -266,39 +266,3 @@
   font-weight: 400;
   font-size: 0.875rem;
 }
-
-@media (max-width: 700px) {
-  .dashboard-bg {
-    padding: 24px 12px;
-  }
-  .dashboard-menu {
-    margin-bottom: 32px;
-  }
-  .dashboard-actions {
-    margin-bottom: 24px;
-  }
-  .dashboard-list {
-    width: 100%;
-    padding: 20px;
-    border-radius: 20px;
-  }
-  .experiment-bar {
-    padding: 18px 20px;
-    font-size: 1rem;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-  .experiment-bar:hover {
-    transform: translateX(4px);
-  }
-  .gradient-btn {
-    padding: 12px 20px;
-    font-size: 0.95rem;
-  }
-  .gradient-btn.right {
-    width: 100%;
-    margin-left: 0 !important;
-    float: none !important;
-  }
-}

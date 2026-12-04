@@ -10,12 +10,13 @@ import {
   oauthStartErrorMessage,
 } from "../../../../lib/oauthPortError";
 import {
-  getOsfManageUrl,
   getOsfOAuthExchangeUrl,
   getOsfRedirectUri,
 } from "../utils/osfUrls";
+import { updateOsfToken } from "../utils/osfConnection";
 
 const isElectron = !!window.electron?.startOAuthFlow;
+const backendMissing = "Firebase backend is not configured. Set your Firebase credentials in Settings first.";
 
 export function useOsfToken(connection?: StorageConnection, onChange?: () => Promise<unknown>) {
   const [isDeleting, setIsDeleting] = useState(false);
@@ -105,9 +106,7 @@ export function useOsfToken(connection?: StorageConnection, onChange?: () => Pro
 
     const projectId = await getBackendProjectId();
     if (!projectId) {
-      setError(
-        "Firebase backend is not configured. Set your Firebase credentials in Settings first.",
-      );
+      setError(backendMissing);
       return;
     }
 
@@ -201,22 +200,14 @@ export function useOsfToken(connection?: StorageConnection, onChange?: () => Pro
     try {
       const projectId = await getBackendProjectId();
       if (!projectId) {
-        setError(
-          "Firebase backend is not configured. Set your Firebase credentials in Settings first.",
-        );
+        setError(backendMissing);
         return;
       }
-      const response = await fetch(getOsfManageUrl(import.meta.env.DEV, projectId), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-        body: JSON.stringify({
-          action: "saveToken",
-          uid: user.uid,
-          token: tokenInput,
-          projectId: projectIdInput,
-        }),
+      const data = await updateOsfToken(user, projectId, {
+        action: "saveToken",
+        token: tokenInput,
+        projectId: projectIdInput,
       });
-      const data = await response.json();
       if (data.success) {
         setHasToken(true);
         setOsfUserName(data.userName || "");
@@ -252,20 +243,13 @@ export function useOsfToken(connection?: StorageConnection, onChange?: () => Pro
     try {
       const projectId = await getBackendProjectId();
       if (!projectId) {
-        setError(
-          "Firebase backend is not configured. Set your Firebase credentials in Settings first.",
-        );
+        setError(backendMissing);
         return;
       }
       if (connection) {
         await disconnectStorageProvider(user, connection.id);
       } else {
-        const response = await fetch(getOsfManageUrl(import.meta.env.DEV, projectId), {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-          body: JSON.stringify({ action: "disconnect", uid: user.uid }),
-        });
-        const data = await response.json();
+        const data = await updateOsfToken(user, projectId, { action: "disconnect" });
         if (!data.success) throw new Error(data.message || "Failed to disconnect");
       }
       setHasToken(false);
