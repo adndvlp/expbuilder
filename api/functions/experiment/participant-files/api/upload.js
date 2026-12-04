@@ -3,6 +3,7 @@ import { db } from "../../../app.js";
 import { getValidToken } from "../../../oauth/index.js";
 import { validateExportIdentity } from "../../sessions/export/contract.js";
 import { getParticipantFileDestination } from "../destination.js";
+import { writeSessionMetadata } from "../../sessions/finalization/write-metadata.js";
 import { uploadFileToBucket } from "../upload.js";
 
 const providerLabels = { dropbox: "Dropbox", googledrive: "Google Drive", osf: "OSF" };
@@ -175,7 +176,7 @@ export const uploadParticipantFile = onRequest(
             .doc(sessionId || "_unlinked")
             .collection("participant_files")
             .doc(); // auto-generated ID
-          await fileDocRef.set({
+          await writeSessionMetadata(experimentRef, fileDocRef, {
             fileId: fileDocRef.id,
             sessionId: sessionId || null,
             originalName: file.name,

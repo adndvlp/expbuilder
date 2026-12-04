@@ -3,6 +3,7 @@ import { db } from '../../app.js';
 import { buildExperimentDocument } from '../create.js';
 import { validateExperimentIdentity } from '../identity.js';
 import { uploadFileGithub } from '../hosting/services.js';
+import { repositoryIdentity } from '../hosting/repository-identity.js';
 import { uploadMediaFiles } from './media.js';
 import { resolveFolderIdentifier } from '../sessions/finalization/storage-file.js';
 import writeLog from '../sessions/logging/write-log.js';
@@ -20,7 +21,10 @@ export async function publishCurrentExperiment({
   const { experiment, created } = await db.runTransaction(async transaction => {
     const snapshot = await transaction.get(ref);
     const data = snapshot.data();
-    if (data?.deleting || (!data && !uid)) throw Object.assign(new Error('Experiment unavailable'), { status: 410 });
+    const deletion = await transaction.get(db.collection('experiment_deletions').doc(experimentID));
+    if (deletion.exists || data?.deletionPending || data?.deleting || (!data && !uid)) {
+      throw Object.assign(new Error('Experiment unavailable'), { status: 410 });
+    }
     if (uid && data?.owner && data.owner !== uid) throw Object.assign(new Error('Authenticated user does not own this experiment'), { status: 403 });
     if (data?.publicationLeaseUntil > Date.now()) throw Object.assign(new Error('Another publication is in progress. Retry when it finishes.'), { status: 409 });
     // The HTTP function is bounded to 300 seconds. The lease outlives its last
@@ -39,6 +43,26 @@ export async function publishCurrentExperiment({
   try {
     if (created) await writeLog(experimentID, 'createExperiment');
     const { storageFields = {}, ...repository } = prepare ? await prepare(experiment) : { accessToken, owner };
+    const identity = repositoryIdentity(repository.repository);
+    if (prepare && (!identity || identity.owner.toLowerCase() !== repository.owner.toLowerCase()
+        || identity.name.toLowerCase() !== repoName.toLowerCase())) {
+      throw Object.assign(new Error('Could not verify the GitHub repository identity'), { status: 409 });
+    }
+    if (identity && !experiment.publication?.repository) {
+      await db.runTransaction(async transaction => {
+        const current = (await transaction.get(ref)).data();
+        if (current?.publicationLeaseId !== leaseId || current.publicationLeaseUntil <= Date.now()) {
+          throw Object.assign(new Error('Publication ownership changed'), { status: 409 });
+        }
+        transaction.update(ref, {
+          publication: {
+            pendingRepository: identity,
+            pendingRepositoryCreated: repository.createdRepository === true
+              || (current.publication?.pendingRepository?.id === identity.id && current.publication.pendingRepositoryCreated === true),
+          },
+        });
+      });
+    }
     const candidate = { ...experiment, ...storageFields };
     const provider = candidate.storageProvider || 'googledrive';
     const configuration = { storageProvider: provider, exportDestination: { provider, owner: candidate.owner ?? uid ?? null,
@@ -50,7 +74,7 @@ export async function publishCurrentExperiment({
     if (!uploaded.success) throw new Error('Experiment HTML could not be uploaded');
     await db.runTransaction(async transaction => {
       const snapshot = await transaction.get(ref), current = snapshot.data();
-      if (!current || current.deleting) throw Object.assign(new Error('Experiment unavailable'), { status: 410 });
+      if (!current || current.deletionPending || current.deleting) throw Object.assign(new Error('Experiment unavailable'), { status: 410 });
       if (current.publicationLeaseId !== leaseId || current.publicationLeaseUntil <= Date.now()) {
         throw Object.assign(new Error('Publication ownership changed'), { status: 409 });
       }
@@ -61,6 +85,7 @@ export async function publishCurrentExperiment({
         ...(activate && { active: true }),
         ...(uid && !current.owner && { owner: uid }),
         publishedConfiguration: configuration,
+        ...(identity && { publication: { repository: identity } }),
         sessionExportProtocolVersion: 1,
         ...releasedLease,
       });

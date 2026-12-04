@@ -113,7 +113,7 @@ describe("publishExperiment — experimentID handling", () => {
     mockCreateFolder.mockResolvedValueOnce({ success: true, folderId: "old-folder-id" });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -153,7 +153,7 @@ describe("publishExperiment — experimentID handling", () => {
     mockCreateFolder.mockResolvedValueOnce({ success: true, folderId: "new-folder-id" });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -245,7 +245,7 @@ describe("publishExperiment — experimentID handling", () => {
     mockCreateFolder.mockResolvedValueOnce({ success: true, alreadyExists: true });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -289,7 +289,7 @@ describe("publishExperiment — experimentID handling", () => {
     });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -352,7 +352,7 @@ describe("publishExperiment — experimentID handling", () => {
     mockCreateFolder.mockResolvedValueOnce({ success: true });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "ghtok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -399,7 +399,7 @@ describe("publishExperiment — experimentID handling", () => {
     });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "ghtok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 

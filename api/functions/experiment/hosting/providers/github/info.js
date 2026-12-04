@@ -26,6 +26,8 @@ export async function getRepositoryInfo(accessToken, owner, repoName) {
     return {
       success: true,
       repo: {
+        id: repoData.id,
+        owner: repoData.owner?.login,
         name: repoData.name,
         fullName: repoData.full_name,
         description: repoData.description,

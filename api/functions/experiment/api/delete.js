@@ -6,7 +6,7 @@ import { deleteExperiment } from "../delete.js";
  * Endpoint HTTP para eliminar un experimento
  */
 export const apiDeleteExperiment = onRequest(
-  { cors: true },
+  { cors: true, timeoutSeconds: 300 },
   async (req, res) => {
     if (req.method === "OPTIONS") {
       res.status(204).send("");
@@ -33,9 +33,9 @@ export const apiDeleteExperiment = onRequest(
 
     try {
       const result = await deleteExperiment(experimentID, authedUid);
-      res.status(200).json(result);
+      res.status(result.pending ? 202 : 200).json(result);
     } catch (error) {
-      if ([400, 403, 404, 409].includes(error.status)) {
+      if ([400, 403, 404, 409, 424, 503].includes(error.status)) {
         res.status(error.status).json({
           success: false,
           ...(error.code && { code: error.code }),

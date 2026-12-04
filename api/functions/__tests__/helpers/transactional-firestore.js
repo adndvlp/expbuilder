@@ -36,16 +36,17 @@ export function makeTransactionalFirestore() {
     ref.delete = jest.fn(async () => records.delete(path));
     return ref;
   }
-  function query(select, filters = [], count = Infinity, order = null) {
-    return { where: (field, operator, value) => query(select, [...filters, [field, operator, value]], count, order),
-      limit: value => query(select, filters, value, order), orderBy: value => query(select, filters, count, value),
-      startAfter: () => query(select, filters, count, order), get: async () => {
+  function query(select, filters = [], count = Infinity, order = null, cursor = null) {
+    return { where: (field, operator, value) => query(select, [...filters, [field, operator, value]], count, order, cursor),
+      limit: value => query(select, filters, value, order, cursor), orderBy: value => query(select, filters, count, value, cursor),
+      startAfter: value => query(select, filters, count, order, value), get: async () => {
       let keys = [...records.keys()].filter(select).filter(key => filters.every(([field, operator, value]) => {
         const actual = records.get(key)[field];
         return operator === '==' ? actual === value : operator === '<=' ? actual <= value : operator === 'in' ? value.includes(actual) : false;
       }));
       keys.sort((a, b) => order === '__name__' ? a.localeCompare(b) : order ? records.get(a)[order] - records.get(b)[order] : a.localeCompare(b));
-      const docs = keys.slice(0, count).map(key => snapshot(doc(key)));
+      const offset = cursor?.ref ? keys.indexOf(cursor.ref.path) + 1 : 0;
+      const docs = keys.slice(offset, offset + count).map(key => snapshot(doc(key)));
       return { docs, empty: docs.length === 0, size: docs.length, forEach: cb => docs.forEach(cb) };
     } };
   }
@@ -56,7 +57,7 @@ export function makeTransactionalFirestore() {
   function transaction() {
     const operations = [];
     return {
-      get: async ref => { if (operations.length) throw new Error("Transaction read after write"); return typeof ref.doc === "function" ? ref.get() : snapshot(ref); },
+      get: async ref => { if (operations.length) throw new Error("Transaction read after write"); return typeof ref.where === "function" ? ref.get() : snapshot(ref); },
       set: (ref, data, options) => { validate(data); operations.push(() => write(ref, data, options?.merge)); },
       update: (ref, data) => operations.push(() => write(ref, data, true)),
       delete: ref => {

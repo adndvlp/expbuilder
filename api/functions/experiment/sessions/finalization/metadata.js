@@ -1,5 +1,6 @@
 import { getDatabase } from "firebase-admin/database";
 import { app, db } from "../../../app.js";
+import { writeSessionMetadata } from "./write-metadata.js";
 
 export async function readRealtimeSessionData(experimentID, sessionId) {
   let sessionState = null;
@@ -34,12 +35,10 @@ export async function recordBatchParseFailures(
   );
 
   try {
-    await db
-      .collection("experiments")
-      .doc(experimentID)
-      .collection("session_metadata")
-      .doc(sessionId)
-      .set(
+    const experimentRef = db.collection("experiments").doc(experimentID);
+    await writeSessionMetadata(
+        experimentRef,
+        experimentRef.collection("session_metadata").doc(sessionId),
         {
           batchParseFailures: parseFailures.slice(0, 20),
           batchParseFailureCount: parseFailures.length,
@@ -72,11 +71,8 @@ export async function saveFinalSessionMetadata({
       ...(sessionData.metadata || {}),
       ...rtdbMetadata,
     };
-    const metaDocRef = db
-      .collection("experiments")
-      .doc(experimentID)
-      .collection("session_metadata")
-      .doc(sessionId);
+    const experimentRef = db.collection("experiments").doc(experimentID);
+    const metaDocRef = experimentRef.collection("session_metadata").doc(sessionId);
     const driveFileUrl =
       storageProvider === "googledrive" && appendResult.id
         ? `https://drive.google.com/uc?export=download&id=${appendResult.id}`
@@ -92,7 +88,7 @@ export async function saveFinalSessionMetadata({
       metadata: combinedMetadata,
       ...(driveFileUrl && { fileUrl: driveFileUrl }),
     };
-    await metaDocRef.set(metaPayload, { merge: true });
+    await writeSessionMetadata(experimentRef, metaDocRef, metaPayload, { merge: true });
   } catch (metaErr) {
     console.error("Error saving session_metadata:", metaErr);
   }

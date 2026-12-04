@@ -61,7 +61,7 @@ function fileBody(overrides = {}) {
 
 describe("uploadParticipantFile — metadata write tolerance", () => {
   test("metadata write rejection is swallowed; response still 200", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         storageProvider: "googledrive",
@@ -89,7 +89,7 @@ describe("uploadParticipantFile — metadata write tolerance", () => {
   });
 
   test("no sessionId → metadata writes under '_unlinked' bucket", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         storageProvider: "googledrive",

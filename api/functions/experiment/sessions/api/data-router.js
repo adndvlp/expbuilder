@@ -1,4 +1,5 @@
 import { handleSessionHandshake } from "../lifecycle/handshake.js";
+import { writeSessionMetadata } from "../finalization/write-metadata.js";
 import { onRequest } from "firebase-functions/v2/https";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../../../app.js";
@@ -177,7 +178,7 @@ async function handlePostFile(req, res, experimentID, data, filename) {
     res.status(409).json({ success: false, message: 'This publication requires stable events and verified completion' });
     return;
   }
-  if (!exp_data.active) {
+  if (exp_data.deleting || !exp_data.active) {
     res.status(400).json(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
     return;
   }
@@ -257,7 +258,7 @@ async function handlePostFile(req, res, experimentID, data, filename) {
     return;
   }
 
-  await exp_doc_ref.set({ sessions: FieldValue.increment(1) }, { merge: true });
+  await writeSessionMetadata(exp_doc_ref, exp_doc_ref, { sessions: FieldValue.increment(1) }, { merge: true });
   res.status(201).json(MESSAGES.SUCCESS);
 }
 

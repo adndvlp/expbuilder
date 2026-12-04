@@ -88,7 +88,7 @@ beforeEach(() => {
 
 describe("finalizeSession — OSF happy path", () => {
   test("expands batches, builds CSV, calls createSession + appendResult, cleans Firestore", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         storageProvider: "osf",
@@ -169,7 +169,7 @@ describe("finalizeSession — OSF happy path", () => {
   });
 
   test("when RTDB state=abandoned, persisted state is 'abandoned'", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ storageProvider: "osf", owner: "u1", osfUploadLink: "x" }),
     });

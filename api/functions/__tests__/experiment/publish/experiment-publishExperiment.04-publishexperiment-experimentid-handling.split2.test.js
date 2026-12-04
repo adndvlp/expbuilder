@@ -159,7 +159,7 @@ describe("publishExperiment — experimentID handling", () => {
     mockCreateFolder.mockResolvedValueOnce({ success: true, folderId: "fid1" });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "ghtok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 

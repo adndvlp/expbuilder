@@ -17,14 +17,20 @@ export async function provisionRepository(
   repoName,
   isPrivate,
   description,
+  linkedRepository,
 ) {
   console.log("Checking if repository exists...");
   const repoInfoResult = await getRepositoryInfo(accessToken, owner, repoName);
   const repoExists = repoInfoResult.success;
+  if (linkedRepository && (!repoExists || repoInfoResult.repo?.id !== linkedRepository.id)) {
+    throw Object.assign(new Error("The linked GitHub repository could not be verified"), {
+      status: 409, code: "PUBLICATION_REPOSITORY_MISMATCH",
+    });
+  }
 
   if (repoExists) {
     console.log("Repository already exists, updating...");
-    return { success: true, repoExists: true };
+    return { success: true, repoExists: true, repository: repoInfoResult.repo };
   }
 
   console.log("Repository does not exist. Creating...");
@@ -59,7 +65,7 @@ export async function provisionRepository(
   } else {
     console.log(`Repo ready after ${readyResult.waitedMs}ms`);
   }
-  return { success: true, repoExists: false };
+  return { success: true, repoExists: false, repository: createRepoResult.repository, created: !createRepoResult.existed };
 }
 
 /**

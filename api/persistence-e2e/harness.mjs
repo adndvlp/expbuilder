@@ -52,7 +52,11 @@ export async function startHarness({ benchmark, storageResults = false } = {}) {
   const { db, app: adminApp } = await import('../functions/app.js');
   const { getDatabase } = requireFunctions('firebase-admin/database');
   const realtime = getDatabase(adminApp);
-  const bulk = db.bulkWriter(); await db.recursiveDelete(db.collection('experiments'), bulk); await bulk.close(); await realtime.ref().set(null);
+  const bulk = db.bulkWriter();
+  await db.recursiveDelete(db.collection('experiments'), bulk);
+  await db.recursiveDelete(db.collection('experiment_deletions'), bulk);
+  await bulk.close();
+  await realtime.ref().set(null);
   const { apiData } = await import('../functions/experiment/sessions/api/data-router.js');
   const { publishCurrentExperiment } = await import('../functions/experiment/publish/current.js');
   const { processSessionExport } = await import('../functions/experiment/sessions/export/process.js');
@@ -158,6 +162,7 @@ export async function startHarness({ benchmark, storageResults = false } = {}) {
     return { session, csv: file.csv, rows: cells.map(row => Object.fromEntries(header.map((key, i) => [key, row[i]]))), pending: (await ref.collection('trials').get()).size, providerFiles };
   }
   return { get browser() { return browser; }, db, realtime, origin, study, result, pump, errors, faults, deliveries,
+    deletePublishedExperiment: storage?.deleteExperiment,
     async authoring() { const { startAuthoring } = await import('./authoring.mjs'); return startAuthoring({ listen, temp, root, study }); },
     async newPage() { await browser.close(); browser = await launch(); const context = await browser.newContext(benchmark?.contextOptions || {}); await context.route(/https:\/\//, route => route.abort()); await benchmark?.attach(context); return context.newPage(); },
     async wait(predicate, message = 'Condition did not converge') { const until = nativeNow() + 20000; while (nativeNow() < until) { if (await predicate()) return; await new Promise(resolve => setTimeout(resolve, 50)); } throw new Error(message + ': ' + errors.slice(-5).join('; ')); },

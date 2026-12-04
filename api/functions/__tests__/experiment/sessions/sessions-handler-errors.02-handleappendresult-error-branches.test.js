@@ -71,7 +71,7 @@ beforeEach(() => {
 
 describe("handleAppendResult — error branches", () => {
   test("returns 400 DATA_COLLECTION_NOT_ACTIVE when active=false", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: false }),
     });
@@ -82,7 +82,7 @@ describe("handleAppendResult — error branches", () => {
   });
 
   test("returns 400 when data is a string with invalid JSON", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: true, useValidation: false }),
     });
@@ -93,7 +93,7 @@ describe("handleAppendResult — error branches", () => {
   });
 
   test("returns 400 INVALID_DATA when validateJSON fails (useValidation+allowJSON)", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -109,7 +109,7 @@ describe("handleAppendResult — error branches", () => {
   });
 
   test("returns 400 INVALID_DATA when useValidation is on but allowJSON is off", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -125,7 +125,7 @@ describe("handleAppendResult — error branches", () => {
   });
 
   test("useValidation+allowJSON: passes when required fields present", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -134,7 +134,7 @@ describe("handleAppendResult — error branches", () => {
         requiredFields: ["foo"],
       }),
     });
-    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
       exists: true,
     });
     const res = makeRes();
@@ -149,7 +149,7 @@ describe("handleAppendResult — error branches", () => {
   });
 
   test("validation is SKIPPED for concatenated batches (allowJSON off would otherwise fail)", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -158,7 +158,7 @@ describe("handleAppendResult — error branches", () => {
         requiredFields: ["foo"],
       }),
     });
-    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
       exists: true,
     });
     const res = makeRes();
@@ -172,11 +172,11 @@ describe("handleAppendResult — error branches", () => {
   });
 
   test("missing clientTimestamp gets server-side fallback before computing trialId", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: true, useValidation: false }),
     });
-    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
       exists: true,
     });
     const before = Date.now();
@@ -198,11 +198,11 @@ describe("handleAppendResult — error branches", () => {
   });
 
   test("string data parsed via JSON.parse hits the same trial path", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: true, useValidation: false }),
     });
-    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
       exists: true,
     });
     const res = makeRes();
@@ -220,11 +220,11 @@ describe("handleAppendResult — error branches", () => {
   });
 
   test("nested array under a key → sanitized into {__json} sentinel", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: true, useValidation: false }),
     });
-    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
       exists: true,
     });
 
@@ -246,12 +246,12 @@ describe("handleAppendResult — error branches", () => {
   });
 
   test("session doc auto-update increments trialCount when session already exists", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: true, useValidation: false }),
     });
     const sessionRef = fs.getRef("experiments/EID/sessions/S1");
-    sessionRef.get.mockResolvedValueOnce({ exists: true });
+    sessionRef.get.mockResolvedValue({ exists: true });
     const res = makeRes();
     await handleAppendResult(makeReq({}), res, "EID", "S1", {
       clientTimestamp: 1,

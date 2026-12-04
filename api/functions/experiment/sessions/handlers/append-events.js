@@ -1,20 +1,32 @@
 import { db } from "../../../app.js";
+import MESSAGES from "../../api/messages.js";
 import { validatePublicEvents } from "../validation/event-contract.js";
 import { planSessionExport } from "../export/request.js";
 
 import { resolveLifecycle, lifecycleRejection } from "../lifecycle/state.js";
 
-export async function handleAppendEvents({ res, experimentID, sessionId, data, experiment, sanitize, recovering = false, body = {} }) {
+export async function handleAppendEvents({ res, experimentID, sessionId, data, sanitize, recovering = false, body = {} }) {
   try {
     let events;
-    const session = db.collection("experiments").doc(experimentID).collection("sessions").doc(sessionId);
+    const experimentRef = db.collection("experiments").doc(experimentID);
+    const session = experimentRef.collection("sessions").doc(sessionId);
     const outcome = await db.runTransaction(async transaction => {
+      const experiment = (await transaction.get(experimentRef))?.data?.();
+      if (!experiment) throw Object.assign(new Error("Experiment not found"), { status: 400, response: MESSAGES.EXPERIMENT_NOT_FOUND });
       const sessionSnapshot = await transaction.get(session);
+      if (experiment.deleting || (sessionSnapshot.exists && sessionSnapshot.data().deleting)) {
+        throw Object.assign(new Error('Session is being deleted'), { status: 410 });
+      }
+      if (experiment.deletionPending && !sessionSnapshot.exists) {
+        throw Object.assign(new Error('This experiment is closing to new participants'), { status: 409 });
+      }
+      if (!experiment.active && !experiment.deletionPending && !recovering) {
+        throw Object.assign(new Error("Data collection is not active"), { status: 400, response: MESSAGES.DATA_COLLECTION_NOT_ACTIVE });
+      }
       const resolution = await resolveLifecycle(transaction, session, sessionSnapshot.exists ? sessionSnapshot.data() : {}, experiment);
       const previous = resolution.data;
       events = validatePublicEvents(data, previous.configuration?.validation || experiment);
       const receipts = await Promise.all(events.map(event => transaction.get(session.collection("event_receipts").doc(event.eventId))));
-      if (previous.deleting || experiment.deleting) throw Object.assign(new Error('Session is being deleted'), { status: 410 });
       const allReceipts = recovering ? await transaction.get(session.collection('event_receipts')) : null;
       if (receipts.every((receipt, index) => receipt.exists && receipt.data().sequence === events[index].sequence && receipt.data().payloadHash === events[index].payloadHash)) {
         resolution.commit(); return 0;
@@ -83,6 +95,7 @@ export async function handleAppendEvents({ res, experimentID, sessionId, data, e
     });
   } catch (error) {
     if (!error.status) console.error("Error receiving public events:", error);
-    res.status(error.status ?? 503).json({ success: false, message: error.status ? error.message : "Event reception could not be committed" });
+    res.status(error.status ?? 503).json(error.response
+      ?? { success: false, message: error.status ? error.message : "Event reception could not be committed" });
   }
 }

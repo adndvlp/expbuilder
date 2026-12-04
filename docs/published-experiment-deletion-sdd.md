@@ -1,6 +1,6 @@
 # SDD del borrado de experimentos publicados y la conservación de resultados
 
-**Punto 1 implementado** · 3 de diciembre de 2026
+**Puntos 1 y 2 implementados** · 3 de diciembre de 2026
 
 ## 1. Objetivo y alcance
 
@@ -53,7 +53,7 @@ flowchart TD
 ### 4.2 Identidad del repositorio
 
 - Guardar `publication.repository` con el ID de GitHub, el propietario y el nombre, obtenidos de GitHub, en la misma confirmación de Firestore que guarda `publishedConfiguration`. El servidor local conserva la URL y el estado de publicación reconocido. Un intento de publicación sin confirmar conserva información suficiente para comprobar el resultado antes del borrado. [Confirmación de publicación](../api/functions/experiment/publish/current.js#L55)
-- Para una publicación anterior, usar los registros de publicación o su URL conocida como punto de partida. Con la cuenta GitHub vinculada, comprobar el repositorio candidato y que el `index.html` generado identifica ese `experimentID`. Comparar el identificador del artefacto como dato, sin ejecutar el HTML. Guardar la identidad una vez demostrada. Si la asociación sigue siendo incierta, conservar el experimento e indicar que es necesario verificar la publicación original. [Identidad en el artefacto público](../client/src/pages/ExperimentBuilder/components/Timeline/ExperimentCode/services/publicDatabaseCode.ts#L44)
+- Para una publicación anterior, partir del repositorio de un intento registrado o del nombre derivado del título. Con la cuenta GitHub vinculada, comprobar el repositorio candidato y que el `index.html` generado identifica ese `experimentID`. Comparar el identificador del artefacto como dato, sin ejecutar el HTML. Guardar la identidad una vez demostrada. Si la asociación sigue siendo incierta, conservar el experimento e indicar que es necesario verificar la publicación original. [Identidad en el artefacto público](../client/src/pages/ExperimentBuilder/components/Timeline/ExperimentCode/services/publicDatabaseCode.ts#L44)
 - Antes del borrado, consultar el repositorio con la cuenta autorizada y comparar su ID con el de la publicación. Un cambio de nombre, una cuenta distinta o un repositorio recreado con el mismo nombre requieren comprobar de nuevo su identidad. El nombre enviado por el cliente o derivado del título sirve únicamente como pista de búsqueda.
 - Reutilizar el adaptador GitHub para eliminar el repositorio. Registrar la respuesta `204` como confirmación de GitHub. Un `403`, otro error de permisos o una respuesta ambigua conserva la operación para reintentar. Un `404` aislado deja la retirada por confirmar. Ante una respuesta perdida, consultar la identidad original con la cuenta autorizada y exigir evidencia suficiente de que ya se retiró antes de limpiar Firebase. [API de repositorios de GitHub](https://docs.github.com/en/rest/repos/repos#delete-a-repository)
 

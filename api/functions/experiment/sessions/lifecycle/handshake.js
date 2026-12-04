@@ -41,6 +41,7 @@ export async function handleSessionHandshake(req, res) {
       if (config.deleting || snapshot.data()?.deleting) throw exportError('Session is being deleted', { status: 410 });
       if (!snapshot.exists) {
         if (action === 'resumeSession' || action === 'activateConnection') throw exportError('Session not found', { status: 404 });
+        if (config.deletionPending) throw exportError('This experiment is closing to new participants', { status: 409 });
         if (!config.active) throw exportError('Data collection is not active', { status: 409 });
         if (config.limitSessions && (config.sessions || 0) >= config.maxSessions) throw exportError('Maximum sessions reached', { status: 409 });
         if (config.publicationLeaseUntil > Date.now()) throw exportError('Publication in progress; retry when it finishes', { status: 409 });

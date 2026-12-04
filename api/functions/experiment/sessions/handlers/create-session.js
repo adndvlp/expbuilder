@@ -2,6 +2,7 @@ import { db } from "../../../app.js";
 import writeLog from "../logging/write-log.js";
 import MESSAGES from "../../api/messages.js";
 import { deserializeFromFirestore } from "../validation/serialize.js";
+import { writeSessionMetadata } from "../finalization/write-metadata.js";
 
 function reject(message) { throw Object.assign(new Error(message.error), { response: message }); }
 
@@ -27,7 +28,9 @@ export async function handleCreateSession(req, res, experimentID, sessionId) {
       res.status(410).json({ success: false, message: 'Session or experiment is being deleted' }); return;
     }
     const closed = existing?.exists && ['completed', 'expired'].includes(existing.data().lifecycle);
-    if (!initial.data().active && !closed) { res.status(400).json(MESSAGES.DATA_COLLECTION_NOT_ACTIVE); return; }
+    if (!initial.data().active && !closed && !(initial.data().deletionPending && existing?.exists)) {
+      res.status(400).json(MESSAGES.DATA_COLLECTION_NOT_ACTIVE); return;
+    }
     if (existing?.data?.()?.sessionProtocolVersion === 3) {
       res.status(409).json({ success: false, message: 'This session requires the current publication and connection handshake' }); return;
     }
@@ -42,8 +45,9 @@ export async function handleCreateSession(req, res, experimentID, sessionId) {
         const currentSession = await transaction.get(session);
         if (!currentExperiment.exists) reject(MESSAGES.EXPERIMENT_NOT_FOUND);
         const config = currentExperiment.data();
-        if (!config.active) reject(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
+        if (config.deleting) reject(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
         if (currentSession.exists) return { created: false, data: currentSession.data() };
+        if (!config.active || config.deletionPending) reject(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
         if (config.limitSessions && (config.sessions ?? 0) >= config.maxSessions) reject(MESSAGES.MAX_SESSIONS_REACHED);
         const participantNumber = config.currentCondition || 0;
         const nextCondition = config.activeConditionAssignment !== false && config.nConditions > 1
@@ -65,7 +69,7 @@ export async function handleCreateSession(req, res, experimentID, sessionId) {
     }
     if (result.created && req.body.sessionName) {
       try {
-        await experiment.collection("session_metadata").doc(sessionId).set({
+        await writeSessionMetadata(experiment, experiment.collection("session_metadata").doc(sessionId), {
           sessionId, sessionName: result.data.sessionName, createdAt: result.data.createdAt,
         }, { merge: true });
       } catch (error) { console.error("Error writing sessionName metadata:", error); }

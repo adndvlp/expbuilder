@@ -18,7 +18,10 @@ jest.unstable_mockModule('../../../oauth/providers/github/token.js', () => ({
   getGithubToken: async () => ({ success: true, access_token: 'test-token' }), getGithubOwner: async () => 'lab',
 }));
 jest.unstable_mockModule('../../../experiment/publish/repo.js', () => ({
-  provisionRepository: async () => ({ success: true, repoExists: true }), enablePages: async () => 'https://lab.github.io/study/',
+  provisionRepository: async () => ({
+    success: true, repoExists: true, repository: { id: 7, owner: 'lab', name: 'study' },
+  }),
+  enablePages: async () => 'https://lab.github.io/study/',
 }));
 jest.unstable_mockModule('../../../oauth/index.js', () => ({ getValidToken: getStorageToken }));
 jest.unstable_mockModule('../../../experiment/sessions/services/folder.js', () => ({ createFolder }));
@@ -88,11 +91,22 @@ test('a first publication holds an inactive draft until the upload and destinati
     return { success: false };
   });
   expect((await publishWithProvider('dropbox')).statusCode).toBe(500);
-  expect(store.records.get('experiments/EID')).toMatchObject({ active: null, publicationLeaseUntil: 0, sessions: 0 });
+  expect(store.records.get('experiments/EID')).toMatchObject({
+    active: null, publicationLeaseUntil: 0, sessions: 0,
+    publication: { pendingRepository: { id: 7, owner: 'lab', name: 'study' } },
+  });
   expect(store.records.get('experiments/EID')).not.toHaveProperty('publishedConfiguration');
   expect((await publishWithProvider('googledrive')).statusCode).toBe(200);
   expect(store.records.get('experiments/EID')).toMatchObject({ active: true, storageProvider: 'googledrive',
     publishedConfiguration: { exportDestination: { provider: 'googledrive', folder: 'original' } } });
+});
+
+test.each(['draining', 'complete'])('rejects publication while the experiment deletion is %s', async phase => {
+  store.records.set('experiment_deletions/EID', { owner: 'owner', phase });
+  if (phase === 'complete') store.records.delete('experiments/EID');
+  expect((await publishWithProvider('googledrive')).statusCode).toBe(410);
+  expect(upload).not.toHaveBeenCalled();
+  expect(getStorageToken).not.toHaveBeenCalled();
 });
 
 test('another provider cannot prepare a destination while the current publisher holds the lease', async () => {
@@ -141,6 +155,7 @@ test('the HTTP publisher writes only the current HTML/media and one configuratio
   expect(files.get('index.html')).toBe(request.htmlContent);
   expect(String(files.get('img/a.bin'))).toBe('A');
   expect([...store.records.keys()]).toEqual(['experiments/EID']);
+  expect(store.records.get('experiments/EID').publication).toEqual({ repository: { id: 7, owner: 'lab', name: 'study' } });
   expect(store.records.get('experiments/EID')).toMatchObject({ sessionExportProtocolVersion: 1, publishedConfiguration: {
     storageProvider: 'googledrive', exportDestination: { provider: 'googledrive', owner: 'owner', folder: 'original' },
     validation: { useValidation: true, requiredFields: ['trial_type'] },

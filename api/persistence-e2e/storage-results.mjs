@@ -7,7 +7,9 @@ export async function mountStorageResults({ fixture, origin, db, root, auth }) {
   const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST || '';
   assert.match(authHost, /^127\.0\.0\.1:\d+$/);
   const email = 'owner@example.test', password = 'demo-password';
-  await auth.createUser({ uid: 'owner', email, password });
+  await auth.createUser({ uid: 'owner', email, password }).catch(error => {
+    if (error.code !== 'auth/uid-already-exists') throw error;
+  });
   const signIn = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -17,8 +19,10 @@ export async function mountStorageResults({ fixture, origin, db, root, auth }) {
   const { idToken: token } = await signIn.json();
   assert.ok(token);
   const { publishExperiment } = await import('../functions/experiment/publish/index.js');
+  const { apiDeleteExperiment } = await import('../functions/experiment/api/delete.js');
   const { uploadParticipantFile } = await import('../functions/experiment/participant-files/api/upload.js');
   fixture.post('/publishExperiment', publishExperiment);
+  fixture.post('/apiDeleteExperiment', apiDeleteExperiment);
   fixture.post('/uploadParticipantFile', uploadParticipantFile);
   fixture.get('/api/session-results/:id', (_req, res) => res.json({ sessions: [] }));
   store.github.users.set('token', { login: 'lab', id: 1 });
@@ -79,6 +83,14 @@ export async function mountStorageResults({ fixture, origin, db, root, auth }) {
   fixture.get('/results.js', (_req, res) => res.type('js').send(bundle.outputFiles[0].text));
 
   return {
+    async deleteExperiment(experimentID) {
+      const response = await fetch(origin + '/apiDeleteExperiment', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ experimentID, intent: 'deletePublishedExperiment' }),
+      });
+      return { status: response.status, body: await response.json() };
+    },
     async publish(publication) {
       const response = await fetch(origin + '/publishExperiment', {
         method: 'POST',

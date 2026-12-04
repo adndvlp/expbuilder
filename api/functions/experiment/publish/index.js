@@ -11,15 +11,15 @@ function publishError(message, detail) {
   return Object.assign(new Error(message), { status: 400, detail });
 }
 
-async function prepareRepository(uid, repoName, isPrivate, description) {
+async function prepareRepository(uid, repoName, isPrivate, description, linkedRepository) {
   const token = await getGithubToken(uid);
   if (!token.success) throw publishError("GitHub token not found or invalid", token.error);
 
   const accessToken = token.access_token;
   const owner = await getGithubOwner(accessToken);
-  const provision = await provisionRepository(accessToken, owner, repoName, isPrivate, description);
+  const provision = await provisionRepository(accessToken, owner, repoName, isPrivate, description, linkedRepository);
   if (!provision.success) throw publishError("Error creating repository", provision.errorText);
-  return { accessToken, owner, repoExists: provision.repoExists };
+  return { accessToken, owner, repoExists: provision.repoExists, repository: provision.repository, createdRepository: provision.created };
 }
 
 async function publishLegacyExperiment({ uid, repoName, isPrivate, description, htmlContent, mediaFiles }) {
@@ -77,7 +77,7 @@ export const publishExperiment = onRequest({ cors: true, timeoutSeconds: 300, ma
     // E-12: GitHub rejects names with non-[A-Za-z0-9._-] characters and names
     // starting with `.` or `-`. Reject early with a clear 400 instead of
     // letting GH return 422 mid-flow.
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repoName)) {
+    if (typeof repoName !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repoName)) {
       return res.status(400).json({
         success: false,
         message:
@@ -93,7 +93,8 @@ export const publishExperiment = onRequest({ cors: true, timeoutSeconds: 300, ma
             const provider = storageProvider || experiment.publishedConfiguration?.storageProvider
               || experiment.storageProvider || "googledrive";
             const storageFields = await prepareExperimentStorage(experiment, provider, uid, repoName);
-            const repository = await prepareRepository(uid, repoName, isPrivate, description);
+            const linkedRepository = experiment.publication?.repository ?? experiment.publication?.pendingRepository;
+            const repository = await prepareRepository(uid, repoName, isPrivate, description, linkedRepository);
             return { ...repository, storageFields };
           },
         });

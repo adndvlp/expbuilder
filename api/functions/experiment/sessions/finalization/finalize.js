@@ -31,6 +31,7 @@ export async function finalizeSession(experimentID, sessionId) {
   }
 
   const expData = expDoc.data();
+  if (expData.deleting) throw Object.assign(new Error('Experiment is being deleted'), { status: 410 });
   const candidateRef = expDocRef.collection('sessions').doc(sessionId);
   const candidate = await candidateRef.get();
   if (candidate?.exists && (candidate.data().sessionProtocolVersion >= 2 || candidate.data().exportProtocolVersion === 1)) {

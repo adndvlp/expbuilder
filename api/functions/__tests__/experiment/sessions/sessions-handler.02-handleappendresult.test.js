@@ -81,11 +81,11 @@ describe("handleAppendResult", () => {
   });
 
   test("stores single trial as doc in sessions/<sid>/trials/<trialId> (H-6 unique suffix)", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: true, useValidation: false }),
     });
-    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({ exists: true });
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({ exists: true });
 
     const res = makeRes();
     await handleAppendResult(
@@ -108,7 +108,7 @@ describe("handleAppendResult", () => {
   });
 
   test("H-3 FIX: when creating session doc via append, createdAt is ISO string (not Timestamp)", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: true, useValidation: false }),
     });
@@ -135,11 +135,11 @@ describe("handleAppendResult", () => {
   });
 
   test("batches concatenated trials get trialId=batch_N_firstIndex_<suffix> (H-7)", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: true, useValidation: false }),
     });
-    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({ exists: true });
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({ exists: true });
 
     const res = makeRes();
     await handleAppendResult(
