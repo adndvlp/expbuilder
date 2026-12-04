@@ -93,7 +93,7 @@ describe("handleDeleteSession — error branches", () => {
   test("osf token failure → INVALID_OSF_TOKEN", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
-      data: () => ({ storageProvider: "osf", owner: "u1" }),
+      data: () => ({ storageProvider: "osf", owner: "u1", osfComponentId: "comp42" }),
     });
     mockGetValidToken.mockResolvedValueOnce({ success: false });
     const res = makeRes();

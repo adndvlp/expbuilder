@@ -98,12 +98,13 @@ export async function deleteSession(
   folderIdentifier,
   experimentID,
   sessionId,
+  resourceId,
 ) {
   const idError = rejectUnsafeIds(experimentID, sessionId);
   if (idError) return idError;
   const impl = getSessionStorageProvider(provider);
   if (!impl) return { success: false, errorText: "Unknown provider" };
-  return impl.deleteSession(token, folderIdentifier, experimentID, sessionId);
+  return impl.deleteSession(token, folderIdentifier, experimentID, sessionId, resourceId);
 }
 
 /**

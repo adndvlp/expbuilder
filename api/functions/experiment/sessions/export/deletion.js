@@ -4,13 +4,18 @@ import { db } from '../../../app.js';
 import { exportError } from './contract.js';
 import { sessionReference } from './references.js';
 
-export async function prepareSessionExportDeletion(experimentID, sessionId) {
+function usesVersionedExport(data) {
+  return data?.sessionProtocolVersion >= 2 || data?.exportProtocolVersion === 1;
+}
+
+export async function prepareSessionExportDeletion(experimentID, sessionId, resolveTarget) {
   const ref = sessionReference(experimentID, sessionId);
   const initial = await ref.get(), initialData = initial?.data?.();
-  if (!initialData || !(initialData.sessionProtocolVersion >= 2 || initialData.exportProtocolVersion === 1)) return null;
+  if (!usesVersionedExport(initialData)) return { registered: null, target: resolveTarget(initialData) };
   return db.runTransaction(async transaction => {
     const snapshot = await transaction.get(ref), data = snapshot?.data?.();
-    if (!data || !(data.sessionProtocolVersion >= 2 || data.exportProtocolVersion === 1)) return null;
+    const target = resolveTarget(data);
+    if (!usesVersionedExport(data)) return { registered: null, target };
     const revision = (data.exportConfirmedRevision || 0) + 1;
     const job = revision <= (data.exportRequestedRevision || 0)
       ? (await transaction.get(ref.collection('export_jobs').doc(String(revision)))).data() : null;
@@ -18,7 +23,7 @@ export async function prepareSessionExportDeletion(experimentID, sessionId) {
       throw exportError('Reconcile the active or uncertain export before deleting this session', { status: 409 });
     }
     transaction.set(ref, { deleting: true, timeoutPending: false, presenceCheckPending: false, exportFence: (data.exportFence || 0) + 1 }, { merge: true });
-    return data;
+    return { registered: data, target };
   });
 }
 async function drain(collection) {

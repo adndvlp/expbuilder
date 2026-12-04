@@ -3,11 +3,48 @@ import writeLog from "../logging/write-log.js";
 import MESSAGES from "../../api/messages.js";
 import { getValidToken } from "../../../oauth/index.js";
 import { deleteSession } from "../storage.js";
+import { exportError } from "../export/contract.js";
 import { prepareSessionExportDeletion, purgeSessionExportData } from '../export/deletion.js';
+import { getOsfComponentId } from "../storage/providers/osf/reference.js";
 import {
   getInvalidTokenMessage,
   getSessionFolderIdentifier,
 } from "./helpers.js";
+
+function resolveDeletionTarget(experiment, session, experimentID, sessionId) {
+  const destination = session?.exportDestination ?? session?.configuration?.exportDestination;
+  const currentProvider = experiment.storageProvider || "googledrive";
+  const storageProvider = destination?.provider || session?.storageProvider || currentProvider;
+
+  if (storageProvider !== "osf") {
+    return {
+      storageProvider,
+      owner: destination?.owner || experiment.owner,
+      folderIdentifier: destination?.folder || (storageProvider === currentProvider ? getSessionFolderIdentifier(experiment) : null),
+    };
+  }
+
+  const owner = experiment.owner;
+  if (!owner || (destination?.owner && destination.owner !== owner)) {
+    throw exportError("The recorded storage account does not belong to the experiment owner", { status: 403 });
+  }
+  if ((session?.experimentID && session.experimentID !== experimentID) || (session?.sessionId && session.sessionId !== sessionId)) {
+    throw exportError("Session not found for this experiment", { status: 404 });
+  }
+
+  const legacyExperiment = !experiment.publishedConfiguration && session?.sessionProtocolVersion !== 3 && currentProvider === "osf";
+  const legacyFolder = session?.osfComponentId || session?.osfUploadLink
+    || (legacyExperiment && (experiment.osfComponentId || experiment.osfUploadLink));
+  const folderIdentifier = getOsfComponentId(destination ? destination.folder : legacyFolder);
+  if (!folderIdentifier) throw exportError("The original OSF component could not be determined", { status: 409 });
+
+  const resource = session?.exportReceipt?.resource;
+  if ((resource?.provider && resource.provider !== "osf")
+      || (resource?.id != null && (typeof resource.id !== "string" || !resource.id.trim()))) {
+    throw exportError("The OSF CSV identity could not be verified from its export receipt", { status: 409 });
+  }
+  return { storageProvider, owner, folderIdentifier, resourceId: resource?.id };
+}
 
 /**
  * Función auxiliar para eliminar sesión
@@ -25,17 +62,16 @@ export async function handleDeleteSession(req, res, experimentID, sessionId) {
     }
 
     const exp_data = exp_doc.data();
-    const registered = await prepareSessionExportDeletion(experimentID, sessionId);
-    const storageProvider = registered?.exportDestination?.provider || exp_data.storageProvider || "googledrive";
+    const { registered, target } = await prepareSessionExportDeletion(experimentID, sessionId, session =>
+      resolveDeletionTarget(exp_data, session, experimentID, sessionId));
+    const { storageProvider, owner, folderIdentifier, resourceId } = target;
 
-    const tokenResult = await getValidToken(storageProvider, registered?.exportDestination?.owner || exp_data.owner);
+    const tokenResult = await getValidToken(storageProvider, owner);
 
     if (!tokenResult.success) {
       res.status(400).json(getInvalidTokenMessage(storageProvider));
       return;
     }
-
-    const folderIdentifier = registered?.exportDestination?.folder || getSessionFolderIdentifier(exp_data);
 
     console.log(`Deleting session from ${storageProvider}:`, {
       folderIdentifier,
@@ -49,12 +85,14 @@ export async function handleDeleteSession(req, res, experimentID, sessionId) {
       folderIdentifier,
       experimentID,
       sessionId,
+      resourceId,
     );
 
     console.log(`${storageProvider} delete result:`, result);
 
     if (!result.success) {
-      res.status(400).json({
+      const status = storageProvider === "osf" && [404, 409].includes(result.errorCode) ? result.errorCode : 400;
+      res.status(status).json({
         success: false,
         message: result.errorText || "Error deleting session",
       });

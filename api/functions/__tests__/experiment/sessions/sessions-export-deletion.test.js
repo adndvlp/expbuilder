@@ -14,7 +14,7 @@ const { handleDeleteSession } = await import('../../../experiment/sessions/handl
 const base = 'experiments/EID/sessions/S1';
 beforeEach(() => {
   store.reset(); removeFile.mockClear(); removePresence.mockClear();
-  store.records.set('experiments/EID', { owner: 'owner', storageProvider: 'osf', sessions: 1 });
+  store.records.set('experiments/EID', { owner: 'owner', storageProvider: 'osf', osfComponentId: 'legacyComp', sessions: 1 });
   store.records.set(base, { sessionProtocolVersion: 2, exportRequestedRevision: 1, exportConfirmedRevision: 0, exportFence: 1 });
   store.records.set(base + '/event_receipts/A', { eventId: 'A' });
   store.records.set(base + '/trials/A', { response: 'A' });
@@ -24,7 +24,8 @@ beforeEach(() => {
   store.records.set(base + '/recovery_plans/plan', { status: 'export_requested' });
 });
 test.each([2, 3])('deleting a protocol %s session stops its jobs and removes new child resources', async version => {
-  store.records.set(base, { ...store.records.get(base), sessionProtocolVersion: version });
+  store.records.set(base, { ...store.records.get(base), sessionProtocolVersion: version,
+    exportDestination: { provider: 'osf', owner: 'owner', folder: 'legacyComp' } });
   const res = makeRes(); await handleDeleteSession(makeReq(), res, 'EID', 'S1');
   expect(res.statusCode).toBe(200);
   expect([...store.records.keys()].filter(key => key.startsWith(base))).toEqual([]);
@@ -37,4 +38,59 @@ test('deleting a session with an active or uncertain writer preserves both copie
   expect(res.statusCode).toBe(409);
   expect(removeFile).not.toHaveBeenCalled();
   expect(store.records.has(base + '/trials/A')).toBe(true);
+});
+
+const osfDestination = {
+  provider: 'osf',
+  owner: 'owner',
+  folder: 'https://files.osf.io/v1/resources/originalComp/providers/osfstorage/',
+};
+
+test.each([
+  { exportDestination: osfDestination },
+  { configuration: { exportDestination: osfDestination } },
+])('uses the recorded OSF component and receipt after republication', async sessionConfig => {
+  const ref = 'experiments/EID';
+  store.records.set(ref, { ...store.records.get(ref), storageProvider: 'googledrive', driveFolderId: 'newDriveFolder', publishedConfiguration: {} });
+  store.records.set(base, { ...store.records.get(base), ...sessionConfig,
+    exportReceipt: { resource: { provider: 'osf', id: 'originalFile' } } });
+
+  const res = makeRes();
+  await handleDeleteSession(makeReq(), res, 'EID', 'S1');
+
+  expect(res.statusCode).toBe(200);
+  expect(removeFile).toHaveBeenCalledWith('osf', 'token', 'originalComp', 'EID', 'S1', 'originalFile');
+});
+
+test('uses the original component saved on a historical OSF session', async () => {
+  store.records.set('experiments/EID', { owner: 'owner', storageProvider: 'dropbox', dropboxFolder: '/new', sessions: 1 });
+  store.records.set(base, { storageProvider: 'osf', osfUploadLink: osfDestination.folder });
+
+  const res = makeRes();
+  await handleDeleteSession(makeReq(), res, 'EID', 'S1');
+
+  expect(res.statusCode).toBe(200);
+  expect(removeFile).toHaveBeenCalledWith('osf', 'token', 'originalComp', 'EID', 'S1', undefined);
+});
+
+test('rejects an incomplete recorded destination before setting the deletion flag', async () => {
+  store.records.set(base, { ...store.records.get(base), exportDestination: { provider: 'osf', owner: 'owner' } });
+
+  const res = makeRes();
+  await handleDeleteSession(makeReq(), res, 'EID', 'S1');
+
+  expect(res.statusCode).toBe(409);
+  expect(store.records.get(base).deleting).toBeUndefined();
+  expect(removeFile).not.toHaveBeenCalled();
+});
+
+test('rejects an OSF destination owned by another account before setting the deletion flag', async () => {
+  store.records.set(base, { ...store.records.get(base), exportDestination: { ...osfDestination, owner: 'other' } });
+
+  const res = makeRes();
+  await handleDeleteSession(makeReq(), res, 'EID', 'S1');
+
+  expect(res.statusCode).toBe(403);
+  expect(store.records.get(base).deleting).toBeUndefined();
+  expect(removeFile).not.toHaveBeenCalled();
 });
