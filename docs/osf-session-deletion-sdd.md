@@ -1,6 +1,6 @@
 # SDD del borrado individual de sesiones publicadas en OSF
 
-**Puntos 1 y 2 implementados**
+**Puntos 1 a 3 implementados**
 
 ## 1. Objetivo y alcance
 
@@ -90,4 +90,8 @@ Guardar una operación por `experimentID` y `sessionId` en `experiments/{experim
 2. **Hacer recuperable el bloqueo.** Persistir fases y verificar concurrencia. Reproducir el error previo al `DELETE` y comprobar que la sesión vuelve a estar disponible. Simular respuesta perdida, fallo de limpieza y reintento. [Pruebas del bloqueo de exportación](../api/functions/__tests__/experiment/sessions/sessions-export-deletion.test.js)
 3. **Verificar el recorrido autenticado.** Usar Firebase emulado y OSF simulado por HTTP. Probar el borrado individual, la preservación de adjuntos, el caso de republicación y el intento posterior de borrar el experimento completo. Ejecutar regresiones de sesiones locales, Drive y Dropbox. Actualizar el contrato de la API con los estados verificados. [Arnés de persistencia](../api/persistence-e2e/harness.mjs) · [Pruebas de borrado publicado](../api/persistence-e2e/deletion.e2e.mjs)
 
-La reproducción del punto 1 confirmó que el borrado usa el CSV original de OSF después de republicar con un destino en Drive. En el punto 2, los dobles de Firestore y OSF permitieron reproducir el fallo previo al `DELETE`, la pérdida de su respuesta, la limpieza interrumpida y los reintentos concurrentes. Pasaron las 912 pruebas de Cloud Functions. La prueba integral con el endpoint autenticado queda en el punto 3.
+La reproducción del punto 1 confirmó que el borrado usa el CSV original de OSF después de republicar con un destino en Drive. En el punto 2, los dobles de Firestore y OSF permitieron reproducir el fallo previo al `DELETE`, la pérdida de su respuesta, la limpieza interrumpida y los reintentos concurrentes. Pasaron las 912 pruebas de Cloud Functions.
+
+El escenario integral del punto 3 usa Auth, Firestore y Realtime Database emulados, Chromium y proveedores HTTP simulados. Verifica los rechazos `401` y `403`, la retoma de la misma sesión tras una consulta fallida a OSF y la recuperación de un `202` después de perder la respuesta al `DELETE`. Tras republicar con Drive, el borrado individual conserva el adjunto de OSF y retira solo el CSV identificado. El borrado del experimento espera mientras la operación individual está pendiente y conserva los archivos restantes de ambos proveedores. [Escenario autenticado](../api/persistence-e2e/osf-session-deletion.e2e.mjs) · [Contrato de la API](03-API.md#delete-an-individual-published-osf-session)
+
+Ejecutar el escenario con `npm run test:e2e:persistence -- --test-name-pattern='authenticated OSF session deletion'`. Pasaron nueve escenarios dirigidos y los nueve controles previos del runner. Las regresiones cubren la retoma en Drive y Dropbox, la republicación entre proveedores y el borrado desde Dashboard en **Run Locally**. [Retoma de sesiones](../api/persistence-e2e/session.e2e.mjs) · [Regresión de republicación](../api/persistence-e2e/storage-republication.e2e.mjs) · [Regresión de Dashboard](../api/persistence-e2e/deletion.e2e.mjs)

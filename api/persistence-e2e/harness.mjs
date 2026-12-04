@@ -163,6 +163,7 @@ export async function startHarness({ benchmark, storageResults = false } = {}) {
   }
   return { get browser() { return browser; }, db, realtime, origin, study, result, pump, errors, faults, deliveries,
     deletePublishedExperiment: storage?.deleteExperiment,
+    deletePublishedSession: storage?.deleteSession,
     async authoring() {
       const { startAuthoring } = await import('./authoring.mjs');
       return startAuthoring({ listen, temp, root, study,

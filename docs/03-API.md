@@ -1,6 +1,6 @@
 # 03 - API Reference
 
-All routes are prefixed with the Express server URL. `experimentID` refers to the UUID of the experiment.
+Express routes use the local server URL. Firebase Cloud Function routes use the configured Firebase backend. `experimentID` refers to the UUID of the experiment.
 
 ## Experiments (`server/routes/experiments.js`)
 
@@ -158,6 +158,33 @@ Loops reject `branches` and `branchConditions`, including empty arrays. Trial mu
 | POST | `/api/save-online-session-metadata/:experimentID` | Save online session metadata. Body: `{ sessionId, metadata?, state? }` |
 | PATCH | `/api/rename-session/:experimentID` | Change only the visible label. Body: `{ sessionId, displayName }`; UUID identity is unchanged |
 | DELETE | `/api/session-results/:sessionId/:experimentID` | Delete session + participant files |
+
+### Delete an individual published OSF session
+
+Send `POST /apiData` to the experiment's Firebase Functions backend with the owner's `Authorization: Bearer <Firebase ID token>` header. This action removes the session CSV from its original OSF component, even after the experiment has been republished to another provider. The participant files and their metadata stay available. Firebase removes the session and its export data after OSF confirms the CSV was removed or a later check confirms the original file is absent.
+
+The **Delete** button in Results uses the local session route. Published sessions are listed under **Results → Online**, where the CSV can be downloaded.
+
+```json
+{
+  "action": "delete",
+  "experimentID": "<experimentID>",
+  "sessionId": "<sessionId>"
+}
+```
+
+| Status | Result |
+| --- | --- |
+| `200` | Deletion is complete. A repeat request by the owner succeeds while the experiment's deletion record is available. |
+| `202` | The response includes `pending: true`. `SESSION_DELETION_IN_PROGRESS` means another request holds the deletion lock. `SESSION_DELETION_UNCONFIRMED` means ExpBuilder still needs to verify the result in OSF. Retry the same request. |
+| `400` | The experiment or session identifier is invalid. |
+| `401` or `403` | Sign in with the account that owns the experiment. |
+| `404` | The experiment, session or CSV could not be found while preparing the deletion. |
+| `409` | Check the original destination or wait for the active export to be resolved. |
+| `424` | Reconnect the original OSF account or check its file deletion permissions. |
+| `503` | Retry the same request after the temporary failure. `OSF_UNAVAILABLE` can occur before any delete request reaches OSF and the session is released. `SESSION_DELETION_CLEANUP_PENDING` means OSF has been confirmed and the retry resumes Firebase cleanup. |
+
+Responses include `success` and `message`. Errors and pending responses include `code` when available. The API confirms success only after Firebase cleanup completes and the session counter has been updated once. [OSF session deletion design](osf-session-deletion-sdd.md)
 
 ---
 

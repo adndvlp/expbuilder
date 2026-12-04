@@ -84,6 +84,14 @@ export async function mountStorageResults({ fixture, origin, db, root, auth }) {
 
   return {
     owner: { email, password },
+    async deleteSession(experimentID, sessionId, idToken = token) {
+      const response = await fetch(origin + '/apiData', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(idToken && { Authorization: 'Bearer ' + idToken }) },
+        body: JSON.stringify({ action: 'delete', experimentID, sessionId }),
+      });
+      return { status: response.status, body: await response.json() };
+    },
     async deleteExperiment(experimentID) {
       const response = await fetch(origin + '/apiDeleteExperiment', {
         method: 'POST',
