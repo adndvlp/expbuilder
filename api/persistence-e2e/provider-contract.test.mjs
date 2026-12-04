@@ -6,6 +6,7 @@ import { handleDropbox } from '../mock-providers/providers/dropbox.mjs';
 import { handleOsf } from '../mock-providers/providers/osf.mjs';
 import { readBody } from '../mock-providers/http-utils.mjs';
 import { store } from '../mock-providers/store.mjs';
+import { configureSimulatedStorage, createSimulatedStorageService, simulatedStorageProvider } from './simulated-storage.mjs';
 
 const servers = [], adapters = {}, resources = {};
 export async function listen(handler) {
@@ -13,7 +14,10 @@ export async function listen(handler) {
     try { await handler(req, res, new URL(req.url, `http://${req.headers.host}`), await readBody(req), req.headers['content-type']); }
     catch (error) { res.writeHead(500); res.end(error.message); }
   });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
   servers.push(server); return `http://127.0.0.1:${server.address().port}`;
 }
 before(async () => {
@@ -51,4 +55,34 @@ for (const provider of ['googledrive', 'dropbox', 'osf']) {
 test('Dropbox refuses a different file that has been rebound to its saved path', async () => {
   store.dropbox.entries.get('/folder/session.csv').id = 'id:replacement';
   await assert.rejects(adapters.dropbox.read(resources.dropbox), error => error.attention === true);
+});
+
+test('the simulated storage adapter reserves one resource and rejects stale writes', async t => {
+  const remote = createSimulatedStorageService();
+  const server = http.createServer(remote.handle);
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); });
+  const env = process.env;
+  process.env = { ...env, PERSISTENCE_E2E: '1', GCLOUD_PROJECT: 'demo-public-persistence' };
+  t.after(() => { process.env = env; });
+  configureSimulatedStorage(`http://127.0.0.1:${server.address().port}`);
+
+  const token = 'demo-storage-access', folder = '/contract';
+  await simulatedStorageProvider.destination.createFolder(token, folder);
+  const adapter = simulatedStorageProvider.createCsvAdapter({ folder, name: 'session.csv' }, token);
+  const resource = await adapter.reserve();
+  const absent = await adapter.read(resource);
+  assert.equal(absent.exists, false);
+  await adapter.write(resource, 'session,trial\nS1,1', absent);
+  const first = await adapter.inspect();
+  assert.deepEqual(first.resource, resource);
+  await adapter.write(resource, first.csv + '\nS1,2', first);
+  const updated = await adapter.read(resource);
+  assert.equal(updated.csv, 'session,trial\nS1,1\nS1,2');
+  assert.notEqual(updated.version, first.version);
+  await assert.rejects(adapter.write(resource, 'stale', first), error => error.status === 412);
+  assert.equal(remote.files.size, 1);
 });

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { build } from '../../client/node_modules/esbuild/lib/main.js';
 import { store } from '../mock-providers/store.mjs';
 
-export async function mountStorageResults({ fixture, origin, db, root, auth }) {
+export async function mountStorageResults({ fixture, origin, db, root, auth, extend }) {
   const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST || '';
   assert.match(authHost, /^127\.0\.0\.1:\d+$/);
   const email = 'owner@example.test', password = 'demo-password';
@@ -27,6 +27,7 @@ export async function mountStorageResults({ fixture, origin, db, root, auth }) {
   fixture.get('/api/session-results/:id', (_req, res) => res.json({ sessions: [] }));
   store.github.users.set('token', { login: 'lab', id: 1 });
   await db.collection('users').doc('owner').update({ githubTokens: { access_token: 'token' } });
+  await extend?.({ fixture, origin, db, root, token, publishExperiment });
 
   const clientDir = path.join(root, 'client');
   const firestorePort = Number(process.env.FIRESTORE_EMULATOR_HOST.split(':')[1]);

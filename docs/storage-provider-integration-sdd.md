@@ -1,6 +1,6 @@
 # SDD de la integración polimórfica de proveedores de almacenamiento
 
-**Diseño propuesto**
+**Puntos 1 a 4 implementados**
 
 ## 1. Objetivo y alcance
 
@@ -8,7 +8,7 @@ Permitir que ExpBuilder incorpore un proveedor de almacenamiento mediante un ada
 
 El diseño aplica al almacenamiento de resultados de experimentos publicados. Google Drive, Dropbox y OSF conservan sus cuentas, destinos y compatibilidad con datos históricos. GitHub sigue alojando el HTML y los recursos de publicación. **Run Locally** usa el almacenamiento del servidor local. La estructura común se puede implementar con los tres proveedores actuales. La elección de un servicio adicional queda pendiente de una futura integración. [Flujo de publicación](12-PUBLISH_FLOW.md) · [Destino por sesión](session-storage-destination-sdd.md)
 
-## 2. Comportamiento actual
+## 2. Comportamiento previo a la implementación
 
 | Etapa | Implementación reutilizable | Punto que depende de los proveedores actuales |
 | --- | --- | --- |
@@ -54,10 +54,10 @@ Un proveedor elegible para **Publish** requiere conexión, preparación del dest
 
 ### 4.3 Catálogo, conexión y configuración del backend
 
-Agregar una consulta autenticada al backend activo que devuelva para cada proveedor registrado su ID, nombre, estado de configuración, estado de conexión de esa cuenta y acciones disponibles. El catálogo devuelve metadatos públicos y estados. El backend valida la conexión al usarla y renueva credenciales cuando corresponde. `getOAuthClientIds` conserva su respuesta actual para las versiones que todavía la consumen. [API actual de IDs de OAuth](../api/functions/oauth/api/public-client-ids.js#L23) · [Servicio de tokens](../api/functions/oauth/token-service.js#L224)
+Agregar una consulta autenticada al backend activo que devuelva para cada proveedor registrado su ID, nombre, estado de configuración, estado de conexión de esa cuenta y acciones disponibles. El catálogo devuelve metadatos públicos y estados. El backend valida la conexión al usarla y renueva credenciales cuando corresponde. `getOAuthClientIds` conserva su respuesta actual para las versiones que todavía la consumen. [API actual de IDs de OAuth](../api/functions/oauth/api/public-client-ids.js#L23) · [Servicio de tokens](../api/functions/oauth/token-service.js#L151)
 
 - **Settings y Publish.** Settings muestra las conexiones y acciones anunciadas por el catálogo. Publish muestra los proveedores conectados que ofrecen el conjunto de operaciones requerido. Si hay un único destino elegible, se mantiene la selección actual. El backend comprueba la elegibilidad al recibir la solicitud de publicación.
-- **Backend propio y Electron.** Compartir un manifiesto público desde una sola fuente para los artefactos del cliente, Electron y Firebase Functions. El asistente de **Settings → Server** usa el manifiesto incluido con la app para configurar el backend antes de que esté desplegado. Electron usa su copia autorizada para abrir las URLs de autorización compatibles con la instalación y mantiene el retorno local. La capacidad de conectar un proveedor depende de que el backend y la app soporten su método de conexión. [Aprovisionamiento](../client/src/lib/backendSetup.ts#L215) · [Recursos del instalador](../package.json#L155) · [Retorno de OAuth](../main.js#L109)
+- **Backend propio y Electron.** Compartir un manifiesto público desde una sola fuente para los artefactos del cliente, Electron y Firebase Functions. El asistente de **Settings → Server** usa el manifiesto incluido con la app para configurar el backend antes de que esté desplegado. Electron usa su copia autorizada para abrir las URLs de autorización compatibles con la instalación y mantiene el retorno local. La capacidad de conectar un proveedor depende de que el backend y la app soporten su método de conexión. [Aprovisionamiento](../client/src/lib/backendSetup.ts#L169) · [Recursos del instalador](../package.json#L155) · [Retorno de OAuth](../main.js#L109)
 - **Autorización.** Para OAuth, los metadatos de configuración indican el proveedor y los parámetros públicos que requiere. Firebase emite y valida el estado firmado para la cuenta y el proveedor. Los callbacks existentes conservan sus rutas y delegan en el módulo correspondiente. Un proveedor que use otro método aporta su propia operación de conexión y validación con el mismo contrato de estado.
 - **Credenciales.** Conservar las credenciales y los proyectos OSF existentes. Para futuros proveedores, guardar credenciales por cuenta y proveedor en documentos accesibles únicamente por el backend. Los secretos de aplicación se configuran en el backend propio. El cliente usa el catálogo para consultar el estado sin recibir credenciales nuevas. [Reglas y campos actuales](../api/firestore.rules#L4) · [Persistencia de credenciales](../api/functions/oauth/credential-store.js#L113)
 
@@ -88,3 +88,14 @@ Usar el arnés de Firebase emulado y proveedores HTTP simulados para la prueba i
 2. **Publicación y persistencia.** Delegar la preparación del destino y la interpretación de referencias históricas. Verificar la confirmación al publicar, la republicación, la descarga, los adjuntos y las rutas de mantenimiento.
 3. **Catálogo y conexión en la app.** Incorporar el catálogo autenticado. Conectar Settings, Publish, la autorización en web y Electron y el asistente de backend propio. Verificar el recorrido con versiones anteriores.
 4. **Prueba integral de extensibilidad.** Registrar el proveedor simulado y completar conexión, publicación, sesión, adjunto y descarga por los mismos puntos de entrada. Ejecutar las regresiones y documentar cómo se registra otro proveedor.
+
+## 8. Registrar un proveedor
+
+1. **Definir el módulo.** Elegir un ID estable y exponer las capacidades del adaptador. La resolución de credenciales devuelve el acceso de la cuenta propietaria. Para OAuth, el callback del adaptador recibe el propietario verificado y la referencia privada de credenciales. Puede guardar allí los tokens que devuelve el servicio. El adaptador prepara la carpeta, devuelve su referencia en `folder` y ofrece `inspect`, `reserve`, `read` y `write` para CSV y `uploadFile` para adjuntos. Los campos históricos y las operaciones sobre sesiones antiguas se declaran donde el proveedor los necesita. [Registro de capacidades](../api/functions/experiment/storage-provider-registry.js) · [Callback común](../api/functions/oauth/api/storage-connections.js)
+2. **Registrar metadatos.** Agregar al manifiesto el mismo ID, el nombre, la clave de configuración, el prefijo de variables de entorno y los parámetros públicos de OAuth. Declarar el alcance que requieren las operaciones del adaptador. El asistente toma del manifiesto el formulario y las variables `_CLIENT_ID` y `_CLIENT_SECRET`. Configurar el callback del flujo que se use, incluido `http://localhost:8888/callback` para Electron. [Manifiesto compartido](../api/functions/oauth/integrations.json)
+3. **Agregar la entrada.** Incorporar el módulo al registro de Firebase Functions con su ID y sus capacidades. Al desplegar Functions y habilitar la integración, comprobar que Settings obtiene su estado mediante el catálogo autenticado y que Publish ofrece el proveedor después de conectar la cuenta. Electron utiliza el manifiesto de la versión instalada para autorizar la conexión. [Catálogo](../api/functions/oauth/storage-connections.js)
+4. **Verificar con datos de prueba.** Publicar un experimento, completar una sesión con adjunto y abrir ambos resultados. Probar la pérdida de la respuesta de escritura y confirmar, mediante la lectura del archivo, que el trabajador reconcilia el mismo CSV. Republicar con otro proveedor y descargar la sesión anterior desde su destino original.
+
+La prueba integral incorpora el proveedor simulado al registro y al manifiesto dentro del proceso de prueba. Con Firebase emulado, Chromium y un servicio HTTP local, verifica la conexión, desconexión y reconexión, la selección en Publish, la privacidad de las credenciales, los adjuntos y la descarga del CSV original después de republicar. También verifica que se confirme el mismo CSV cuando el servicio guarda el archivo y se pierde la respuesta. Ejecutar el escenario con `npm run test:e2e:persistence -- --test-name-pattern='registered storage extension'`. [Módulo simulado](../api/persistence-e2e/simulated-storage.mjs) · [Escenario integral](../api/persistence-e2e/storage-extension.e2e.mjs)
+
+Pasaron las pruebas de contrato de los cuatro adaptadores y las regresiones de republicación entre Drive y Dropbox, borrado individual de OSF y borrado desde Dashboard en los modos publicado y local. [Contratos](../api/persistence-e2e/provider-contract.test.mjs) · [Republicación](../api/persistence-e2e/storage-republication.e2e.mjs) · [Borrado individual](../api/persistence-e2e/osf-session-deletion.e2e.mjs) · [Dashboard](../api/persistence-e2e/deletion.e2e.mjs)

@@ -20,7 +20,7 @@ import { handleGithub } from '../mock-providers/providers/github.mjs';
 import { deliveries } from './task-queue.mjs';
 import { createPublicGenerator } from './public-generator.mjs';
 
-export async function startHarness({ benchmark, storageResults = false } = {}) {
+export async function startHarness({ benchmark, storageResults = false, mountStorageExtension } = {}) {
   if (process.env.PERSISTENCE_E2E !== '1' || process.env.GCLOUD_PROJECT !== 'demo-public-persistence'
       || !process.env.FIRESTORE_EMULATOR_HOST?.startsWith('127.0.0.1:') || !process.env.FIREBASE_DATABASE_EMULATOR_HOST?.startsWith('127.0.0.1:')) throw new Error('This harness requires isolated demo emulators');
   const servers = [], faults = [], errors = [], root = process.env.PERSISTENCE_E2E_ROOT, temp = process.env.PERSISTENCE_E2E_TEMP;
@@ -71,6 +71,7 @@ export async function startHarness({ benchmark, storageResults = false } = {}) {
   origin = await listen(fixture);
   const storage = storageResults && await (await import('./storage-results.mjs')).mountStorageResults({
     fixture, origin, db, root, auth: requireFunctions('firebase-admin/auth').getAuth(adminApp),
+    extend: mountStorageExtension && (context => mountStorageExtension({ ...context, listen })),
   });
   const requests = []; let dropAppend = false, heldSequence = null, releaseHeld = null;
   fixture.post('/apiData', (req, res) => {
@@ -115,7 +116,7 @@ export async function startHarness({ benchmark, storageResults = false } = {}) {
     } finally { pumping = false; }
   }
   const timer = setInterval(() => pump().catch(error => errors.push(error.message)), 200);
-  async function study({ provider: storageProvider = 'googledrive', indexed = true, size = 1, timeout = 1, auto = true, count = 5, payloadBytes = 0, baseCode, mediaFiles = [], id = benchmark ? benchmark.studyId() : `study-${++sequence}` } = {}) {
+  async function study({ provider: storageProvider = 'googledrive', indexed = true, size = 1, timeout = 1, auto = true, count = 5, payloadBytes = 0, baseCode, mediaFiles = [], publish, id = benchmark ? benchmark.studyId() : `study-${++sequence}` } = {}) {
     const ids = Array.from({ length: count }, (_, i) => i+1);
     const answers = count === 5 ? ['A,quoted', 'B\nline', 'C"quote', 'D', 'E'] : ids.map(id => 'answer ' + id);
     const batchConfig = { useIndexedDB: indexed, batchSize: size, resumeTimeoutMinutes: timeout };
@@ -144,7 +145,7 @@ export async function startHarness({ benchmark, storageResults = false } = {}) {
       ${benchmark ? benchmark.publicCode(code) : code}</script></body></html>`;
     const publication = { repoName: id, experimentID: id, htmlContent, mediaFiles };
     if (storage) {
-      const url = await storage.publish({ ...publication, storageProvider });
+      const url = await (publish ?? storage.publish)({ ...publication, storageProvider });
       return { id, url, indexed, size };
     }
     await publishCurrentExperiment({ ...publication, accessToken: 'token', owner: 'lab' });
