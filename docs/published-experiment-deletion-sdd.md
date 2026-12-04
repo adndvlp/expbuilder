@@ -1,6 +1,6 @@
 # SDD del borrado de experimentos publicados y la conservación de resultados
 
-**Puntos 1 a 3 implementados** · 3 de diciembre de 2026
+**Puntos 1 a 4 implementados** · 3 de diciembre de 2026
 
 ## 1. Objetivo y alcance
 
@@ -113,3 +113,14 @@ Verificar con las pruebas de Dashboard, las rutas de Express, Cloud Functions y 
 2. **Vincular el repositorio y proteger las exportaciones.** Guardar la identidad de GitHub al publicar, resolver publicaciones existentes, coordinar el cierre de admisión y completar los trabajos pendientes. Persistir la retirada de GitHub y la limpieza de Firebase para que admitan reintentos.
 3. **Conectar Dashboard y el servidor local.** Reenviar el token, reflejar los estados pendientes o fallidos y limpiar la copia local al recibir confirmación del backend. Mantener el comportamiento de Run Locally.
 4. **Verificar el recorrido y documentar el resultado.** Ejecutar los escenarios de sesión activa, republicación con dos destinos, error de GitHub y reintento. Actualizar el contrato público de la ruta y la guía de publicación tras la verificación.
+
+## 8. Verificación desde Dashboard
+
+El arnés abre el Dashboard real en Chromium. El propietario inicia sesión con Firebase Auth emulado y Express reenvía su token al handler de Cloud Functions. Las pruebas usan LowDB temporal, Firestore y Realtime Database en emuladores, y proveedores HTTP simulados.
+
+- La prueba de borrado comprueba los rechazos sin sesión y con otra cuenta, el cierre de admisión con una sesión activa y la conservación de la copia local tras un fallo de GitHub. El reintento confirma la retirada, limpia Firebase y la copia local, y conserva el CSV exportado. También cubre el borrado local sin iniciar sesión y la conservación del CSV en OSF con la cuenta de almacenamiento desconectada. [Escenarios de borrado](../api/persistence-e2e/deletion.e2e.mjs)
+- La prueba de republicación exporta una sesión a Dropbox y otra a Drive. Comprueba las descargas y enlaces desde Results, elimina el experimento desde Dashboard y compara carpetas, CSV y adjuntos de ambos proveedores con su estado previo al borrado. [Escenario con dos proveedores](../api/persistence-e2e/storage-republication.e2e.mjs)
+
+Para ejecutar los cuatro escenarios de Dashboard se puede usar `npm run test:e2e:persistence -- --test-name-pattern=Dashboard`. La matriz completa usa `npm run test:e2e:persistence`. [Contrato de la ruta](03-API.md#experiment-deletion) · [Guía de publicación](12-PUBLISH_FLOW.md#deleting-a-published-experiment)
+
+La verificación local completó 109 casos de persistencia y nueve controles previos. También pasaron las 886 pruebas de Cloud Functions y las 14 de Dashboard y Delete Account.

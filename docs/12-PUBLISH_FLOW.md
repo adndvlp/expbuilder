@@ -414,6 +414,16 @@ Base64 is used to transfer media to the publisher, not to embed every resource i
 
 ---
 
+### Deleting a published experiment
+
+In Dashboard, sign in to ExpBuilder as the owner and select **Delete** on the experiment. Confirm that you want to remove the GitHub repository and the local copy. The app stops accepting new participants while existing sessions and their exports finish.
+
+While the row is visible, check the message and use **Retry deletion** after the remaining sessions finish or after resolving the reported issue. The experiment stays available in **Results** during the wait. If GitHub permissions have expired, reconnect the account that owns the repository before retrying.
+
+When the row disappears, the repository and the experiment records in Firebase and ExpBuilder have been removed. Open Google Drive, Dropbox or OSF directly to access the CSVs and attachments already saved there. Each session's files stay in the folder it used, including when a later publication switched providers. Deleting a **Run Locally** experiment also removes its local results and attachments. Download any local files you want to keep before confirming.
+
+For deployments using a custom Firebase backend, update Cloud Functions before releasing the desktop app with this workflow. The new request shape makes earlier backends reject the deletion before they can remove any storage folders. [Deletion API](03-API.md#experiment-deletion)
+
 ## Part 4: Public vs Local Code Differences
 
 | Feature | Local Code | Public Code |

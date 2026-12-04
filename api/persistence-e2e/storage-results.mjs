@@ -83,6 +83,7 @@ export async function mountStorageResults({ fixture, origin, db, root, auth }) {
   fixture.get('/results.js', (_req, res) => res.type('js').send(bundle.outputFiles[0].text));
 
   return {
+    owner: { email, password },
     async deleteExperiment(experimentID) {
       const response = await fetch(origin + '/apiDeleteExperiment', {
         method: 'POST',

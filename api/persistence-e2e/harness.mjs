@@ -163,7 +163,12 @@ export async function startHarness({ benchmark, storageResults = false } = {}) {
   }
   return { get browser() { return browser; }, db, realtime, origin, study, result, pump, errors, faults, deliveries,
     deletePublishedExperiment: storage?.deleteExperiment,
-    async authoring() { const { startAuthoring } = await import('./authoring.mjs'); return startAuthoring({ listen, temp, root, study }); },
+    async authoring() {
+      const { startAuthoring } = await import('./authoring.mjs');
+      return startAuthoring({ listen, temp, root, study,
+        dashboard: storage && { firebaseUrl: origin, owner: storage.owner },
+      });
+    },
     async newPage() { await browser.close(); browser = await launch(); const context = await browser.newContext(benchmark?.contextOptions || {}); await context.route(/https:\/\//, route => route.abort()); await benchmark?.attach(context); return context.newPage(); },
     async wait(predicate, message = 'Condition did not converge') { const until = nativeNow() + 20000; while (nativeNow() < until) { if (await predicate()) return; await new Promise(resolve => setTimeout(resolve, 50)); } throw new Error(message + ': ' + errors.slice(-5).join('; ')); },
     async session(id, sid) { return (await db.collection('experiments').doc(id).collection('sessions').doc(sid).get()).data(); },

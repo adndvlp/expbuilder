@@ -25,12 +25,13 @@ async function checkDownload(download, expected) {
   assert.equal(await readFile(await download.path(), 'utf8'), expected.csv);
 }
 
-test('republication preserves a Dropbox session and exposes both providers in Results', async t => {
+test('republication and Dashboard deletion preserve CSVs and attachments in Dropbox and Drive', async t => {
   const h = await startHarness({ storageResults: true });
   t.after(() => h.close());
   const editor = await h.authoring();
   const author = editor.create();
-  await author.createExperiment('Storage republication');
+  const name = 'Storage republication';
+  await author.createExperiment(name);
   await author.createTrial('first');
   await author.createTrial('second');
   for (const [alias, next] of [['first', 'second'], ['second', null]]) {
@@ -136,4 +137,17 @@ test('republication preserves a Dropbox session and exposes both providers in Re
   await h.wait(() => downloads.length === 2, 'Both selected CSVs should download');
   assert.deepEqual(downloads.map(download => download.suggestedFilename()).sort(), [...expected.keys()].sort());
   for (const download of downloads) await checkDownload(download, expected.get(download.suggestedFilename()));
+
+  const before = structuredClone({ dropbox: store.dropbox, drive: store.drive });
+  const dashboard = await editor.dashboard();
+  const checkLocalCopy = await dashboard.seedLocalCopy(study.id, name, republished.url);
+  const investigator = await dashboard.open(h.browser, study.id, name);
+  t.after(() => investigator.close());
+  const removed = await investigator.remove();
+  assert.equal(removed.status(), 200, await removed.text());
+  await investigator.row.waitFor({ state: 'detached' });
+  await checkLocalCopy(false);
+  assert.equal((await experimentRef.get()).exists, false);
+  assert.equal((await fetch(study.url)).status, 404);
+  assert.deepEqual(structuredClone({ dropbox: store.dropbox, drive: store.drive }), before);
 });
