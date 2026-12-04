@@ -1,5 +1,5 @@
 import { getValidToken } from "../../oauth/index.js";
-import { getLegacyStorageFields, getStorageProvider } from "../storage-provider-registry.js";
+import { canPublishWithStorage, getLegacyStorageFields, getStorageProvider } from "../storage-provider-registry.js";
 import { buildProviderFields, ensureProviderFolder } from "./provider-folder.js";
 
 function storageError(message, detail) {
@@ -8,7 +8,7 @@ function storageError(message, detail) {
 
 export async function prepareExperimentStorage(experiment, providerId, uid, repoName) {
   const registered = getStorageProvider(providerId);
-  if (!registered?.destination?.publicationTarget) {
+  if (!canPublishWithStorage(registered)) {
     throw storageError("Unknown storage provider", providerId);
   }
   const { id: provider, destination } = registered;

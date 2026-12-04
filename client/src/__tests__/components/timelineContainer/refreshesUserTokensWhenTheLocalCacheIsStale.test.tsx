@@ -7,6 +7,8 @@ import {
   renderTimeline,
 } from "./renderHarness";
 
+vi.mock("../../../lib/storageConnections", () => ({ getStorageCatalog: async () => null }));
+
 const mocks = vi.hoisted(() => ({
   auth: { currentUser: null as { uid: string } | null },
   authUser: null as { uid: string } | null,

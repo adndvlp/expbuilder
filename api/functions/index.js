@@ -18,6 +18,7 @@ import { osfOAuthCallback } from "./oauth/api/callbacks/osf.js";
 import { osfManage } from "./oauth/api/osf-manage.js";
 import { createOAuthStateEndpoint } from "./oauth/api/state.js";
 import { getOAuthClientIds } from "./oauth/api/public-client-ids.js";
+import { disconnectStorageProvider, getStorageProviders, storageOAuthCallback } from "./oauth/api/storage-connections.js";
 import { uploadParticipantFile } from "./experiment/participant-files/api/upload.js";
 import { setGlobalOptions } from "firebase-functions/v2";
 
@@ -42,5 +43,8 @@ export {
   osfOAuthCallback,
   createOAuthStateEndpoint,
   getOAuthClientIds,
+  getStorageProviders,
+  disconnectStorageProvider,
+  storageOAuthCallback,
   uploadParticipantFile,
 };

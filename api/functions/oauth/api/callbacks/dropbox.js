@@ -177,7 +177,7 @@ export const dropboxOAuthCallback = onRequest(async (req, res) => {
 
     // Redirigir de vuelta según el origen
     // Si viene de Electron, no redirigir (la app ya tiene el resultado)
-    const isElectronRequest = req.get("referer")?.includes("localhost:8888");
+    const isElectronRequest = req.storageOAuthResponse === "json" || req.get("referer")?.includes("localhost:8888");
 
     if (isElectronRequest) {
       // Responder con JSON para Electron
@@ -198,7 +198,7 @@ export const dropboxOAuthCallback = onRequest(async (req, res) => {
     const publicMessage = "Dropbox connection failed";
 
     // Verificar si viene de Electron
-    const isElectronRequest = req.get("referer")?.includes("localhost:8888");
+    const isElectronRequest = req.storageOAuthResponse === "json" || req.get("referer")?.includes("localhost:8888");
 
     if (isElectronRequest) {
       // Responder con JSON para Electron

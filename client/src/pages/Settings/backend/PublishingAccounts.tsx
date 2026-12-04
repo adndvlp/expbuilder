@@ -24,7 +24,7 @@ export default function PublishingAccounts({
 }: PublishingAccountsProps) {
   return (
     <details className="backend-details">
-      <summary>Add publishing later (GitHub, Dropbox, Drive, OSF)</summary>
+      <summary>Add publishing later</summary>
       <p className="backend-copy" style={{ marginTop: 12 }}>
         Only if you publish experiments there. Use this callback:{" "}
         <code>{OAUTH_CALLBACK_URI}</code>

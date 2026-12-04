@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { subscribeToAuth } from "../../../../../lib/firebase";
+import { auth, subscribeToAuth } from "../../../../../lib/firebase";
+import { getStorageCatalog, type StorageOption } from "../../../../../lib/storageConnections";
 
 export type UserTokens = {
   drive: boolean;
   dropbox: boolean;
   osf: boolean;
   github: boolean;
+  storageOptions?: StorageOption[];
 };
 
 const EMPTY_TOKENS: UserTokens = {
@@ -16,6 +18,18 @@ const EMPTY_TOKENS: UserTokens = {
 };
 
 export async function getUserTokens(uid: string): Promise<UserTokens> {
+  const user = auth?.currentUser;
+  if (user?.uid === uid) {
+    const catalog = await getStorageCatalog(user);
+    if (catalog) {
+      return {
+        ...EMPTY_TOKENS,
+        github: catalog.githubConnected,
+        storageOptions: catalog.providers.filter(({ connected, publishable }) => connected && publishable)
+          .map(({ id, name }) => ({ id, name })),
+      };
+    }
+  }
   const cacheKey = `userTokens_${uid}`;
   const cacheTtl = 5 * 60 * 1000;
   try {
@@ -44,7 +58,7 @@ export async function getUserTokens(uid: string): Promise<UserTokens> {
     const tokens = {
       drive: !!data.googleDriveTokens,
       dropbox: !!data.dropboxTokens,
-      osf: !!data.osfTokens,
+      osf: !!data.osfTokens || Boolean(data.osfToken && data.osfTokenValid),
       github: !!data.githubTokens,
     };
     localStorage.setItem(cacheKey, JSON.stringify({ tokens, ts: Date.now() }));
@@ -56,20 +70,28 @@ export async function getUserTokens(uid: string): Promise<UserTokens> {
 
 export function useUserTokens() {
   const [userTokens, setUserTokens] = useState<UserTokens | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
-    return subscribeToAuth((firebaseUser) => {
+    let revision = 0;
+    const unsubscribe = subscribeToAuth((firebaseUser) => {
+      const request = ++revision;
+      setUnavailable(false);
+      setUserTokens(null);
       if (firebaseUser?.uid) {
-        getUserTokens(firebaseUser.uid).then(setUserTokens);
-      } else {
-        setUserTokens(null);
+        getUserTokens(firebaseUser.uid).then((tokens) => {
+          if (request === revision) setUserTokens(tokens);
+        }, () => {
+          if (request === revision) setUnavailable(true);
+        });
       }
     });
+    return () => { revision++; unsubscribe(); };
   }, []);
 
   const isDisabledByTokens = () =>
-    !(
+    !unavailable && !(
       userTokens?.github &&
-      (userTokens.drive || userTokens.dropbox || userTokens.osf)
+      (userTokens.storageOptions ? userTokens.storageOptions.length > 0 : userTokens.drive || userTokens.dropbox || userTokens.osf)
     );
   return { getUserTokens, isDisabledByTokens };
 }

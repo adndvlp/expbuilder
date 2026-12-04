@@ -169,6 +169,21 @@ endpoints:
     entryPoint: getOAuthClientIds
     region: [us-central1]
     httpsTrigger: {}
+  getStorageProviders:
+    platform: gcfv2
+    entryPoint: getStorageProviders
+    region: [us-central1]
+    httpsTrigger: {}
+  disconnectStorageProvider:
+    platform: gcfv2
+    entryPoint: disconnectStorageProvider
+    region: [us-central1]
+    httpsTrigger: {}
+  storageOAuthCallback:
+    platform: gcfv2
+    entryPoint: storageOAuthCallback
+    region: [us-central1]
+    httpsTrigger: {}
   uploadParticipantFile:
     platform: gcfv2
     entryPoint: uploadParticipantFile

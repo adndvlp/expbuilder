@@ -24,7 +24,7 @@ describe("Settings shell", () => {
     expect(await screen.findByText("Settings")).toBeInTheDocument();
     expect(screen.getByText(/user@test.dev/)).toBeInTheDocument();
     expect(screen.getByText(/user-123/)).toBeInTheDocument();
-    expect(screen.getByTestId("google-drive-token")).toBeInTheDocument();
+    expect(await screen.findByTestId("google-drive-token")).toBeInTheDocument();
     expect(screen.getByText("Server")).toBeInTheDocument();
     expect(screen.getByTestId("backend-setup")).toBeInTheDocument();
     expect(screen.queryByText(/You need an account/)).not.toBeInTheDocument();

@@ -169,7 +169,7 @@ export async function getValidToken(provider, uid) {
     const userData = userDoc.data();
     const { resolveToken, tokensFieldName } = tokenProvider;
     if (resolveToken) {
-      return await resolveToken({ userRef, userData, tokensFieldName });
+      return await resolveToken({ uid, userRef, userData, tokensFieldName });
     }
 
     return await getValidProviderToken({ provider, uid, userRef, userData, tokensFieldName });

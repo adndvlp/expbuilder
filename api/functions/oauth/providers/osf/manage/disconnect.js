@@ -1,4 +1,5 @@
 import { db } from "../../../../app.js";
+import { osfDisconnectFields } from "../index.js";
 
 /**
  * Desconectar OSF
@@ -15,14 +16,7 @@ export async function handleDisconnect(req, res) {
 
   // Eliminar tokens de Firestore (osfTokens = OAuth, osfToken = manual)
   await db.collection("users").doc(uid).set(
-    {
-      osfTokens: null,
-      osfToken: null,
-      osfTokenValid: false,
-      osfUserId: null,
-      osfUserName: null,
-      osfProjectId: null,
-    },
+    osfDisconnectFields,
     { merge: true },
   );
 

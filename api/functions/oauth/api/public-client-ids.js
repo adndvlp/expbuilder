@@ -1,5 +1,6 @@
 import { onRequest } from "firebase-functions/v2/https";
 import { requireAuth } from "../../utils/auth.js";
+import { getConfiguredClientIds } from "../integrations.js";
 
 /**
  * Authenticated endpoint returning the PUBLIC OAuth client IDs configured
@@ -33,16 +34,7 @@ export const getOAuthClientIds = onRequest({ cors: true }, async (req, res) => {
   const uid = await requireAuth(req, res, { requireMatchingUid: false });
   if (!uid) return;
 
-  const configured = {
-    dropbox: process.env.DROPBOX_CLIENT_ID,
-    googledrive: process.env.GOOGLE_DRIVE_CLIENT_ID,
-    github: process.env.GITHUB_CLIENT_ID,
-    osf: process.env.OSF_CLIENT_ID,
-  };
-  const clientIds = Object.fromEntries(
-    Object.entries(configured).filter(
-      ([, value]) => typeof value === "string" && value.length > 0,
-    ),
-  );
-  res.status(200).json({ success: true, clientIds });
+  res.set("X-ExpBuilder-Storage-Catalog", "1");
+  res.set("Access-Control-Expose-Headers", "X-ExpBuilder-Storage-Catalog");
+  res.status(200).json({ success: true, clientIds: getConfiguredClientIds() });
 });

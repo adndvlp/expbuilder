@@ -2,6 +2,8 @@ import { render } from "@testing-library/react";
 import { vi } from "vitest";
 import Timeline from "../../../pages/ExperimentBuilder/components/Timeline";
 
+vi.mock("../../../lib/storageConnections", () => ({ getStorageCatalog: async () => null }));
+
 const hoistedMocks = vi.hoisted(() => ({
   auth: { currentUser: { uid: "user-1" } as { uid: string } | null },
   firebaseUser: { uid: "user-1" } as { uid: string } | null,

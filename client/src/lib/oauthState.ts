@@ -13,7 +13,7 @@ import { buildFunctionsBaseUrl, getBackendProjectId } from "./oauthConfig";
  * Must be called with a logged-in Firebase user; the endpoint requires
  * `Authorization: Bearer <ID token>` and binds the state to the authed uid.
  */
-export type OAuthProvider = "dropbox" | "googledrive" | "github" | "osf";
+export type OAuthProvider = string;
 
 export async function fetchOAuthState(provider: OAuthProvider): Promise<string> {
   const user = auth?.currentUser;

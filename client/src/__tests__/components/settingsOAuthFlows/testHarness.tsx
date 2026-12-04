@@ -6,7 +6,7 @@ import { openExternal } from "../../../lib/openExternal";
 
 const mocks = vi.hoisted(() => ({
   auth: {
-    currentUser: null as null | { uid: string; email?: string },
+    currentUser: null as null | { uid: string; email?: string; getIdToken: () => Promise<string> },
     signOut: vi.fn(),
   },
   db: {},
@@ -121,7 +121,7 @@ function registerSettingsOAuthTokensHooks() {
     vi.clearAllMocks();
     cleanup();
     delete (window as any).electron;
-    mocks.auth.currentUser = { uid: "user-123", email: "user@test.dev" };
+    mocks.auth.currentUser = { uid: "user-123", email: "user@test.dev", getIdToken: async () => "user-token" };
     mocks.searchParams = new URLSearchParams();
     mocks.getDoc.mockResolvedValue(docSnap({}));
     mocks.updateDoc.mockResolvedValue(undefined);
@@ -157,7 +157,7 @@ function registerSettingsOAuthCallbackPagesHooks() {
   beforeEach(() => {
     vi.clearAllMocks();
     cleanup();
-    mocks.auth.currentUser = { uid: "user-123", email: "user@test.dev" };
+    mocks.auth.currentUser = { uid: "user-123", email: "user@test.dev", getIdToken: async () => "user-token" };
     mocks.searchParams = new URLSearchParams();
     mocks.getDoc.mockResolvedValue(
       docSnap({ osfTokens: { access_token: "ok" } }),

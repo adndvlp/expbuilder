@@ -58,6 +58,15 @@ export function getStorageProvider(id) {
   return providersById.get(id) ?? null;
 }
 
+export function listStorageProviders() {
+  return providers.slice();
+}
+
+export function canPublishWithStorage(provider) {
+  return Boolean(provider?.credentials && provider.destination?.publicationTarget
+    && provider.destination.createFolder && provider.createCsvAdapter && provider.participantFiles?.uploadFile);
+}
+
 export function getLegacyStorageFields(exceptProvider) {
   return providers
     .filter(({ id }) => id !== exceptProvider)
