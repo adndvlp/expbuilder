@@ -90,18 +90,6 @@ describe("handleDeleteSession — error branches", () => {
     expect(res.jsonBody.error).toBe("INVALID_GOOGLE_DRIVE_TOKEN");
   });
 
-  test("osf token failure → INVALID_OSF_TOKEN", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "osf", owner: "u1", osfComponentId: "comp42" }),
-    });
-    mockGetValidToken.mockResolvedValueOnce({ success: false });
-    const res = makeRes();
-    await handleDeleteSession(makeReq({}), res, "EID", "S1");
-    expect(res.statusCode).toBe(400);
-    expect(res.jsonBody.error).toBe("INVALID_OSF_TOKEN");
-  });
-
   test("storage.deleteSession failure → 400 with errorText", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,

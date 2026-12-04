@@ -127,14 +127,13 @@ describe("apiData — action dispatch", () => {
     expect(mockHandleDownloadSession).toHaveBeenCalledWith(res, "EID", "S1", "u1");
   });
 
-  test("action=delete → handleDeleteSession(req,res,experimentID,sessionId)", async () => {
-    mockOwnedExperiment();
+  test("action=delete passes the authenticated requester to the deletion handler", async () => {
     const res = makeRes();
     const req = makeReq({
       body: { action: "delete", experimentID: "EID", sessionId: "S1" },
     });
     await apiData(req, res);
-    expect(mockHandleDeleteSession).toHaveBeenCalledWith(req, res, "EID", "S1");
+    expect(mockHandleDeleteSession).toHaveBeenCalledWith(req, res, "EID", "S1", "u1");
   });
 
   test("T-2 FIX: admin action denied when authed user is not the experiment owner", async () => {

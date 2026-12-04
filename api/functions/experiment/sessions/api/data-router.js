@@ -42,6 +42,9 @@ export const apiData = onRequest({ cors: true }, async (req, res) => {
     if (action === "download") {
       return await handleDownloadSession(res, experimentID, sessionId, authedUid);
     }
+    if (action === "delete") {
+      return await handleDeleteSession(req, res, experimentID, sessionId, authedUid);
+    }
     // Verify the authed user owns this experiment.
     const expDoc = await db.collection("experiments").doc(experimentID).get();
     if (!expDoc.exists) {
@@ -62,10 +65,6 @@ export const apiData = onRequest({ cors: true }, async (req, res) => {
   // Manejar diferentes acciones según el parámetro 'action'
   if (action === "list" && experimentID) {
     return await handleListSessions(req, res, experimentID);
-  }
-
-  if (action === "delete" && experimentID && sessionId) {
-    return await handleDeleteSession(req, res, experimentID, sessionId);
   }
 
   if (action === "sessionStatus" || action === "retryExport") return await handleExportStatus(req, res, action === "retryExport");

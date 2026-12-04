@@ -37,7 +37,11 @@ export const apiDataComplete = onRequest({ cors: true }, async (req, res) => {
 
     const exp_data = exp_doc.data();
     const registeredSession = await exp_doc_ref.collection('sessions').doc(sessionId).get();
-    if (registeredSession?.data?.()?.sessionProtocolVersion >= 2) {
+    const session = registeredSession?.data?.();
+    if (session?.deleting) {
+      res.status(410).json({ success: false, message: 'Session is being deleted' }); return;
+    }
+    if (session?.sessionProtocolVersion >= 2) {
       res.status(409).json({ success: false, message: 'Update this publication to use appendEvents and verified completion' }); return;
     }
     if (exp_data.deleting || (!exp_data.active && !exp_data.deletionPending)) {

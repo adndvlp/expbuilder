@@ -85,6 +85,22 @@ describe("apiDataComplete — validation", () => {
 });
 
 describe("apiDataComplete — experiment checks", () => {
+  test("410 when a legacy OSF session is being deleted", async () => {
+    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+      exists: true,
+      data: () => ({ active: true, storageProvider: "osf", owner: "u1" }),
+    });
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({
+      exists: true,
+      data: () => ({ deleting: true }),
+    });
+    const res = makeRes();
+    await apiDataComplete(makeReq({ body: { experimentID: "EID", sessionId: "S1", trialsData: [{ a: 1 }] } }), res);
+    expect(res.statusCode).toBe(410);
+    expect(mockGetValidToken).not.toHaveBeenCalled();
+    expect(mockAppendResult).not.toHaveBeenCalled();
+  });
+
   test("400 EXPERIMENT_NOT_FOUND when doc missing", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({ exists: false });
     const res = makeRes();

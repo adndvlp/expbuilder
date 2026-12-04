@@ -6,6 +6,8 @@ import { deleteSession } from "../storage.js";
 import { exportError } from "../export/contract.js";
 import { prepareSessionExportDeletion, purgeSessionExportData } from '../export/deletion.js';
 import { getOsfComponentId } from "../storage/providers/osf/reference.js";
+import { rejectUnsafeIds } from "../storage/helpers.js";
+import { deleteOsfSession } from "./delete-osf-session.js";
 import {
   getInvalidTokenMessage,
   getSessionFolderIdentifier,
@@ -28,7 +30,8 @@ function resolveDeletionTarget(experiment, session, experimentID, sessionId) {
   if (!owner || (destination?.owner && destination.owner !== owner)) {
     throw exportError("The recorded storage account does not belong to the experiment owner", { status: 403 });
   }
-  if ((session?.experimentID && session.experimentID !== experimentID) || (session?.sessionId && session.sessionId !== sessionId)) {
+  if ((!session && experiment.publishedConfiguration) || (session?.experimentID && session.experimentID !== experimentID)
+      || (session?.sessionId && session.sessionId !== sessionId)) {
     throw exportError("Session not found for this experiment", { status: 404 });
   }
 
@@ -49,22 +52,29 @@ function resolveDeletionTarget(experiment, session, experimentID, sessionId) {
 /**
  * Función auxiliar para eliminar sesión
  */
-export async function handleDeleteSession(req, res, experimentID, sessionId) {
+export async function handleDeleteSession(req, res, experimentID, sessionId, uid) {
   try {
-    await writeLog(experimentID, "deleteSession");
-
+    const invalid = rejectUnsafeIds(experimentID, sessionId);
+    if (invalid || sessionId === undefined) {
+      res.status(400).json({ success: false, code: "INVALID_SESSION_ID", message: invalid?.errorText || "Session ID is required" });
+      return;
+    }
     const exp_doc_ref = db.collection("experiments").doc(experimentID);
-    const exp_doc = await exp_doc_ref.get();
+    const prepared = await prepareSessionExportDeletion(exp_doc_ref, sessionId, uid, (experiment, session) =>
+      resolveDeletionTarget(experiment, session, experimentID, sessionId));
 
-    if (!exp_doc.exists) {
-      res.status(400).json(MESSAGES.EXPERIMENT_NOT_FOUND);
+    if (prepared.missingExperiment) {
+      res.status(uid === undefined ? 400 : 404).json(MESSAGES.EXPERIMENT_NOT_FOUND);
+      return;
+    }
+    await writeLog(experimentID, "deleteSession");
+    if (prepared.osf) {
+      const { status, body } = await deleteOsfSession(prepared.osf);
+      res.status(status).json(body);
       return;
     }
 
-    const exp_data = exp_doc.data();
-    const { registered, target } = await prepareSessionExportDeletion(experimentID, sessionId, session =>
-      resolveDeletionTarget(exp_data, session, experimentID, sessionId));
-    const { storageProvider, owner, folderIdentifier, resourceId } = target;
+    const { registered, target: { storageProvider, owner, folderIdentifier } } = prepared;
 
     const tokenResult = await getValidToken(storageProvider, owner);
 
@@ -85,14 +95,12 @@ export async function handleDeleteSession(req, res, experimentID, sessionId) {
       folderIdentifier,
       experimentID,
       sessionId,
-      resourceId,
     );
 
     console.log(`${storageProvider} delete result:`, result);
 
     if (!result.success) {
-      const status = storageProvider === "osf" && [404, 409].includes(result.errorCode) ? result.errorCode : 400;
-      res.status(status).json({
+      res.status(400).json({
         success: false,
         message: result.errorText || "Error deleting session",
       });
@@ -128,6 +136,8 @@ export async function handleDeleteSession(req, res, experimentID, sessionId) {
     console.error("Error in handleDeleteSession:", error);
     res.status(error.status || 500).json({
       success: false,
+      ...(error.code && { code: error.code }),
+      ...(error.status === 202 && { pending: true }),
       message: error.status ? error.message : "Internal server error",
     });
   }

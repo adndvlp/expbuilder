@@ -87,6 +87,20 @@ beforeEach(() => {
 // ─── Drive PATCH path: new file (no existing) ─────────────────────────────
 
 describe("finalizeSession — OSF happy path", () => {
+  test("rejects a legacy OSF session marked for deletion before exporting", async () => {
+    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+      exists: true,
+      data: () => ({ storageProvider: "osf", owner: "u1" }),
+    });
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({
+      exists: true,
+      data: () => ({ deleting: true }),
+    });
+    await expect(finalizeSession("EID", "S1")).rejects.toMatchObject({ status: 410 });
+    expect(mockGetValidToken).not.toHaveBeenCalled();
+    expect(mockAppendResult).not.toHaveBeenCalled();
+  });
+
   test("expands batches, builds CSV, calls createSession + appendResult, cleans Firestore", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,

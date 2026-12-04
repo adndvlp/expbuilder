@@ -43,8 +43,13 @@ async function findCsv(filesLink, headers, fileName, resourceId) {
     if (!next) return failure("Invalid OSF folder pagination link", 502);
   }
 
-  if (!target && foundAnotherFileWithName) return failure("OSF CSV identity differs from its export receipt", 409);
-  if (!target) return failure("Session not found", 404);
+  if (!target) {
+    const error = foundAnotherFileWithName
+      ? failure("OSF CSV identity differs from its export receipt", 409)
+      : failure("Session not found", 404);
+    // Only a complete listing of the verified component can establish absence.
+    return { ...error, resourceMissing: Boolean(resourceId) };
+  }
 
   const deleteUrl = getOsfStorageUrl(target.links?.delete);
   if (!deleteUrl) return failure("OSF file missing a valid delete link", 502);
@@ -82,7 +87,10 @@ export async function locateSessionCsv(
 export async function deleteSession(token, folderIdentifier, experimentID, sessionId, resourceId) {
   const target = await locateSessionCsv(token, folderIdentifier, experimentID, sessionId, resourceId);
   if (!target.success) return target;
+  return deleteLocatedSessionCsv(token, target);
+}
 
+export async function deleteLocatedSessionCsv(token, target) {
   const deleteResponse = await fetch(target.deleteUrl, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
@@ -90,6 +98,7 @@ export async function deleteSession(token, folderIdentifier, experimentID, sessi
   });
 
   if (!deleteResponse.ok) return failure("Error deleting file", deleteResponse.status);
+  if (![200, 204].includes(deleteResponse.status)) return failure("OSF did not confirm deletion of the CSV", deleteResponse.status);
 
   return { success: true, message: "Session deleted successfully" };
 }

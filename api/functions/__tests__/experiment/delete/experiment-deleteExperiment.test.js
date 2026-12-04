@@ -97,6 +97,19 @@ test("preserves legacy payloads until finalization records evidence of export", 
   await expect(deleteExperiment("EID", "owner")).resolves.toMatchObject({ success: true });
 });
 
+test("waits for an individual OSF deletion and removes its completed record during experiment cleanup", async () => {
+  const individual = experimentPath + "/session_deletions/session";
+  store.records.set(individual, { owner: "owner", phase: "cleanup" });
+
+  await expect(deleteExperiment("EID", "owner")).resolves.toMatchObject({ pending: true, code: "EXPORTS_PENDING" });
+  expect(removeRepository).not.toHaveBeenCalled();
+  expect(store.records.has(individual)).toBe(true);
+
+  store.records.set(individual, { owner: "owner", phase: "complete" });
+  await expect(deleteExperiment("EID", "owner")).resolves.toMatchObject({ success: true, folderDeleted: false });
+  expect(store.records.has(individual)).toBe(false);
+});
+
 test("keeps records when GitHub does not confirm deletion and can retry the same repository", async () => {
   removeRepository.mockRejectedValueOnce(Object.assign(new Error("GitHub timeout"), { status: 503 }));
   await expect(deleteExperiment("EID", "owner")).rejects.toMatchObject({ status: 503 });

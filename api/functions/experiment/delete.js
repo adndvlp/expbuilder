@@ -60,6 +60,7 @@ async function purgeCloudRecords(experimentRef) {
   await paginatedDelete(experimentRef.collection("sessions"), {
     deleteSubcollections: ["trials", "event_receipts", "recovery_sources", "recovery_plans", { name: "export_jobs", children: ["chunks"] }],
   });
+  await paginatedDelete(experimentRef.collection("session_deletions"));
   const rtdb = getDatabase(app);
   for (const path of ["sessions", "session_connections", "session_connection_leases"]) {
     await rtdb.ref(`${path}/${experimentRef.id}`).remove();
