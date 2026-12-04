@@ -47,8 +47,8 @@ export async function setupApiRoutes(page: Page) {
   // --- Socket.IO ---
   await page.route("**/socket.io/**", async (route) => { await route.abort(); });
 
-  // --- Main API handler ---
-  await page.route("**/api/**", async (route) => {
+  // Vite also serves source modules from paths such as /@fs/.../api/functions/.
+  await page.route((url) => url.pathname.startsWith("/api/"), async (route) => {
     const url = route.request().url();
     const method = route.request().method();
 
