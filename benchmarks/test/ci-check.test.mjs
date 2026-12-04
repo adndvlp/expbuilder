@@ -60,6 +60,10 @@ test('the default check selects the measured oauth-export-fix baseline and stric
   const f = await fixture(t);
   const result = await checkCosts({ output: f.output }, { run: f.run });
   assert.equal(path.basename(result.baseline), 'persistence-oauth-export-fix-shared-fixture-2026-12-03');
+  const reference = JSON.parse(await readFile(path.join(result.baseline, 'reference.json')));
+  const functionsLock = JSON.parse(await readFile(new URL('../../api/functions/package-lock.json', import.meta.url)));
+  assert.equal(reference.repeatability.conditions.fixture.storageMethod.sdk.version,
+    functionsLock.packages['node_modules/@google-cloud/firestore'].version);
   assert.equal(result.exitCode, 0);
   assert.deepEqual(f.calls.map(job => job.name), ['unit','measurement','comparison']);
   assert.ok(f.calls[2].args.includes(result.baseline));

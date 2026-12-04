@@ -2,20 +2,20 @@
   "format": 1,
   "purpose": "Current persistence consumption reference; not an approved cost target",
   "measuredCode": {
-    "sha256": "c4abe6b223411dbb173e2c7ecd871b5f4d9fc9c24e03e89414030ad0a651af53",
+    "sha256": "b030a47f643f122468057130b8ae9c8564ef3b4f78ccd6b43c873e5a33e0c19f",
     "files": 1587,
     "scope": "Tracked and new runtime, benchmark, harness, source and package files; excludes generated reference artifacts"
   },
   "revision": "fde365735aafa4f7f47c7b5034a8a850aa729254",
   "workingTree": "api/mock-providers/http-utils.mjs             |  4 +--\n api/mock-providers/providers/github.mjs       |  6 +++-\n api/mock-providers/providers/google-drive.mjs | 11 +++---\n api/mock-providers/providers/osf.mjs          | 31 +++++++++--------\n api/persistence-e2e/authoring.mjs             | 16 +++++++--\n api/persistence-e2e/harness.mjs               | 48 ++++++++++++++++++++-------\n benchmarks/persistence/function-inventory.mjs |  3 ++\n 7 files changed, 82 insertions(+), 37 deletions(-)",
-  "createdAt": "2026-12-04T05:17:36.714Z",
+  "createdAt": "2026-12-04T06:40:14.433Z",
   "machine": {
     "node": "v22.23.2",
     "platform": "darwin",
     "arch": "arm64",
-    "browser": "158.0.8127.38"
+    "browser": "148.0.7778.96"
   },
-  "benchmarkRuntimeMs": 80665.902917,
+  "benchmarkRuntimeMs": 190791.615792,
   "scenarios": [
     {
       "name": "idle",
@@ -397,10 +397,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "19.738624999999956",
+          "value": "87.69183399999747",
           "exact": {
-            "numerator": "4934656249999989",
-            "denominator": "250000000000000"
+            "numerator": "8769183399999747",
+            "denominator": "100000000000000"
           }
         }
       },
@@ -999,17 +999,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "19.738624999999956",
+              "value": "87.69183399999747",
               "exact": {
-                "numerator": "4934656249999989",
-                "denominator": "250000000000000"
+                "numerator": "8769183399999747",
+                "denominator": "100000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 216809472,
+          "sampledRssMaxBytes": 182222848,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -1768,9 +1768,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -2029,7 +2029,7 @@
       "virtualSeconds": 60.08,
       "overhead": {
         "diagnosticReads": 4,
-        "localInspectionMs": 23.838208000000122,
+        "localInspectionMs": 56.594791000010446,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -2783,10 +2783,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "526.980957000001578663",
+          "value": "1137.10457899994798995",
           "exact": {
-            "numerator": "526980957000001578663",
-            "denominator": "1000000000000000000"
+            "numerator": "22742091579998959799",
+            "denominator": "20000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -3734,10 +3734,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "218.030167999999324",
+              "value": "539.09124599996722",
               "exact": {
-                "numerator": "54507541999999831",
-                "denominator": "250000000000000"
+                "numerator": "26954562299998361",
+                "denominator": "50000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -3978,7 +3978,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 225017856,
+          "sampledRssMaxBytes": 159744000,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -4191,9 +4191,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "37.267332000001260331",
+              "value": "77.674957999988691533",
               "exact": {
-                "numerator": "37267332000001260331",
+                "numerator": "77674957999988691533",
                 "denominator": "1000000000000000000"
               }
             },
@@ -4306,7 +4306,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 225050624,
+          "sampledRssMaxBytes": 161021952,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -4523,10 +4523,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "15.856291000002783332",
+              "value": "29.495623999973759417",
               "exact": {
-                "numerator": "3964072750000695833",
-                "denominator": "250000000000000000"
+                "numerator": "29495623999973759417",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -4692,7 +4692,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 225017856,
+          "sampledRssMaxBytes": 159432704,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -4973,10 +4973,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "16.470541000000594",
+              "value": "34.99383400005172",
               "exact": {
-                "numerator": "8235270500000297",
-                "denominator": "500000000000000"
+                "numerator": "874845850001293",
+                "denominator": "25000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -5055,7 +5055,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 223264768,
+          "sampledRssMaxBytes": 140541952,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -5379,9 +5379,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "194.46058299999822",
+              "value": "368.01908399997046",
               "exact": {
-                "numerator": "9723029149999911",
+                "numerator": "18400954199998523",
                 "denominator": "50000000000000"
               }
             },
@@ -5548,7 +5548,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 225050624,
+          "sampledRssMaxBytes": 159432704,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -5688,10 +5688,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "14.331499999999323",
+              "value": "44.4090000000142",
               "exact": {
-                "numerator": "14331499999999323",
-                "denominator": "1000000000000000"
+                "numerator": "222045000000071",
+                "denominator": "5000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -5785,7 +5785,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 222560256,
+          "sampledRssMaxBytes": 146325504,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -5949,17 +5949,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "30.564542000000074",
+              "value": "43.420832999981939",
               "exact": {
-                "numerator": "15282271000000037",
-                "denominator": "500000000000000"
+                "numerator": "43420832999981939",
+                "denominator": "1000000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 222543872,
+          "sampledRssMaxBytes": 145424384,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -6718,9 +6718,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -7133,7 +7133,7 @@
       "virtualSeconds": 125.57,
       "overhead": {
         "diagnosticReads": 59,
-        "localInspectionMs": 163.34258399999817,
+        "localInspectionMs": 339.60612600002787,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -7889,10 +7889,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "546.347000000003384635",
+          "value": "910.755459000036382397",
           "exact": {
-            "numerator": "109269400000000676927",
-            "denominator": "200000000000000000"
+            "numerator": "910755459000036382397",
+            "denominator": "1000000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -8840,10 +8840,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "230.299333999999363",
+              "value": "472.742707999976122",
               "exact": {
-                "numerator": "230299333999999363",
-                "denominator": "1000000000000000"
+                "numerator": "236371353999988061",
+                "denominator": "500000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -9084,7 +9084,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 222412800,
+          "sampledRssMaxBytes": 195706880,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -9297,10 +9297,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "45.049748999997972627",
+              "value": "59.528918000025442582",
               "exact": {
-                "numerator": "45049748999997972627",
-                "denominator": "1000000000000000000"
+                "numerator": "29764459000012721291",
+                "denominator": "500000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -9412,7 +9412,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 199589888,
+          "sampledRssMaxBytes": 195067904,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -9629,10 +9629,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "15.130040000003646008",
+              "value": "26.863167000032262815",
               "exact": {
-                "numerator": "1891255000000455751",
-                "denominator": "125000000000000000"
+                "numerator": "5372633400006452563",
+                "denominator": "200000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -9798,7 +9798,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 222412800,
+          "sampledRssMaxBytes": 195051520,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -10079,10 +10079,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "13.934250000000247",
+              "value": "22.93612500000745",
               "exact": {
-                "numerator": "13934250000000247",
-                "denominator": "1000000000000000"
+                "numerator": "458722500000149",
+                "denominator": "20000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -10161,7 +10161,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 217759744,
+          "sampledRssMaxBytes": 187383808,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -10485,10 +10485,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "176.7797100000007",
+              "value": "282.7109579999815",
               "exact": {
-                "numerator": "1767797100000007",
-                "denominator": "10000000000000"
+                "numerator": "565421915999963",
+                "denominator": "2000000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -10654,7 +10654,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 198197248,
+          "sampledRssMaxBytes": 195051520,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -10794,10 +10794,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.888375000000451",
+              "value": "21.473583000013605",
               "exact": {
-                "numerator": "9888375000000451",
-                "denominator": "1000000000000000"
+                "numerator": "4294716600002721",
+                "denominator": "200000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -10891,7 +10891,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 172638208,
+          "sampledRssMaxBytes": 195821568,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -11055,17 +11055,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "55.265542000001005",
+              "value": "24.5",
               "exact": {
-                "numerator": "11053108400000201",
-                "denominator": "200000000000000"
+                "numerator": "49",
+                "denominator": "2"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 172638208,
+          "sampledRssMaxBytes": 195805184,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -11824,9 +11824,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -12271,7 +12271,7 @@
       "virtualSeconds": 126.29,
       "overhead": {
         "diagnosticReads": 68,
-        "localInspectionMs": 193.72495799999706,
+        "localInspectionMs": 324.5586240000848,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -13027,10 +13027,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "421.7271680000030836125",
+          "value": "738.283249999920341564",
           "exact": {
-            "numerator": "33738173440000246689",
-            "denominator": "80000000000000000"
+            "numerator": "184570812499980085391",
+            "denominator": "250000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -13978,9 +13978,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "189.991419000007227",
+              "value": "280.502749999926887",
               "exact": {
-                "numerator": "189991419000007227",
+                "numerator": "280502749999926887",
                 "denominator": "1000000000000000"
               }
             },
@@ -14222,7 +14222,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 204390400,
+          "sampledRssMaxBytes": 209256448,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -14435,10 +14435,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "29.8866270000016809245",
+              "value": "55.939625999977580201",
               "exact": {
-                "numerator": "59773254000003361849",
-                "denominator": "2000000000000000000"
+                "numerator": "55939625999977580201",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -14550,7 +14550,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 204832768,
+          "sampledRssMaxBytes": 208486400,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -14767,10 +14767,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "11.127289000000018688",
+              "value": "28.310500000021420363",
               "exact": {
-                "numerator": "43465972656250073",
-                "denominator": "3906250000000000"
+                "numerator": "28310500000021420363",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -14936,7 +14936,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 204832768,
+          "sampledRssMaxBytes": 208453632,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -15217,10 +15217,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.64641599999959",
+              "value": "20.970748999970965",
               "exact": {
-                "numerator": "964641599999959",
-                "denominator": "100000000000000"
+                "numerator": "4194149799994193",
+                "denominator": "200000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -15299,7 +15299,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 203980800,
+          "sampledRssMaxBytes": 204881920,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -15623,9 +15623,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "141.6691249999949",
+              "value": "295.4614580000343",
               "exact": {
-                "numerator": "1416691249999949",
+                "numerator": "2954614580000343",
                 "denominator": "10000000000000"
               }
             },
@@ -15792,7 +15792,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 204832768,
+          "sampledRssMaxBytes": 208453632,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -15932,10 +15932,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "11.369709000000512",
+              "value": "20.117957999987993",
               "exact": {
-                "numerator": "11103231445313",
-                "denominator": "976562500000"
+                "numerator": "20117957999987993",
+                "denominator": "1000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -16029,7 +16029,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 182009856,
+          "sampledRssMaxBytes": 209453056,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -16193,17 +16193,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "28.036582999999155",
+              "value": "36.980209000001196",
               "exact": {
-                "numerator": "5607316599999831",
-                "denominator": "200000000000000"
+                "numerator": "9245052250000299",
+                "denominator": "250000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 182009856,
+          "sampledRssMaxBytes": 209403904,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -16962,9 +16962,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -17385,7 +17385,7 @@
       "virtualSeconds": 125.75,
       "overhead": {
         "diagnosticReads": 63,
-        "localInspectionMs": 153.73149799999737,
+        "localInspectionMs": 296.6094179999782,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -18141,9 +18141,9 @@
             }
           ],
           "unit": "millisecond",
-          "value": "457.299166999997398527",
+          "value": "889.731212999817191331",
           "exact": {
-            "numerator": "457299166999997398527",
+            "numerator": "889731212999817191331",
             "denominator": "1000000000000000000"
           }
         },
@@ -19092,10 +19092,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "195.79475099999945",
+              "value": "440.25749999991967",
               "exact": {
-                "numerator": "3915895019999989",
-                "denominator": "20000000000000"
+                "numerator": "44025749999991967",
+                "denominator": "100000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -19336,7 +19336,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 200130560,
+          "sampledRssMaxBytes": 219906048,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -19549,10 +19549,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "31.126333000000157856",
+              "value": "57.866624999995110557",
               "exact": {
-                "numerator": "972697906250004933",
-                "denominator": "31250000000000000"
+                "numerator": "57866624999995110557",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -19664,7 +19664,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 201228288,
+          "sampledRssMaxBytes": 206684160,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -19881,10 +19881,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "10.335834000001341671",
+              "value": "30.911502999952062774",
               "exact": {
-                "numerator": "10335834000001341671",
-                "denominator": "1000000000000000000"
+                "numerator": "15455751499976031387",
+                "denominator": "500000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -20050,7 +20050,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 201228288,
+          "sampledRssMaxBytes": 216629248,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -20331,10 +20331,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.852501000001212",
+              "value": "19.767083999991883",
               "exact": {
-                "numerator": "2463125250000303",
-                "denominator": "250000000000000"
+                "numerator": "19767083999991883",
+                "denominator": "1000000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -20413,7 +20413,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 199540736,
+          "sampledRssMaxBytes": 214302720,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -20737,10 +20737,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "174.42587399999866",
+              "value": "291.5237509999424",
               "exact": {
-                "numerator": "8721293699999933",
-                "denominator": "50000000000000"
+                "numerator": "45550586093741",
+                "denominator": "156250000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -20906,7 +20906,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 201228288,
+          "sampledRssMaxBytes": 205963264,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -21046,10 +21046,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.527791000000434",
+              "value": "16.823250000015832",
               "exact": {
-                "numerator": "4763895500000217",
-                "denominator": "500000000000000"
+                "numerator": "2102906250001979",
+                "denominator": "125000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -21143,7 +21143,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 191512576,
+          "sampledRssMaxBytes": 206929920,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -21307,9 +21307,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "26.236082999996143",
+              "value": "32.581500000000233",
               "exact": {
-                "numerator": "26236082999996143",
+                "numerator": "32581500000000233",
                 "denominator": "1000000000000000"
               }
             }
@@ -21317,7 +21317,7 @@
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 191512576,
+          "sampledRssMaxBytes": 206913536,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -22076,9 +22076,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -22523,7 +22523,7 @@
       "virtualSeconds": 126.29,
       "overhead": {
         "diagnosticReads": 70,
-        "localInspectionMs": 169.268250000001,
+        "localInspectionMs": 281.7842060000694,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -23279,10 +23279,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "414.929538000003959312",
+          "value": "780.9535410001408430905",
           "exact": {
-            "numerator": "25933096125000247457",
-            "denominator": "62500000000000000"
+            "numerator": "1561907082000281686181",
+            "denominator": "2000000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -24230,10 +24230,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "196.614793000004282",
+              "value": "378.245789999986313",
               "exact": {
-                "numerator": "98307396500002141",
-                "denominator": "500000000000000"
+                "numerator": "378245789999986313",
+                "denominator": "1000000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -24474,7 +24474,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 201605120,
+          "sampledRssMaxBytes": 214614016,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -24687,10 +24687,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "30.171749000004637458",
+              "value": "46.0729170000413426525",
               "exact": {
-                "numerator": "15085874500002318729",
-                "denominator": "500000000000000000"
+                "numerator": "18429166800016537061",
+                "denominator": "400000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -24802,7 +24802,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 194068480,
+          "sampledRssMaxBytes": 210092032,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -25019,9 +25019,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.122998999991977854",
+              "value": "22.507543000043369438",
               "exact": {
-                "numerator": "4561499499995988927",
+                "numerator": "11253771500021684719",
                 "denominator": "500000000000000000"
               }
             },
@@ -25188,7 +25188,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 201621504,
+          "sampledRssMaxBytes": 214614016,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -25469,9 +25469,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "10.564791999997396",
+              "value": "19.462166000012076",
               "exact": {
-                "numerator": "2641197999999349",
+                "numerator": "4865541500003019",
                 "denominator": "250000000000000"
               }
             },
@@ -25551,7 +25551,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 201621504,
+          "sampledRssMaxBytes": 214450176,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -25875,10 +25875,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "128.47258100000545",
+              "value": "261.65512500004843",
               "exact": {
-                "numerator": "2569451620000109",
-                "denominator": "20000000000000"
+                "numerator": "26165512500004843",
+                "denominator": "100000000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -26044,7 +26044,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 191954944,
+          "sampledRssMaxBytes": 210092032,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -26184,9 +26184,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "11.44133299999885",
+              "value": "20.83016700000735",
               "exact": {
-                "numerator": "228826659999977",
+                "numerator": "416603340000147",
                 "denominator": "20000000000000"
               }
             },
@@ -26281,7 +26281,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 181649408,
+          "sampledRssMaxBytes": 203177984,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -26445,9 +26445,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "28.541291000001366",
+              "value": "32.179833000001962",
               "exact": {
-                "numerator": "14270645500000683",
+                "numerator": "16089916500000981",
                 "denominator": "500000000000000"
               }
             }
@@ -26455,7 +26455,7 @@
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 181649408,
+          "sampledRssMaxBytes": 202391552,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -27214,9 +27214,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -27661,7 +27661,7 @@
       "virtualSeconds": 126.29,
       "overhead": {
         "diagnosticReads": 71,
-        "localInspectionMs": 162.68924999999945,
+        "localInspectionMs": 249.1797919999808,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -28417,10 +28417,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "423.010999999991327186",
+          "value": "794.420957000140325727",
           "exact": {
-            "numerator": "211505499999995663593",
-            "denominator": "500000000000000000"
+            "numerator": "794420957000140325727",
+            "denominator": "1000000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -29368,10 +29368,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "197.227708000005806",
+              "value": "394.998290000075929",
               "exact": {
-                "numerator": "98613854000002903",
-                "denominator": "500000000000000"
+                "numerator": "394998290000075929",
+                "denominator": "1000000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -29612,7 +29612,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 199524352,
+          "sampledRssMaxBytes": 219086848,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -29825,9 +29825,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "24.306834000002709171",
+              "value": "55.188793000037549243",
               "exact": {
-                "numerator": "24306834000002709171",
+                "numerator": "55188793000037549243",
                 "denominator": "1000000000000000000"
               }
             },
@@ -29940,7 +29940,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 199294976,
+          "sampledRssMaxBytes": 217972736,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -30157,10 +30157,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "8.019748999988224015",
+              "value": "34.878292000066724484",
               "exact": {
-                "numerator": "1603949799997644803",
-                "denominator": "200000000000000000"
+                "numerator": "8719573000016681121",
+                "denominator": "250000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -30326,7 +30326,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 199278592,
+          "sampledRssMaxBytes": 217923584,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -30607,10 +30607,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "10.020292000001064",
+              "value": "21.32158299998264",
               "exact": {
-                "numerator": "1252536500000133",
-                "denominator": "125000000000000"
+                "numerator": "266519787499783",
+                "denominator": "12500000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -30689,7 +30689,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 199393280,
+          "sampledRssMaxBytes": 212566016,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -31013,10 +31013,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "137.30383399999482",
+              "value": "241.3927899999544",
               "exact": {
-                "numerator": "6865191699999741",
-                "denominator": "50000000000000"
+                "numerator": "301740987499943",
+                "denominator": "1250000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -31182,7 +31182,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 199278592,
+          "sampledRssMaxBytes": 217923584,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -31322,10 +31322,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "15.656374999998661",
+              "value": "16.960625000006985",
               "exact": {
-                "numerator": "15656374999998661",
-                "denominator": "1000000000000000"
+                "numerator": "3392125000001397",
+                "denominator": "200000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -31419,7 +31419,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 165314560,
+          "sampledRssMaxBytes": 217759744,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -31583,17 +31583,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "30.476208000000043",
+              "value": "29.680584000016098",
               "exact": {
-                "numerator": "30476208000000043",
-                "denominator": "1000000000000000"
+                "numerator": "14840292000008049",
+                "denominator": "500000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 165314560,
+          "sampledRssMaxBytes": 217726976,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -32352,9 +32352,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -32799,7 +32799,7 @@
       "virtualSeconds": 126.29,
       "overhead": {
         "diagnosticReads": 72,
-        "localInspectionMs": 167.17616500001168,
+        "localInspectionMs": 258.10712600004626,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -33556,10 +33556,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "360.142748999991444804",
+          "value": "618.738963000010689272",
           "exact": {
-            "numerator": "90035687249997861201",
-            "denominator": "250000000000000000"
+            "numerator": "77342370375001336159",
+            "denominator": "125000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -34507,10 +34507,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "125.37900100000479",
+              "value": "199.483542000001759",
               "exact": {
-                "numerator": "12537900100000479",
-                "denominator": "100000000000000"
+                "numerator": "199483542000001759",
+                "denominator": "1000000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -34751,7 +34751,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 178847744,
+          "sampledRssMaxBytes": 229949440,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -34964,10 +34964,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "27.782082999990962284",
+              "value": "46.400126000022282801",
               "exact": {
-                "numerator": "6945520749997740571",
-                "denominator": "250000000000000000"
+                "numerator": "46400126000022282801",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -35079,7 +35079,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 177733632,
+          "sampledRssMaxBytes": 222543872,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -35296,10 +35296,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "10.05124999999679852",
+              "value": "18.173375999991549471",
               "exact": {
-                "numerator": "251281249999919963",
-                "denominator": "25000000000000000"
+                "numerator": "18173375999991549471",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -35465,7 +35465,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 178864128,
+          "sampledRssMaxBytes": 224329728,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -35746,10 +35746,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "7.525417000000743",
+              "value": "14.099459000019124",
               "exact": {
-                "numerator": "7525417000000743",
-                "denominator": "1000000000000000"
+                "numerator": "3524864750004781",
+                "denominator": "250000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -35828,7 +35828,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 178864128,
+          "sampledRssMaxBytes": 221593600,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -36152,10 +36152,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "152.1401659999974",
+              "value": "242.6146679999947",
               "exact": {
-                "numerator": "760700829999987",
-                "denominator": "5000000000000"
+                "numerator": "2426146679999947",
+                "denominator": "10000000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -36321,7 +36321,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 177733632,
+          "sampledRssMaxBytes": 222543872,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -36461,10 +36461,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "10.406208000000333",
+              "value": "27.889583999989554",
               "exact": {
-                "numerator": "10406208000000333",
-                "denominator": "1000000000000000"
+                "numerator": "13944791999994777",
+                "denominator": "500000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -36558,7 +36558,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 166084608,
+          "sampledRssMaxBytes": 224116736,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -36722,17 +36722,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "26.858624000000418",
+              "value": "70.07820799999172",
               "exact": {
-                "numerator": "13429312000000209",
-                "denominator": "500000000000000"
+                "numerator": "1751955199999793",
+                "denominator": "25000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 166084608,
+          "sampledRssMaxBytes": 224100352,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -37491,9 +37491,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -37906,7 +37906,7 @@
       "virtualSeconds": 125.24,
       "overhead": {
         "diagnosticReads": 55,
-        "localInspectionMs": 125.3663760000054,
+        "localInspectionMs": 213.70491599998786,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -38664,10 +38664,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "427.171374000008651144",
+          "value": "739.727548999973795308",
           "exact": {
-            "numerator": "53396421750001081393",
-            "denominator": "125000000000000000"
+            "numerator": "184931887249993448827",
+            "denominator": "250000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -39615,10 +39615,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "195.000458000005892",
+              "value": "329.649918999988579",
               "exact": {
-                "numerator": "48750114500001473",
-                "denominator": "250000000000000"
+                "numerator": "329649918999988579",
+                "denominator": "1000000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -39859,7 +39859,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 177274880,
+          "sampledRssMaxBytes": 233766912,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -40072,10 +40072,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "26.928416000006109219",
+              "value": "60.730083999980704982",
               "exact": {
-                "numerator": "26928416000006109219",
-                "denominator": "1000000000000000000"
+                "numerator": "30365041999990352491",
+                "denominator": "500000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -40187,7 +40187,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 177946624,
+          "sampledRssMaxBytes": 233734144,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -40404,10 +40404,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.231457999994745925",
+              "value": "18.361713000020245326",
               "exact": {
-                "numerator": "369258319999789837",
-                "denominator": "40000000000000000"
+                "numerator": "9180856500010122663",
+                "denominator": "500000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -40573,7 +40573,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 177700864,
+          "sampledRssMaxBytes": 233717760,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -40854,9 +40854,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "8.552459000002273",
+              "value": "19.931083000003127",
               "exact": {
-                "numerator": "8552459000002273",
+                "numerator": "19931083000003127",
                 "denominator": "1000000000000000"
               }
             },
@@ -40936,7 +40936,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 175505408,
+          "sampledRssMaxBytes": 229883904,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -41260,10 +41260,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "146.17275099999824",
+              "value": "255.29083299997728",
               "exact": {
-                "numerator": "913579693749989",
-                "denominator": "6250000000000"
+                "numerator": "797783853124929",
+                "denominator": "3125000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -41429,7 +41429,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 177700864,
+          "sampledRssMaxBytes": 233717760,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -41569,10 +41569,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "16.181415999999444",
+              "value": "17.08329199999571",
               "exact": {
-                "numerator": "4045353999999861",
-                "denominator": "250000000000000"
+                "numerator": "1708329199999571",
+                "denominator": "100000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -41666,7 +41666,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 175849472,
+          "sampledRssMaxBytes": 231325696,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -41830,9 +41830,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "25.104416000001947",
+              "value": "38.680625000008149",
               "exact": {
-                "numerator": "25104416000001947",
+                "numerator": "38680625000008149",
                 "denominator": "1000000000000000"
               }
             }
@@ -41840,7 +41840,7 @@
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 176914432,
+          "sampledRssMaxBytes": 231276544,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -42599,9 +42599,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -43030,7 +43030,7 @@
       "virtualSeconds": 130.055,
       "overhead": {
         "diagnosticReads": 195,
-        "localInspectionMs": 202.13429099999848,
+        "localInspectionMs": 280.8027880000591,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -43788,9 +43788,9 @@
             }
           ],
           "unit": "millisecond",
-          "value": "2857.446572999993748562",
+          "value": "1555.922126999968865342",
           "exact": {
-            "numerator": "1428723286499996874281",
+            "numerator": "777961063499984432671",
             "denominator": "500000000000000000"
           }
         },
@@ -44739,10 +44739,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "1879.673656999999354",
+              "value": "1167.565168999979503",
               "exact": {
-                "numerator": "939836828499999677",
-                "denominator": "500000000000000"
+                "numerator": "1167565168999979503",
+                "denominator": "1000000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -44983,7 +44983,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 194248704,
+          "sampledRssMaxBytes": 299794432,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -45196,10 +45196,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "63.649916999995184892",
+              "value": "19.66808299999684088",
               "exact": {
-                "numerator": "15912479249998796223",
-                "denominator": "250000000000000000"
+                "numerator": "245851037499960511",
+                "denominator": "12500000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -45311,7 +45311,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 198836224,
+          "sampledRssMaxBytes": 297828352,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -45528,10 +45528,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "8.47899999998844567",
+              "value": "17.908916999964275962",
               "exact": {
-                "numerator": "847899999998844567",
-                "denominator": "100000000000000000"
+                "numerator": "8954458499982137981",
+                "denominator": "500000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -45697,7 +45697,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 198836224,
+          "sampledRssMaxBytes": 297779200,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -45978,10 +45978,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "10.070415999998659",
+              "value": "19.054126000002725",
               "exact": {
-                "numerator": "10070415999998659",
-                "denominator": "1000000000000000"
+                "numerator": "762165040000109",
+                "denominator": "40000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -46060,7 +46060,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 182157312,
+          "sampledRssMaxBytes": 241090560,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -46384,9 +46384,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "841.0357080000103",
+              "value": "292.9072080000187",
               "exact": {
-                "numerator": "8410357080000103",
+                "numerator": "2929072080000187",
                 "denominator": "10000000000000"
               }
             },
@@ -46553,7 +46553,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 198836224,
+          "sampledRssMaxBytes": 297779200,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -46765,10 +46765,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "19.471416000000318",
+              "value": "23.779165999992983",
               "exact": {
-                "numerator": "9735708000000159",
-                "denominator": "500000000000000"
+                "numerator": "23779165999992983",
+                "denominator": "1000000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -46934,7 +46934,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 158564352,
+          "sampledRssMaxBytes": 252461056,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -47096,17 +47096,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "35.066459000001487",
+              "value": "15.0394580000138375",
               "exact": {
-                "numerator": "35066459000001487",
-                "denominator": "1000000000000000"
+                "numerator": "1203156640001107",
+                "denominator": "80000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 198606848,
+          "sampledRssMaxBytes": 303726592,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -47865,9 +47865,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -48520,7 +48520,7 @@
       "virtualSeconds": 179.55,
       "overhead": {
         "diagnosticReads": 1601,
-        "localInspectionMs": 3084.3782980000105,
+        "localInspectionMs": 1290.8259150001104,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -49277,9 +49277,9 @@
             }
           ],
           "unit": "millisecond",
-          "value": "521.894753999979001895",
+          "value": "289.465544000122467855",
           "exact": {
-            "numerator": "104378950799995800379",
+            "numerator": "57893108800024493571",
             "denominator": "200000000000000000"
           }
         },
@@ -50228,9 +50228,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "231.039831999994931",
+              "value": "119.065709000104109",
               "exact": {
-                "numerator": "231039831999994931",
+                "numerator": "119065709000104109",
                 "denominator": "1000000000000000"
               }
             },
@@ -50472,7 +50472,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 187875328,
+          "sampledRssMaxBytes": 318390272,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -50685,10 +50685,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "37.283834999987449339",
+              "value": "21.152208999992580514",
               "exact": {
-                "numerator": "37283834999987449339",
-                "denominator": "1000000000000000000"
+                "numerator": "10576104499996290257",
+                "denominator": "500000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -50800,7 +50800,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 181911552,
+          "sampledRssMaxBytes": 316293120,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -51017,10 +51017,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "13.636667999999190556",
+              "value": "8.703082999971229341",
               "exact": {
-                "numerator": "3409166999999797639",
-                "denominator": "250000000000000000"
+                "numerator": "8703082999971229341",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -51186,7 +51186,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 187908096,
+          "sampledRssMaxBytes": 318406656,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -51467,9 +51467,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "13.287709000003815",
+              "value": "8.422500999993645",
               "exact": {
-                "numerator": "2657541800000763",
+                "numerator": "1684500199998729",
                 "denominator": "200000000000000"
               }
             },
@@ -51549,7 +51549,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 187187200,
+          "sampledRssMaxBytes": 310362112,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -51873,10 +51873,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "182.22425099999236",
+              "value": "105.70804100003443",
               "exact": {
-                "numerator": "4555606274999809",
-                "denominator": "25000000000000"
+                "numerator": "10570804100003443",
+                "denominator": "100000000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -52042,7 +52042,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 181911552,
+          "sampledRssMaxBytes": 316293120,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -52182,10 +52182,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "16.49804199999926",
+              "value": "8.340792000002693",
               "exact": {
-                "numerator": "824902099999963",
-                "denominator": "50000000000000"
+                "numerator": "8340792000002693",
+                "denominator": "1000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -52279,7 +52279,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 158777344,
+          "sampledRssMaxBytes": 317161472,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -52443,17 +52443,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "27.924417000001996",
+              "value": "18.073209000023781",
               "exact": {
-                "numerator": "6981104250000499",
-                "denominator": "250000000000000"
+                "numerator": "18073209000023781",
+                "denominator": "1000000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 158744576,
+          "sampledRssMaxBytes": 317161472,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -53212,9 +53212,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -53643,7 +53643,7 @@
       "virtualSeconds": 125.6,
       "overhead": {
         "diagnosticReads": 62,
-        "localInspectionMs": 206.48108199999842,
+        "localInspectionMs": 122.54020799987484,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -54400,10 +54400,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "559.442998999984408865",
+          "value": "273.381170000211562188",
           "exact": {
-            "numerator": "111888599799996881773",
-            "denominator": "200000000000000000"
+            "numerator": "68345292500052890547",
+            "denominator": "250000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -55351,10 +55351,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "254.056039999995845",
+              "value": "121.51120900013484",
               "exact": {
-                "numerator": "50811207999999169",
-                "denominator": "200000000000000"
+                "numerator": "3037780225003371",
+                "denominator": "25000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -55595,7 +55595,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 146358272,
+          "sampledRssMaxBytes": 331120640,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -55808,10 +55808,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "33.971832999988691978",
+              "value": "20.085166000062599229",
               "exact": {
-                "numerator": "16985916499994345989",
-                "denominator": "500000000000000000"
+                "numerator": "20085166000062599229",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -55923,7 +55923,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 144900096,
+          "sampledRssMaxBytes": 328843264,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -56140,9 +56140,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "14.986959999994724887",
+              "value": "6.845585000031860959",
               "exact": {
-                "numerator": "14986959999994724887",
+                "numerator": "6845585000031860959",
                 "denominator": "1000000000000000000"
               }
             },
@@ -56309,7 +56309,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 144867328,
+          "sampledRssMaxBytes": 331137024,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -56590,10 +56590,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "14.98316600000544",
+              "value": "8.648332999990089",
               "exact": {
-                "numerator": "46822393750017",
-                "denominator": "3125000000000"
+                "numerator": "8648332999990089",
+                "denominator": "1000000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -56672,7 +56672,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 140115968,
+          "sampledRssMaxBytes": 323092480,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -56996,9 +56996,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "201.35962599999766",
+              "value": "91.38554200000362",
               "exact": {
-                "numerator": "10067981299999883",
+                "numerator": "4569277100000181",
                 "denominator": "50000000000000"
               }
             },
@@ -57165,7 +57165,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 144867328,
+          "sampledRssMaxBytes": 328843264,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -57305,10 +57305,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "8.711374999998952",
+              "value": "8.705584000010276",
               "exact": {
-                "numerator": "1088921874999869",
-                "denominator": "125000000000000"
+                "numerator": "2176396000002569",
+                "denominator": "250000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -57402,7 +57402,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 147914752,
+          "sampledRssMaxBytes": 329695232,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -57566,17 +57566,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "31.373999000003095",
+              "value": "16.199750999978277",
               "exact": {
-                "numerator": "6274799800000619",
-                "denominator": "200000000000000"
+                "numerator": "16199750999978277",
+                "denominator": "1000000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 147406848,
+          "sampledRssMaxBytes": 329695232,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -58335,9 +58335,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -58766,7 +58766,7 @@
       "virtualSeconds": 125.6,
       "overhead": {
         "diagnosticReads": 63,
-        "localInspectionMs": 183.3543340000033,
+        "localInspectionMs": 110.81474899989553,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -59524,10 +59524,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "499.138214999969941203",
+          "value": "408.983368999994128594",
           "exact": {
-            "numerator": "499138214999969941203",
-            "denominator": "1000000000000000000"
+            "numerator": "204491684499997064297",
+            "denominator": "500000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -60495,10 +60495,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "236.13079199998174",
+              "value": "183.757749000011247",
               "exact": {
-                "numerator": "11806539599999087",
-                "denominator": "50000000000000"
+                "numerator": "183757749000011247",
+                "denominator": "1000000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -60739,7 +60739,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 159318016,
+          "sampledRssMaxBytes": 343228416,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -60952,10 +60952,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "20.230164999993576571",
+              "value": "19.53254199997172655",
               "exact": {
-                "numerator": "20230164999993576571",
-                "denominator": "1000000000000000000"
+                "numerator": "390650839999434531",
+                "denominator": "20000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -61067,7 +61067,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 157941760,
+          "sampledRssMaxBytes": 343080960,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -61284,10 +61284,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "27.758837999994284632",
+              "value": "24.048871000035433044",
               "exact": {
-                "numerator": "3469854749999285579",
-                "denominator": "125000000000000000"
+                "numerator": "6012217750008858261",
+                "denominator": "250000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -61473,7 +61473,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 158826496,
+          "sampledRssMaxBytes": 342999040,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -61754,10 +61754,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "32.152584000010394",
+              "value": "27.267541000008351",
               "exact": {
-                "numerator": "16076292000005197",
-                "denominator": "500000000000000"
+                "numerator": "27267541000008351",
+                "denominator": "1000000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -61836,7 +61836,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 158334976,
+          "sampledRssMaxBytes": 336707584,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -62160,9 +62160,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "98.76220999998623",
+              "value": "93.76504199995543",
               "exact": {
-                "numerator": "9876220999998623",
+                "numerator": "9376504199995543",
                 "denominator": "100000000000000"
               }
             },
@@ -62329,7 +62329,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 157941760,
+          "sampledRssMaxBytes": 342999040,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -62541,10 +62541,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "29.238417000000482",
+              "value": "20.217499999998835",
               "exact": {
-                "numerator": "14619208500000241",
-                "denominator": "500000000000000"
+                "numerator": "4043499999999767",
+                "denominator": "200000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -62730,7 +62730,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 156991488,
+          "sampledRssMaxBytes": 344817664,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -62892,9 +62892,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "54.865209000003234",
+              "value": "40.394124000013106",
               "exact": {
-                "numerator": "27432604500001617",
+                "numerator": "20197062000006553",
                 "denominator": "500000000000000"
               }
             }
@@ -62902,7 +62902,7 @@
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 155910144,
+          "sampledRssMaxBytes": 344834048,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -63661,9 +63661,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -64144,7 +64144,7 @@
       "virtualSeconds": 256.55,
       "overhead": {
         "diagnosticReads": 86,
-        "localInspectionMs": 187.68299800003297,
+        "localInspectionMs": 152.7261690000887,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -64902,10 +64902,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "514.42170900000200961",
+          "value": "409.313122999679763595",
           "exact": {
-            "numerator": "51442170900000200961",
-            "denominator": "100000000000000000"
+            "numerator": "81862624599935952719",
+            "denominator": "200000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -65873,10 +65873,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "240.568543000001228",
+              "value": "186.893787999899359",
               "exact": {
-                "numerator": "60142135750000307",
-                "denominator": "250000000000000"
+                "numerator": "186893787999899359",
+                "denominator": "1000000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -66117,7 +66117,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 160874496,
+          "sampledRssMaxBytes": 364183552,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -66330,9 +66330,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "19.915458999996189321",
+              "value": "20.625542000023415527",
               "exact": {
-                "numerator": "19915458999996189321",
+                "numerator": "20625542000023415527",
                 "denominator": "1000000000000000000"
               }
             },
@@ -66445,7 +66445,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 160874496,
+          "sampledRssMaxBytes": 364134400,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -66662,10 +66662,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "29.899375000022701289",
+              "value": "25.499332999868784068",
               "exact": {
-                "numerator": "29899375000022701289",
-                "denominator": "1000000000000000000"
+                "numerator": "6374833249967196017",
+                "denominator": "250000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -66851,7 +66851,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 160858112,
+          "sampledRssMaxBytes": 363544576,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -67132,10 +67132,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "29.068915999989258",
+              "value": "27.867709999962245",
               "exact": {
-                "numerator": "14534457999994629",
-                "denominator": "500000000000000"
+                "numerator": "5573541999992449",
+                "denominator": "200000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -67214,7 +67214,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 156090368,
+          "sampledRssMaxBytes": 359153664,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -67538,10 +67538,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "105.9142090000023",
+              "value": "92.29408299989882",
               "exact": {
-                "numerator": "1059142090000023",
-                "denominator": "10000000000000"
+                "numerator": "4614704149994941",
+                "denominator": "50000000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -67707,7 +67707,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 160858112,
+          "sampledRssMaxBytes": 363544576,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -67919,10 +67919,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "27.314582999992127",
+              "value": "24.093167000013636",
               "exact": {
-                "numerator": "27314582999992127",
-                "denominator": "1000000000000000"
+                "numerator": "6023291750003409",
+                "denominator": "250000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -68108,7 +68108,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 161234944,
+          "sampledRssMaxBytes": 364412928,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -68270,17 +68270,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "61.740623999998206",
+              "value": "32.039500000013504",
               "exact": {
-                "numerator": "30870311999999103",
-                "denominator": "500000000000000"
+                "numerator": "500617187500211",
+                "denominator": "15625000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 161284096,
+          "sampledRssMaxBytes": 365133824,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -69039,9 +69039,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -69522,7 +69522,7 @@
       "virtualSeconds": 256.55,
       "overhead": {
         "diagnosticReads": 87,
-        "localInspectionMs": 204.49258200000622,
+        "localInspectionMs": 159.37500000026193,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -70280,10 +70280,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "332.862162000019453239",
+          "value": "277.911084999941520845",
           "exact": {
-            "numerator": "332862162000019453239",
-            "denominator": "1000000000000000000"
+            "numerator": "55582216999988304169",
+            "denominator": "200000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -71233,10 +71233,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "116.269665999992869",
+              "value": "79.529166999971492",
               "exact": {
-                "numerator": "116269665999992869",
-                "denominator": "1000000000000000"
+                "numerator": "19882291749992873",
+                "denominator": "250000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -71477,7 +71477,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 171966464,
+          "sampledRssMaxBytes": 395296768,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -71690,10 +71690,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "23.97570799999812098",
+              "value": "19.260707999928854593",
               "exact": {
-                "numerator": "1198785399999906049",
-                "denominator": "50000000000000000"
+                "numerator": "19260707999928854593",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -71805,7 +71805,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 169164800,
+          "sampledRssMaxBytes": 373080064,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -72022,10 +72022,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "18.366668000009667259",
+              "value": "18.879543000046397252",
               "exact": {
-                "numerator": "18366668000009667259",
-                "denominator": "1000000000000000000"
+                "numerator": "4719885750011599313",
+                "denominator": "250000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -72211,7 +72211,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 171966464,
+          "sampledRssMaxBytes": 373080064,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -72492,10 +72492,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "18.840082999995502",
+              "value": "18.280374999972991",
               "exact": {
-                "numerator": "9420041499997751",
-                "denominator": "500000000000000"
+                "numerator": "18280374999972991",
+                "denominator": "1000000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -72574,7 +72574,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 169836544,
+          "sampledRssMaxBytes": 373014528,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -72898,10 +72898,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "111.68224700002611",
+              "value": "91.7915009999997",
               "exact": {
-                "numerator": "11168224700002611",
-                "denominator": "100000000000000"
+                "numerator": "917915009999997",
+                "denominator": "10000000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -73067,7 +73067,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 169164800,
+          "sampledRssMaxBytes": 362512384,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -73315,9 +73315,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "18.253166000002238",
+              "value": "25.898000000015598",
               "exact": {
-                "numerator": "9126583000001119",
+                "numerator": "12949000000007799",
                 "denominator": "500000000000000"
               }
             },
@@ -73504,7 +73504,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 167149568,
+          "sampledRssMaxBytes": 373096448,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -73665,17 +73665,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "25.474623999994946",
+              "value": "24.271791000006488",
               "exact": {
-                "numerator": "12737311999997473",
-                "denominator": "500000000000000"
+                "numerator": "3033973875000811",
+                "denominator": "125000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 169345024,
+          "sampledRssMaxBytes": 373096448,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -74434,9 +74434,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -74860,7 +74860,7 @@
       "virtualSeconds": 194.321,
       "overhead": {
         "diagnosticReads": 63,
-        "localInspectionMs": 159.2945029999828,
+        "localInspectionMs": 125.25116599997273,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -75619,10 +75619,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "436.100291999966417718",
+          "value": "256.147251000045795785",
           "exact": {
-            "numerator": "218050145999983208859",
-            "denominator": "500000000000000000"
+            "numerator": "51229450200009159157",
+            "denominator": "200000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -76572,10 +76572,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "144.871000999977692",
+              "value": "75.80437500003609",
               "exact": {
-                "numerator": "36217750249994423",
-                "denominator": "250000000000000"
+                "numerator": "7580437500003609",
+                "denominator": "100000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -76816,7 +76816,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 180355072,
+          "sampledRssMaxBytes": 367017984,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -77029,9 +77029,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "29.549039999990782223",
+              "value": "18.799124999961350133",
               "exact": {
-                "numerator": "29549039999990782223",
+                "numerator": "18799124999961350133",
                 "denominator": "1000000000000000000"
               }
             },
@@ -77144,7 +77144,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 177848320,
+          "sampledRssMaxBytes": 367017984,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -77361,10 +77361,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "16.397915000001376495",
+              "value": "15.460334000032162152",
               "exact": {
-                "numerator": "3279583000000275299",
-                "denominator": "200000000000000000"
+                "numerator": "1932541750004020269",
+                "denominator": "125000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -77550,7 +77550,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 177848320,
+          "sampledRssMaxBytes": 367017984,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -77831,10 +77831,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "17.84416699999565",
+              "value": "16.360124999977416",
               "exact": {
-                "numerator": "356883339999913",
-                "denominator": "20000000000000"
+                "numerator": "2045015624997177",
+                "denominator": "125000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -77913,7 +77913,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 177733632,
+          "sampledRssMaxBytes": 366182400,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -78237,10 +78237,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "122.1817929999961",
+              "value": "86.45679200001177",
               "exact": {
-                "numerator": "1221817929999961",
-                "denominator": "10000000000000"
+                "numerator": "8645679200001177",
+                "denominator": "100000000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -78406,7 +78406,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 175980544,
+          "sampledRssMaxBytes": 367017984,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -78654,10 +78654,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "59.777207999999515",
+              "value": "22.693667000014102",
               "exact": {
-                "numerator": "11955441599999903",
-                "denominator": "200000000000000"
+                "numerator": "11346833500007051",
+                "denominator": "500000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -78843,7 +78843,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 178192384,
+          "sampledRssMaxBytes": 365821952,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -79004,17 +79004,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "45.479168000005302",
+              "value": "20.5728330000129055",
               "exact": {
-                "numerator": "22739584000002651",
-                "denominator": "500000000000000"
+                "numerator": "41145666000025811",
+                "denominator": "2000000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 177766400,
+          "sampledRssMaxBytes": 367951872,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -79773,9 +79773,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -80199,7 +80199,7 @@
       "virtualSeconds": 194.321,
       "overhead": {
         "diagnosticReads": 64,
-        "localInspectionMs": 160.45462500003487,
+        "localInspectionMs": 111.48079199998756,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -80958,10 +80958,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "330.292541999995593717",
+          "value": "271.20174800007953026",
           "exact": {
-            "numerator": "330292541999995593717",
-            "denominator": "1000000000000000000"
+            "numerator": "13560087400003976513",
+            "denominator": "50000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -81911,9 +81911,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "102.831875999996554",
+              "value": "92.693750000005822",
               "exact": {
-                "numerator": "51415937999998277",
+                "numerator": "46346875000002911",
                 "denominator": "500000000000000"
               }
             },
@@ -82155,7 +82155,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 178290688,
+          "sampledRssMaxBytes": 373325824,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -82368,9 +82368,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "18.956291000002237929",
+              "value": "18.831917000061367059",
               "exact": {
-                "numerator": "18956291000002237929",
+                "numerator": "18831917000061367059",
                 "denominator": "1000000000000000000"
               }
             },
@@ -82483,7 +82483,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 181190656,
+          "sampledRssMaxBytes": 372228096,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -82700,10 +82700,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "17.100544000000809788",
+              "value": "15.575623000040650201",
               "exact": {
-                "numerator": "4275136000000202447",
-                "denominator": "250000000000000000"
+                "numerator": "15575623000040650201",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -82889,7 +82889,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 181157888,
+          "sampledRssMaxBytes": 372228096,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -83170,10 +83170,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "18.421791999993729",
+              "value": "17.70449999999255",
               "exact": {
-                "numerator": "18421791999993729",
-                "denominator": "1000000000000000"
+                "numerator": "354089999999851",
+                "denominator": "20000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -83252,7 +83252,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 178388992,
+          "sampledRssMaxBytes": 370475008,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -83576,9 +83576,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "122.48795600000449",
+              "value": "83.94624900000053",
               "exact": {
-                "numerator": "12248795600000449",
+                "numerator": "8394624900000053",
                 "denominator": "100000000000000"
               }
             },
@@ -83745,7 +83745,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 181157888,
+          "sampledRssMaxBytes": 372228096,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -83993,10 +83993,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "22.776791999996931",
+              "value": "22.507166999974288",
               "exact": {
-                "numerator": "22776791999996931",
-                "denominator": "1000000000000000"
+                "numerator": "1406697937498393",
+                "denominator": "62500000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -84182,7 +84182,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 179142656,
+          "sampledRssMaxBytes": 370966528,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -84343,17 +84343,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "27.717291000000842",
+              "value": "19.942542000004323",
               "exact": {
-                "numerator": "13858645500000421",
-                "denominator": "500000000000000"
+                "numerator": "19942542000004323",
+                "denominator": "1000000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 178520064,
+          "sampledRssMaxBytes": 372408320,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -85112,9 +85112,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -85546,7 +85546,7 @@
       "virtualSeconds": 194.091,
       "overhead": {
         "diagnosticReads": 63,
-        "localInspectionMs": 170.38603999999032,
+        "localInspectionMs": 127.7745049999794,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -86305,10 +86305,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "412.517667999993138316",
+          "value": "309.701000000059133433",
           "exact": {
-            "numerator": "103129416999998284579",
-            "denominator": "250000000000000000"
+            "numerator": "309701000000059133433",
+            "denominator": "1000000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -87256,10 +87256,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "219.511126999997942",
+              "value": "159.031334000086644",
               "exact": {
-                "numerator": "109755563499998971",
-                "denominator": "500000000000000"
+                "numerator": "39757833500021661",
+                "denominator": "250000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -87500,7 +87500,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 179699712,
+          "sampledRssMaxBytes": 380665856,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -87713,10 +87713,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "28.930249999997612908",
+              "value": "18.737750000029336392",
               "exact": {
-                "numerator": "7232562499999403227",
-                "denominator": "250000000000000000"
+                "numerator": "2342218750003667049",
+                "denominator": "125000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -87828,7 +87828,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 178749440,
+          "sampledRssMaxBytes": 375881728,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -88045,10 +88045,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.811624999994819408",
+              "value": "7.922457999957260041",
               "exact": {
-                "numerator": "613226562499676213",
-                "denominator": "62500000000000000"
+                "numerator": "7922457999957260041",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -88214,7 +88214,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 179240960,
+          "sampledRssMaxBytes": 375390208,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -88495,9 +88495,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "13.889125000001513",
+              "value": "9.497248999978183",
               "exact": {
-                "numerator": "13889125000001513",
+                "numerator": "9497248999978183",
                 "denominator": "1000000000000000"
               }
             },
@@ -88577,7 +88577,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 178257920,
+          "sampledRssMaxBytes": 373669888,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -88901,10 +88901,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "98.31253999999899",
+              "value": "88.18216799999936",
               "exact": {
-                "numerator": "9831253999999899",
-                "denominator": "100000000000000"
+                "numerator": "137784637499999",
+                "denominator": "1562500000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -89070,7 +89070,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 178733056,
+          "sampledRssMaxBytes": 375390208,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -89210,10 +89210,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "12.694959000000381",
+              "value": "9.103000000002794",
               "exact": {
-                "numerator": "12694959000000381",
-                "denominator": "1000000000000000"
+                "numerator": "4551500000001397",
+                "denominator": "500000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -89307,7 +89307,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 173031424,
+          "sampledRssMaxBytes": 375947264,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -89471,17 +89471,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "29.36804200000188",
+              "value": "17.227041000005556",
               "exact": {
-                "numerator": "734201050000047",
-                "denominator": "25000000000000"
+                "numerator": "4306760250001389",
+                "denominator": "250000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 173015040,
+          "sampledRssMaxBytes": 375930880,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -90240,9 +90240,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -90695,7 +90695,7 @@
       "virtualSeconds": 126.49,
       "overhead": {
         "diagnosticReads": 85,
-        "localInspectionMs": 173.05416499998682,
+        "localInspectionMs": 128.42924899994978,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -91452,10 +91452,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "467.23591599999054079",
+          "value": "310.496544999798058986",
           "exact": {
-            "numerator": "46723591599999054079",
-            "denominator": "100000000000000000"
+            "numerator": "155248272499899029493",
+            "denominator": "500000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -92403,10 +92403,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "232.23091599997133",
+              "value": "159.506498999864558",
               "exact": {
-                "numerator": "23223091599997133",
-                "denominator": "100000000000000"
+                "numerator": "79753249499932279",
+                "denominator": "500000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -92647,7 +92647,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 163020800,
+          "sampledRssMaxBytes": 380026880,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -92860,10 +92860,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "25.782040999998571204",
+              "value": "18.834540999989258327",
               "exact": {
-                "numerator": "6445510249999642801",
-                "denominator": "250000000000000000"
+                "numerator": "18834540999989258327",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -92975,7 +92975,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 158875648,
+          "sampledRssMaxBytes": 379977728,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -93192,10 +93192,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "11.147250000023632586",
+              "value": "6.272545000014361059",
               "exact": {
-                "numerator": "5573625000011816293",
-                "denominator": "500000000000000000"
+                "numerator": "6272545000014361059",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -93361,7 +93361,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 159203328,
+          "sampledRssMaxBytes": 379977728,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -93642,10 +93642,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.703332999997656",
+              "value": "8.290291999990586",
               "exact": {
-                "numerator": "1212916624999707",
-                "denominator": "125000000000000"
+                "numerator": "4145145999995293",
+                "denominator": "500000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -93724,7 +93724,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 157204480,
+          "sampledRssMaxBytes": 377798656,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -94048,10 +94048,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "159.15295899998455",
+              "value": "94.11183399995207",
               "exact": {
-                "numerator": "3183059179999691",
-                "denominator": "20000000000000"
+                "numerator": "9411183399995207",
+                "denominator": "100000000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -94217,7 +94217,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 158875648,
+          "sampledRssMaxBytes": 379977728,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -94357,10 +94357,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "8.451417000003858",
+              "value": "8.867124999989755",
               "exact": {
-                "numerator": "4225708500001929",
-                "denominator": "500000000000000"
+                "numerator": "1773424999997951",
+                "denominator": "200000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -94454,7 +94454,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 162594816,
+          "sampledRssMaxBytes": 380583936,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -94618,17 +94618,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "20.768000000010943",
+              "value": "14.6137089999974706",
               "exact": {
-                "numerator": "20768000000010943",
-                "denominator": "1000000000000000"
+                "numerator": "73068544999987353",
+                "denominator": "5000000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 162594816,
+          "sampledRssMaxBytes": 380583936,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -95387,9 +95387,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -95842,7 +95842,7 @@
       "virtualSeconds": 126.49,
       "overhead": {
         "diagnosticReads": 86,
-        "localInspectionMs": 185.06133300001966,
+        "localInspectionMs": 126.00204200009466,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -96616,10 +96616,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "495.810461999848486934",
+          "value": "302.043798000056992024",
           "exact": {
-            "numerator": "247905230999924243467",
-            "denominator": "500000000000000000"
+            "numerator": "37755474750007124003",
+            "denominator": "125000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -97572,10 +97572,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "205.712665999919408",
+              "value": "142.903584000072441",
               "exact": {
-                "numerator": "12857041624994963",
-                "denominator": "62500000000000"
+                "numerator": "142903584000072441",
+                "denominator": "1000000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -97816,7 +97816,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 168312832,
+          "sampledRssMaxBytes": 383123456,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -98034,9 +98034,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "63.726333999991765753",
+              "value": "33.405417000059970177",
               "exact": {
-                "numerator": "63726333999991765753",
+                "numerator": "33405417000059970177",
                 "denominator": "1000000000000000000"
               }
             },
@@ -98172,7 +98172,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 169345024,
+          "sampledRssMaxBytes": 366559232,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -98389,9 +98389,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "10.684751999971922181",
+              "value": "9.797709999984362847",
               "exact": {
-                "numerator": "10684751999971922181",
+                "numerator": "9797709999984362847",
                 "denominator": "1000000000000000000"
               }
             },
@@ -98558,7 +98558,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 169328640,
+          "sampledRssMaxBytes": 383123456,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -98839,10 +98839,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.116374999997788",
+              "value": "8.268375999992713",
               "exact": {
-                "numerator": "2279093749999447",
-                "denominator": "250000000000000"
+                "numerator": "8268375999992713",
+                "denominator": "1000000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -98921,7 +98921,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 160645120,
+          "sampledRssMaxBytes": 382877696,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -99245,10 +99245,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "172.69204299997364",
+              "value": "86.3240859999496",
               "exact": {
-                "numerator": "4317301074999341",
-                "denominator": "25000000000000"
+                "numerator": "107905107499937",
+                "denominator": "1250000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -99414,7 +99414,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 169328640,
+          "sampledRssMaxBytes": 366559232,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -99554,9 +99554,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "8.616125000000466",
+              "value": "7.178625000000466",
               "exact": {
-                "numerator": "4308062500000233",
+                "numerator": "3589312500000233",
                 "denominator": "500000000000000"
               }
             },
@@ -99651,7 +99651,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 166281216,
+          "sampledRssMaxBytes": 366510080,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -99815,9 +99815,9 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "25.262166999993497",
+              "value": "14.165999999997439",
               "exact": {
-                "numerator": "25262166999993497",
+                "numerator": "14165999999997439",
                 "denominator": "1000000000000000"
               }
             }
@@ -99825,7 +99825,7 @@
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 168558592,
+          "sampledRssMaxBytes": 367083520,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -100584,9 +100584,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -101039,7 +101039,7 @@
       "virtualSeconds": 157.5,
       "overhead": {
         "diagnosticReads": 87,
-        "localInspectionMs": 184.4980400000495,
+        "localInspectionMs": 126.06574499994167,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -101795,10 +101795,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "315.512372000026520924",
+          "value": "300.058373999956526141",
           "exact": {
-            "numerator": "78878093000006630231",
-            "denominator": "250000000000000000"
+            "numerator": "300058373999956526141",
+            "denominator": "1000000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -102782,10 +102782,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "134.472791000051077",
+              "value": "137.633876999956555",
               "exact": {
-                "numerator": "134472791000051077",
-                "denominator": "1000000000000000"
+                "numerator": "27526775399991311",
+                "denominator": "200000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -103026,7 +103026,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 179601408,
+          "sampledRssMaxBytes": 370786304,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -103239,10 +103239,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "18.483081999991554632",
+              "value": "18.67245800001546727",
               "exact": {
-                "numerator": "2310385249998944329",
-                "denominator": "125000000000000000"
+                "numerator": "1867245800001546727",
+                "denominator": "100000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -103354,7 +103354,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 179208192,
+          "sampledRssMaxBytes": 369655808,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -103571,10 +103571,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "7.575042999946162792",
+              "value": "7.895664999930886271",
               "exact": {
-                "numerator": "946880374993270349",
-                "denominator": "125000000000000000"
+                "numerator": "7895664999930886271",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -103740,7 +103740,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 179191808,
+          "sampledRssMaxBytes": 369655808,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -104021,10 +104021,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "8.489207999999053",
+              "value": "7.980042000010144",
               "exact": {
-                "numerator": "8489207999999053",
-                "denominator": "1000000000000000"
+                "numerator": "249376312500317",
+                "denominator": "31250000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -104103,7 +104103,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 169082880,
+          "sampledRssMaxBytes": 368410624,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -104432,10 +104432,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "108.514166000037224",
+              "value": "105.50962300004903",
               "exact": {
-                "numerator": "13564270750004653",
-                "denominator": "125000000000000"
+                "numerator": "10550962300004903",
+                "denominator": "100000000000000"
               }
             },
             "provider.googledrive.httpErrors": {
@@ -104619,7 +104619,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 179175424,
+          "sampledRssMaxBytes": 369655808,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -104759,10 +104759,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "7.4942079999891575",
+              "value": "6.631416999996873",
               "exact": {
-                "numerator": "2997683199995663",
-                "denominator": "400000000000000"
+                "numerator": "6631416999996873",
+                "denominator": "1000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -104856,7 +104856,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 177160192,
+          "sampledRssMaxBytes": 369360896,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -105020,17 +105020,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "30.483874000012292",
+              "value": "15.7352919999975706",
               "exact": {
-                "numerator": "7620968500003073",
-                "denominator": "250000000000000"
+                "numerator": "78676459999987853",
+                "denominator": "5000000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 180617216,
+          "sampledRssMaxBytes": 370409472,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -105789,9 +105789,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -106240,7 +106240,7 @@
       "virtualSeconds": 157.525,
       "overhead": {
         "diagnosticReads": 90,
-        "localInspectionMs": 181.5134639999742,
+        "localInspectionMs": 146.70404099998996,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -106996,10 +106996,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "358.288459999996123746",
+          "value": "298.070207000040676484",
           "exact": {
-            "numerator": "179144229999998061873",
-            "denominator": "500000000000000000"
+            "numerator": "74517551750010169121",
+            "denominator": "250000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -107983,10 +107983,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "165.731000999992834",
+              "value": "135.363707000011345",
               "exact": {
-                "numerator": "82865500499996417",
-                "denominator": "500000000000000"
+                "numerator": "27072741400002269",
+                "denominator": "200000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -108227,7 +108227,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 176799744,
+          "sampledRssMaxBytes": 376422400,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -108440,10 +108440,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "20.139416999998503452",
+              "value": "17.835251000069547739",
               "exact": {
-                "numerator": "5034854249999625863",
-                "denominator": "250000000000000000"
+                "numerator": "17835251000069547739",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -108555,7 +108555,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 176914432,
+          "sampledRssMaxBytes": 375291904,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -108772,10 +108772,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "8.302960000000893794",
+              "value": "7.733875000005354745",
               "exact": {
-                "numerator": "4151480000000446897",
-                "denominator": "500000000000000000"
+                "numerator": "1546775000001070949",
+                "denominator": "200000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -108941,7 +108941,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 176881664,
+          "sampledRssMaxBytes": 375291904,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -109222,10 +109222,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "7.465416999999434",
+              "value": "7.908250000007683",
               "exact": {
-                "numerator": "3732708499999717",
-                "denominator": "500000000000000"
+                "numerator": "7908250000007683",
+                "denominator": "1000000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -109304,7 +109304,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 174915584,
+          "sampledRssMaxBytes": 372244480,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -109633,10 +109633,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "113.893915999986346",
+              "value": "107.86733299994375",
               "exact": {
-                "numerator": "56946957999993173",
-                "denominator": "500000000000000"
+                "numerator": "17258773279991",
+                "denominator": "160000000000"
               }
             },
             "provider.dropbox.httpErrors": {
@@ -109820,7 +109820,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 176881664,
+          "sampledRssMaxBytes": 375291904,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -109960,10 +109960,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "7.4870000000082655",
+              "value": "7.146749999985332",
               "exact": {
-                "numerator": "14974000000016531",
-                "denominator": "2000000000000000"
+                "numerator": "1786687499996333",
+                "denominator": "250000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -110057,7 +110057,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 174964736,
+          "sampledRssMaxBytes": 374538240,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -110221,17 +110221,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "35.268749000009847",
+              "value": "14.215041000017664",
               "exact": {
-                "numerator": "35268749000009847",
-                "denominator": "1000000000000000"
+                "numerator": "55527503906319",
+                "denominator": "3906250000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 177061888,
+          "sampledRssMaxBytes": 376111104,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -110990,9 +110990,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -111441,7 +111441,7 @@
       "virtualSeconds": 156.625,
       "overhead": {
         "diagnosticReads": 91,
-        "localInspectionMs": 174.6691240000073,
+        "localInspectionMs": 141.71437400009017,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -112197,10 +112197,10 @@
             }
           ],
           "unit": "millisecond",
-          "value": "373.200663000025086355",
+          "value": "302.409126000042309187",
           "exact": {
-            "numerator": "74640132600005017271",
-            "denominator": "200000000000000000"
+            "numerator": "302409126000042309187",
+            "denominator": "1000000000000000000"
           }
         },
         "http.requestContentBytes": {
@@ -113166,10 +113166,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "163.972955999997795",
+              "value": "135.873503999988316",
               "exact": {
-                "numerator": "32794591199999559",
-                "denominator": "200000000000000"
+                "numerator": "33968375999997079",
+                "denominator": "250000000000000"
               }
             },
             "http.responseContentBytes": {
@@ -113410,7 +113410,7 @@
           "origins": [
             "http"
           ],
-          "sampledRssMaxBytes": 186908672,
+          "sampledRssMaxBytes": 377208832,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -113623,10 +113623,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "22.450125000003026789",
+              "value": "18.515582999971230254",
               "exact": {
-                "numerator": "22450125000003026789",
-                "denominator": "1000000000000000000"
+                "numerator": "9257791499985615127",
+                "denominator": "500000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -113738,7 +113738,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 186089472,
+          "sampledRssMaxBytes": 369917952,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -113955,10 +113955,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "9.792499999966821566",
+              "value": "7.675208999979076933",
               "exact": {
-                "numerator": "4896249999983410783",
-                "denominator": "500000000000000000"
+                "numerator": "7675208999979076933",
+                "denominator": "1000000000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -114124,7 +114124,7 @@
           "origins": [
             "firestore"
           ],
-          "sampledRssMaxBytes": 186056704,
+          "sampledRssMaxBytes": 369901568,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -114405,10 +114405,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "6.665875000006054",
+              "value": "8.584041000023717",
               "exact": {
-                "numerator": "3332937500003027",
-                "denominator": "500000000000000"
+                "numerator": "8584041000023717",
+                "denominator": "1000000000000000"
               }
             },
             "rtdb.downloadBytes": {
@@ -114487,7 +114487,7 @@
           "origins": [
             "database"
           ],
-          "sampledRssMaxBytes": 176308224,
+          "sampledRssMaxBytes": 367493120,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -114816,10 +114816,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "133.282540000029254",
+              "value": "109.66753900004551",
               "exact": {
-                "numerator": "66641270000014627",
-                "denominator": "500000000000000"
+                "numerator": "10966753900004551",
+                "denominator": "100000000000000"
               }
             },
             "provider.osf.requestContentBytes": {
@@ -114985,7 +114985,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 186056704,
+          "sampledRssMaxBytes": 369901568,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -115125,10 +115125,10 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "8.129375000004075",
+              "value": "6.698375000007218",
               "exact": {
-                "numerator": "325175000000163",
-                "denominator": "40000000000000"
+                "numerator": "3349187500003609",
+                "denominator": "500000000000000"
               }
             },
             "tasks.billableUnits": {
@@ -115222,7 +115222,7 @@
           "origins": [
             "task"
           ],
-          "sampledRssMaxBytes": 184369152,
+          "sampledRssMaxBytes": 369377280,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -115386,17 +115386,17 @@
                 }
               ],
               "unit": "millisecond",
-              "value": "28.90729200001806",
+              "value": "15.394875000027241",
               "exact": {
-                "numerator": "1445364600000903",
-                "denominator": "50000000000000"
+                "numerator": "15394875000027241",
+                "denominator": "1000000000000000"
               }
             }
           },
           "origins": [
             "schedule"
           ],
-          "sampledRssMaxBytes": 187170816,
+          "sampledRssMaxBytes": 369950720,
           "memoryScope": "Local benchmark process RSS at handler start/end; not allocated cloud memory",
           "observer": {
             "source": "Registered handler observers initialized before scenario delivery",
@@ -116155,9 +116155,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         },
         "unit": "byte",
         "provenance": "derived",
@@ -116606,7 +116606,7 @@
       "virtualSeconds": 156.925,
       "overhead": {
         "diagnosticReads": 92,
-        "localInspectionMs": 192.08625599999505,
+        "localInspectionMs": 140.47170599983656,
         "injectedDelayMs": 0,
         "note": "Unpriced benchmark-only snapshot reads, setup, validation, browser instrumentation and emulator traffic; inspection time excluded from local function samples"
       },
@@ -116968,9 +116968,9 @@
           },
           "sdk": {
             "name": "@google-cloud/firestore",
-            "version": "7.11.6"
+            "version": "6.6.0"
           },
-          "sha256": "b2bd1210bf198a129e67909b2f09367870cebd24e7e5a99eec12798f9b611ed0"
+          "sha256": "08af65067113dbe7154c7fa06b535e563d24169b92c26935b17f33448946e1e2"
         }
       },
       "scenarios": [
@@ -117996,6 +117996,6 @@
         }
       ]
     },
-    "sha256": "d0c05be1a9fdfecc0863fe784f35c9d92577451ebb18dda37c0d91a1bc55b3c1"
+    "sha256": "58c5247176a36236a12049ce79c28b53c6581f04f26f23eedcabbdf4c4681ba6"
   }
 }

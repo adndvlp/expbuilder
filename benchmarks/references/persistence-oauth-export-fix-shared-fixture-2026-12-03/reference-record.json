@@ -1,17 +1,17 @@
 {
   "format": 1,
-  "recordedAt": "2026-12-04T05:20:07.722Z",
-  "reason": "Re-medición de la revisión fde3657 de la referencia de OAuth con el mismo arnés y proveedores simulados que el código actual. Pasaron los 23 escenarios de cada revisión y la comparación estricta obtuvo cero incidencias. Los presupuestos se calcularon desde las mediciones de la revisión de referencia.",
+  "recordedAt": "2026-12-04T06:42:48.635Z",
+  "reason": "Medición de la revisión fde3657 con el arnés actual y el SDK Firestore 6.6.0 fijado en el lockfile de Functions. Pasaron los 23 escenarios. La comparación estricta con la captura de GitHub Actions del commit 4149a55 obtuvo cero incidencias.",
   "source": {
-    "directory": "/private/tmp/expbuilder-ci-repair.CgRxDM/baseline-capture-2",
+    "directory": "/private/tmp/expbuilder-ci-second.gMi9iB/baseline-capture",
     "files": {
       "reference.json": {
-        "bytes": 4633126,
-        "sha256": "437a371dfc65f6990030c081de7d9876d3aea79d116077ccb78d23b07d76b397"
+        "bytes": 4633052,
+        "sha256": "e81b1b4d4e581b4d1aab5b7691e639689663cbc08190be94f2c32bdfaddd0c6d"
       },
       "budget.json": {
-        "bytes": 5438558,
-        "sha256": "a4180f040acde90359dcc3a6874310d8d14a17135895d3166243d59177b13289"
+        "bytes": 10082589,
+        "sha256": "62c381fea2e5f65a5d939e6462da347bbc7549aa96b2b332bc8e10f8ce74928e"
       }
     }
   },

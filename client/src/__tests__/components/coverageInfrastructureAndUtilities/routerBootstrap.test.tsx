@@ -72,6 +72,9 @@ describe("coverage infrastructure: static exports and router bootstrap", () => {
     vi.doMock("../../../pages/Settings/Github/GithubCallback", () => ({
       default: page("github"),
     }));
+    vi.doMock("../../../pages/Settings/components/StorageOAuthReturn", () => ({
+      StorageOAuthReturn: page("storage-oauth"),
+    }));
     vi.doMock("../../../pages/Settings/OsfCallback", () => ({
       default: page("osf"),
     }));
@@ -91,6 +94,7 @@ describe("coverage infrastructure: static exports and router bootstrap", () => {
       "/google-drive-callback",
       "/dropbox-callback",
       "/github-callback",
+      "/oauth/storage/:provider",
       "/oauth/osf/callback",
       "/docs",
       "/home/experiment/:id",

@@ -1,5 +1,5 @@
 # Referencia registrada
 
-Re-medición de la revisión fde3657 de la referencia de OAuth con el mismo arnés y proveedores simulados que el código actual. Pasaron los 23 escenarios de cada revisión y la comparación estricta obtuvo cero incidencias. Los presupuestos se calcularon desde las mediciones de la revisión de referencia.
+Medición de la revisión fde3657 con el arnés actual y el SDK Firestore 6.6.0 fijado en el lockfile de Functions. Pasaron los 23 escenarios. La comparación estricta con la captura de GitHub Actions del commit 4149a55 obtuvo cero incidencias.
 
 Esta captura conserva las mediciones originales; no aprueba su consumo como objetivo.
