@@ -6,6 +6,8 @@ import writeLog from "../logging/write-log.js";
 import MESSAGES from "../../api/messages.js";
 import { getValidToken } from "../../../oauth/index.js";
 import { appendResult } from "../storage.js";
+import { resolveFolderIdentifier } from "../storage/destination.js";
+import { writeSessionMetadata } from "../finalization/write-metadata.js";
 
 /**
  * Endpoint para enviar experimento completo directo al storage (sin Firestore)
@@ -36,10 +38,14 @@ export const apiDataComplete = onRequest({ cors: true }, async (req, res) => {
 
     const exp_data = exp_doc.data();
     const registeredSession = await exp_doc_ref.collection('sessions').doc(sessionId).get();
-    if (registeredSession?.data?.()?.sessionProtocolVersion >= 2) {
+    const session = registeredSession?.data?.();
+    if (session?.deleting) {
+      res.status(410).json({ success: false, message: 'Session is being deleted' }); return;
+    }
+    if (session?.sessionProtocolVersion >= 2) {
       res.status(409).json({ success: false, message: 'Update this publication to use appendEvents and verified completion' }); return;
     }
-    if (!exp_data.active) {
+    if (exp_data.deleting || (!exp_data.active && !exp_data.deletionPending)) {
       res.status(400).json(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
       return;
     }
@@ -96,15 +102,7 @@ export const apiDataComplete = onRequest({ cors: true }, async (req, res) => {
       return;
     }
 
-    const folderIdentifier =
-      storageProvider === "googledrive"
-        ? exp_data.driveFolderId
-        : storageProvider === "dropbox"
-          ? exp_data.dropboxFolder
-          : exp_data.osfUploadLink ||
-            (exp_data.osfComponentId
-              ? `https://files.osf.io/v1/resources/${exp_data.osfComponentId}/providers/osfstorage/`
-              : null);
+    const folderIdentifier = resolveFolderIdentifier(storageProvider, exp_data);
 
     // Con batch=0, NO crear sesión para NINGÚN proveedor
     // El CSV completo se envía directo sin archivo vacío previo
@@ -147,12 +145,9 @@ export const apiDataComplete = onRequest({ cors: true }, async (req, res) => {
       // (state/metadata/createdAt/sessionName were missing previously).
       const nowIso = new Date().toISOString();
       const trialCount = Array.isArray(trialsData) ? trialsData.length : 0;
-      await db
-        .collection("experiments")
-        .doc(experimentID)
-        .collection("session_metadata")
-        .doc(sessionId)
-        .set(
+      await writeSessionMetadata(
+          exp_doc_ref,
+          exp_doc_ref.collection("session_metadata").doc(sessionId),
           {
             sessionId,
             state: "completed",
@@ -177,7 +172,7 @@ export const apiDataComplete = onRequest({ cors: true }, async (req, res) => {
     try {
       const registered = await exp_doc_ref.collection("sessions").doc(sessionId).get();
       if (!registered?.exists) {
-        await exp_doc_ref.set({ sessions: FieldValue.increment(1) }, { merge: true });
+        await writeSessionMetadata(exp_doc_ref, exp_doc_ref, { sessions: FieldValue.increment(1) }, { merge: true });
       }
     } catch (counterErr) {
       console.error(

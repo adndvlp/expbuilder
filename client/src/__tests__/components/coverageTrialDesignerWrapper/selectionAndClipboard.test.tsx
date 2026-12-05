@@ -82,7 +82,7 @@ describe("coverage TrialDesigner wrapper", () => {
     });
 
     fireEvent.click(screen.getByText("run demo"));
-    expect(screen.getByTestId("experiment-preview")).toHaveTextContent(
+    expect(await screen.findByTestId("experiment-preview")).toHaveTextContent(
       "preview:true",
     );
     fireEvent.click(screen.getByText("stop demo"));
@@ -95,11 +95,9 @@ describe("coverage TrialDesigner wrapper", () => {
 
     fireEvent.click(screen.getByText("action autosave"));
     fireEvent.click(screen.getByText("action save"));
-    expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({
-        componentCount: expect.any(Number),
-      }),
-    );
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ componentCount: expect.any(Number) }),
+    ));
 
     fireEvent.click(screen.getByText("canvas context"));
     fireEvent.keyDown(document, { key: "Escape" });

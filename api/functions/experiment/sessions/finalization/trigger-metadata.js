@@ -1,4 +1,5 @@
 import { db } from "../../../app.js";
+import { writeSessionMetadata } from "./write-metadata.js";
 
 export async function saveIndexedDbSessionMetadata({
   experimentID,
@@ -8,12 +9,10 @@ export async function saveIndexedDbSessionMetadata({
   fileUrl,
 }) {
   try {
-    await db
-      .collection("experiments")
-      .doc(experimentID)
-      .collection("session_metadata")
-      .doc(sessionId)
-      .set(
+    const experimentRef = db.collection("experiments").doc(experimentID);
+    await writeSessionMetadata(
+        experimentRef,
+        experimentRef.collection("session_metadata").doc(sessionId),
         {
           sessionId,
           state,
@@ -35,12 +34,8 @@ export async function saveAbandonedNoDataMetadata(
   afterData,
 ) {
   try {
-    await db
-      .collection("experiments")
-      .doc(experimentID)
-      .collection("session_metadata")
-      .doc(sessionId)
-      .set({
+    const experimentRef = db.collection("experiments").doc(experimentID);
+    await writeSessionMetadata(experimentRef, experimentRef.collection("session_metadata").doc(sessionId), {
         sessionId,
         state: "abandoned",
         completedAt: new Date().toISOString(),

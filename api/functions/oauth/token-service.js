@@ -1,10 +1,7 @@
-import fetch from "../utils/fetch-with-timeout.js";
 import { db } from "../app.js";
-import { refreshOSFToken } from "./api/callbacks/osf.js";
 import { refreshAccessToken } from "./refresh.js";
 import { getTokenProvider } from "./token-registry.js";
 import { tokenSnapshot, writeCredentials, classifyStoreError } from "./credential-store.js";
-import { PROVIDER_ENDPOINTS as endpoints } from "../utils/provider-endpoints.js";
 
 const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
 
@@ -22,68 +19,6 @@ function notConnectedResult(provider) {
     error: `User has not connected ${provider}`,
     code: "OAUTH_REAUTH_PENDING",
     retryable: true,
-  };
-}
-
-async function getValidOsfToken(userRef, userData) {
-  const tokenProvider = getTokenProvider("osf");
-  const tokensFieldName = tokenProvider.tokensFieldName;
-  const tokensObject = userData[tokensFieldName];
-
-  if (tokensObject && tokensObject.access_token) {
-    const currentTime = Date.now();
-    const expiresAt = tokensObject.expires_at || 0;
-
-    if (expiresAt > currentTime + 5 * 60 * 1000) {
-      console.log("Using existing valid OSF OAuth token");
-      return validTokenResult(tokensObject.access_token);
-    }
-
-    if (tokensObject.refresh_token) {
-      console.log("OSF OAuth token expired or about to expire, refreshing...");
-      try {
-        const refreshResult = await refreshOSFToken(tokensObject.refresh_token);
-        const updatedTokens = {
-          ...tokensObject,
-          access_token: refreshResult.access_token,
-          expires_at: refreshResult.expires_at,
-        };
-
-        await userRef.update({ [tokensFieldName]: updatedTokens });
-        console.log("OSF OAuth token refreshed successfully");
-        return validTokenResult(refreshResult.access_token, true);
-      } catch (refreshError) {
-        console.error("Failed to refresh OSF OAuth token:", refreshError);
-      }
-    }
-  }
-
-  if (userData.osfToken && userData.osfTokenValid) {
-    try {
-      const checkResp = await fetch(`${endpoints.osf.apiBase}/v2/users/me/`, {
-        method: "GET",
-        headers: { Authorization: `Bearer ${userData.osfToken}` },
-      });
-      if (checkResp.ok) {
-        console.log("Using manual OSF token as fallback (validated)");
-        return validTokenResult(userData.osfToken);
-      }
-      await userRef.update({ osfTokenValid: false });
-      console.warn(
-        "Manual OSF token rejected by API; marked invalid in Firestore",
-      );
-    } catch (checkError) {
-      console.warn(
-        "Could not validate manual OSF token (network error):",
-        checkError.message,
-      );
-    }
-  }
-
-  console.error("User does not have valid OSF token (OAuth or manual)");
-  return {
-    success: false,
-    error: "User has not connected OSF or token is invalid",
   };
 }
 
@@ -136,15 +71,7 @@ async function reconcileCredentials(userRef, provider, snapshot) {
   }
 }
 
-async function getValidProviderToken(provider, uid, userRef, userData) {
-  const tokenProvider = getTokenProvider(provider);
-  if (!tokenProvider?.tokensFieldName) {
-    return {
-      success: false,
-      error: `Unknown provider: ${provider}`,
-    };
-  }
-  const { tokensFieldName } = tokenProvider;
+async function getValidProviderToken({ provider, uid, userRef, userData, tokensFieldName }) {
   const tokensObject = userData[tokensFieldName];
   const snapshot = tokenSnapshot(tokensObject);
   const currentTime = Date.now();
@@ -222,6 +149,11 @@ async function getValidProviderToken(provider, uid, userRef, userData) {
 }
 
 export async function getValidToken(provider, uid) {
+  const tokenProvider = getTokenProvider(provider);
+  if (!tokenProvider) {
+    return { success: false, error: `Unknown provider: ${provider}` };
+  }
+
   try {
     const userRef = db.collection("users").doc(uid);
     const userDoc = await userRef.get();
@@ -235,11 +167,12 @@ export async function getValidToken(provider, uid) {
     }
 
     const userData = userDoc.data();
-    if (provider === "osf") {
-      return await getValidOsfToken(userRef, userData);
+    const { resolveToken, tokensFieldName } = tokenProvider;
+    if (resolveToken) {
+      return await resolveToken({ uid, userRef, userData, tokensFieldName });
     }
 
-    return await getValidProviderToken(provider, uid, userRef, userData);
+    return await getValidProviderToken({ provider, uid, userRef, userData, tokensFieldName });
   } catch (error) {
     console.error(`Error in getValidToken for ${provider}:`, error?.code ?? error?.name ?? "store");
     // Firestore failures are classified (numeric or symbolic codes) and the

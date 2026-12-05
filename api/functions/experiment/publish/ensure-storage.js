@@ -1,78 +1,54 @@
-import { db } from "../../app.js";
-import {
-  buildProviderFields,
-  ensureProviderFolder,
-} from "./provider-folder.js";
+import { getValidToken } from "../../oauth/index.js";
+import { canPublishWithStorage, getLegacyStorageFields, getStorageProvider } from "../storage-provider-registry.js";
+import { buildProviderFields, ensureProviderFolder } from "./provider-folder.js";
 
-function failure(status, message, error) {
-  return {
-    ok: false,
-    response: {
-      status,
-      body: { success: false, message, error },
-    },
-  };
+function storageError(message, detail) {
+  return Object.assign(new Error(message), { status: 400, detail });
 }
 
-/**
- * All-or-nothing storage check for republishing with the same provider.
- * Validates the provider token and ensures the experiment folder still
- * exists (createFolder is idempotent for Drive, Dropbox and OSF), updating
- * the stored folder fields when they change so the runtime keeps writing to
- * the right place.
- */
-export async function ensureExperimentStorage(
-  experimentRef,
-  experimentData,
-  provider,
-  uid,
-  fallbackName,
-) {
-  const fallbackPath = `/ExpBuilder/${fallbackName}`;
-  let folderPath;
-  let componentName = fallbackName;
+export async function prepareExperimentStorage(experiment, providerId, uid, repoName) {
+  const registered = getStorageProvider(providerId);
+  if (!canPublishWithStorage(registered)) {
+    throw storageError("Unknown storage provider", providerId);
+  }
+  const { id: provider, destination } = registered;
 
-  if (provider === "googledrive") {
-    folderPath = experimentData.driveFolderPath || fallbackPath;
-  } else if (provider === "dropbox") {
-    folderPath = experimentData.dropboxFolder || fallbackPath;
-  } else if (provider === "osf") {
-    componentName = experimentData.title || fallbackName;
-    const userDoc = await db.collection("users").doc(uid).get();
-    folderPath = userDoc.exists ? userDoc.data()?.osfProjectId : null;
-    if (!folderPath) {
-      return failure(
-        400,
-        "Could not create the experiment folder in osf",
-        "OSF project not found. Connect your OSF account and try again.",
-      );
-    }
-  } else {
-    return failure(400, "Unknown storage provider", provider);
+  const token = await getValidToken(provider, uid);
+  if (!token.success) {
+    throw storageError(`Could not get a valid ${provider} token to create the experiment folder`, token.error);
   }
 
-  const folderResult = await ensureProviderFolder({
-    provider,
-    uid,
-    folderPath,
-    componentName,
+  const published = experiment.publishedConfiguration?.exportDestination;
+  const currentProvider = getStorageProvider(published?.provider ?? experiment.storageProvider);
+  const target = await destination.publicationTarget({
+    experiment, published, sameProvider: currentProvider?.id === provider,
+    uid, token: token.access_token, folderPath: `/ExpBuilder/${repoName}`, componentName: repoName,
   });
-  if (!folderResult.success) {
-    return folderResult.code === "TOKEN_ERROR"
-      ? failure(
-          400,
-          `Could not get a valid ${provider} token to create the experiment folder`,
-          folderResult.error,
-        )
-      : failure(
-          400,
-          `Could not create the experiment folder in ${provider}`,
-          folderResult.error,
-        );
+  if (target.error) throw storageError(target.error, target.detail);
+  const { folderPath, componentName } = target;
+
+  const result = await ensureProviderFolder({
+    provider, uid, token: token.access_token, folderPath, componentName,
+  });
+  if (!result.success) {
+    throw storageError(`Could not create the experiment folder in ${provider}`, result.error);
   }
 
-  await experimentRef.update(
-    buildProviderFields(provider, folderPath, folderResult),
-  );
-  return { ok: true };
+  const fields = buildProviderFields(provider, folderPath, result);
+  const folder = destination.createdFolder?.(folderPath, result) ?? result.folder;
+  if (typeof folder !== "string" || !folder) {
+    throw storageError(`Could not resolve the experiment folder in ${provider}`);
+  }
+
+  // Published sessions already carry their own destination. Clear only the
+  // experiment's obsolete folder fields when the new publication commits.
+  const obsoleteFields = getLegacyStorageFields(provider).filter(key => experiment[key] != null);
+  return {
+    storageFields: {
+      ...Object.fromEntries(obsoleteFields.map(key => [key, null])),
+      ...fields,
+      storageProvider: provider,
+    },
+    exportDestination: { provider, owner: experiment.owner ?? uid, folder },
+  };
 }

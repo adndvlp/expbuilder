@@ -85,6 +85,22 @@ describe("apiDataComplete — validation", () => {
 });
 
 describe("apiDataComplete — experiment checks", () => {
+  test("410 when a legacy OSF session is being deleted", async () => {
+    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+      exists: true,
+      data: () => ({ active: true, storageProvider: "osf", owner: "u1" }),
+    });
+    fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValueOnce({
+      exists: true,
+      data: () => ({ deleting: true }),
+    });
+    const res = makeRes();
+    await apiDataComplete(makeReq({ body: { experimentID: "EID", sessionId: "S1", trialsData: [{ a: 1 }] } }), res);
+    expect(res.statusCode).toBe(410);
+    expect(mockGetValidToken).not.toHaveBeenCalled();
+    expect(mockAppendResult).not.toHaveBeenCalled();
+  });
+
   test("400 EXPERIMENT_NOT_FOUND when doc missing", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({ exists: false });
     const res = makeRes();
@@ -97,7 +113,7 @@ describe("apiDataComplete — experiment checks", () => {
   });
 
   test("400 DATA_COLLECTION_NOT_ACTIVE when active=false", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: false }),
     });
@@ -126,7 +142,7 @@ describe("apiDataComplete — happy path per provider", () => {
     expect(experiment.set).not.toHaveBeenCalled();
   });
   test("googledrive: converts trials to CSV, calls appendResult, writes session_metadata", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -179,7 +195,7 @@ describe("apiDataComplete — happy path per provider", () => {
   test("osf: folderIdentifier prefers osfUploadLink", async () => {
     const uploadLink =
       "https://files.osf.io/v1/resources/abc/providers/osfstorage/";
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -211,7 +227,7 @@ describe("apiDataComplete — happy path per provider", () => {
   });
 
   test("osf: falls back to building uploadLink from osfComponentId when osfUploadLink missing", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -237,7 +253,7 @@ describe("apiDataComplete — happy path per provider", () => {
   });
 
   test("400 with provider-specific token error when getValidToken fails", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: true, owner: "u1", storageProvider: "dropbox" }),
     });
@@ -252,7 +268,7 @@ describe("apiDataComplete — happy path per provider", () => {
   });
 
   test("400 when appendResult returns failure", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -279,7 +295,7 @@ describe("apiDataComplete — happy path per provider", () => {
 
 describe("apiDataComplete — input normalization", () => {
   test("accepts single trial object (not array) by wrapping it", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,

@@ -19,7 +19,9 @@ describe("TrialsConfig", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "log").mockImplementation(() => {});
-    installTrialsContext(makeTrial({ parentLoopId: "loop_1" }));
+    installTrialsContext(
+      makeTrial({ parentLoopId: "loop_1", csvFromLoop: true }),
+    );
     mocks.mapperProps = undefined;
     mocks.extensionsProps = undefined;
     mocks.tabContentProps = undefined;
@@ -45,6 +47,10 @@ describe("TrialsConfig", () => {
     });
 
     expect(mocks.trialsContext.getLoop).toHaveBeenCalledWith("loop_1");
+    expect(mocks.mapperProps.csvPreviewRow).toEqual({
+      stimulus_col: "A",
+      choice_col: "y",
+    });
     expect(mocks.mapperProps.uploadedFiles).toEqual([
       { name: "image.png", url: "https://cdn/image.png", type: "image" },
     ]);

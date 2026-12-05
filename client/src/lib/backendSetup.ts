@@ -1,55 +1,21 @@
+import { OAUTH_CALLBACK_URI, integrations } from "./integrations";
+
+export { OAUTH_CALLBACK_URI };
+
 export interface OAuthProviderConfig {
   enabled: boolean;
   clientId: string;
   clientSecret: string;
 }
 
-export interface BackendOAuthState {
-  github: OAuthProviderConfig;
-  dropbox: OAuthProviderConfig;
-  googleDrive: OAuthProviderConfig;
-  osf: OAuthProviderConfig;
-}
+export type BackendOAuthState = Record<string, OAuthProviderConfig>;
 
-export const OAUTH_CALLBACK_URI = "http://localhost:8888/callback";
-
-export const PROVIDER_CONSOLE_URLS: Record<
-  keyof BackendOAuthState,
-  string
-> = {
-  github: "https://github.com/settings/developers",
-  dropbox: "https://www.dropbox.com/developers/apps",
-  googleDrive: "https://console.cloud.google.com/apis/credentials",
-  osf: "https://osf.io/settings/applications/",
-};
-
-export const PROVIDER_ENV_PREFIXES: Record<
-  keyof BackendOAuthState,
-  string
-> = {
-  github: "GITHUB",
-  dropbox: "DROPBOX",
-  googleDrive: "GOOGLE_DRIVE",
-  osf: "OSF",
-};
-
-export const PROVIDER_LABELS: Record<keyof BackendOAuthState, string> = {
-  github: "GitHub",
-  dropbox: "Dropbox",
-  googleDrive: "Google Drive",
-  osf: "OSF",
-};
-
-export const EMPTY_OAUTH: BackendOAuthState = {
-  github: { enabled: false, clientId: "", clientSecret: "" },
-  dropbox: { enabled: false, clientId: "", clientSecret: "" },
-  googleDrive: { enabled: false, clientId: "", clientSecret: "" },
-  osf: { enabled: false, clientId: "", clientSecret: "" },
-};
-
-export const PROVIDER_KEYS = Object.keys(EMPTY_OAUTH) as Array<
-  keyof BackendOAuthState
->;
+export const PROVIDER_KEYS = integrations.map(({ key }) => key);
+export const PROVIDER_CONSOLE_URLS = Object.fromEntries(integrations.map(({ key, consoleUrl }) => [key, consoleUrl]));
+export const PROVIDER_LABELS = Object.fromEntries(integrations.map(({ key, name }) => [key, name]));
+export const EMPTY_OAUTH: BackendOAuthState = Object.fromEntries(
+  PROVIDER_KEYS.map((key) => [key, { enabled: false, clientId: "", clientSecret: "" }]),
+);
 
 export interface FirebaseProjectOption {
   projectId: string;
@@ -164,30 +130,10 @@ export function parseListedWebAppId(
 export function oauthStateFromConfig(
   config: OAuthConfig | null | undefined,
 ): BackendOAuthState {
-  const next: BackendOAuthState = {
-    github: { ...EMPTY_OAUTH.github },
-    dropbox: { ...EMPTY_OAUTH.dropbox },
-    googleDrive: { ...EMPTY_OAUTH.googleDrive },
-    osf: { ...EMPTY_OAUTH.osf },
-  };
-  if (!config) return next;
-  if (config.githubClientId) {
-    next.github = { enabled: true, clientId: config.githubClientId, clientSecret: "" };
-  }
-  if (config.dropboxClientId) {
-    next.dropbox = { enabled: true, clientId: config.dropboxClientId, clientSecret: "" };
-  }
-  if (config.googleDriveClientId) {
-    next.googleDrive = {
-      enabled: true,
-      clientId: config.googleDriveClientId,
-      clientSecret: "",
-    };
-  }
-  if (config.osfClientId) {
-    next.osf = { enabled: true, clientId: config.osfClientId, clientSecret: "" };
-  }
-  return next;
+  return Object.fromEntries(PROVIDER_KEYS.map((key) => {
+    const clientId = config?.[`${key}ClientId`] ?? "";
+    return [key, { enabled: Boolean(clientId), clientId, clientSecret: "" }];
+  }));
 }
 
 export function buildFirebaseConfig(sdk: Record<string, any>): FirebaseConfig | null {
@@ -229,11 +175,11 @@ export function buildFunctionsEnv(
     OSF_OAUTH_CALLBACK_URL: `https://us-central1-${projectId}.cloudfunctions.net/osfOAuthCallback`,
     OSF_POST_AUTH_REDIRECT_URL: OAUTH_CALLBACK_URI,
   };
-  for (const [key, prefix] of Object.entries(PROVIDER_ENV_PREFIXES)) {
-    const provider = oauth[key as keyof BackendOAuthState];
+  for (const { key, envPrefix } of integrations) {
+    const provider = oauth[key] ?? EMPTY_OAUTH[key];
     if (provider.enabled && provider.clientId && provider.clientSecret) {
-      env[`${prefix}_CLIENT_ID`] = provider.clientId;
-      env[`${prefix}_CLIENT_SECRET`] = provider.clientSecret;
+      env[`${envPrefix}_CLIENT_ID`] = provider.clientId;
+      env[`${envPrefix}_CLIENT_SECRET`] = provider.clientSecret;
     }
   }
   return env;
@@ -253,7 +199,7 @@ export function functionsDeployOnly(alreadyDeployed: boolean): string {
 
 export function publishingFingerprint(oauth: BackendOAuthState): string {
   return PROVIDER_KEYS.map((key) => {
-    const provider = oauth[key];
+    const provider = oauth[key] ?? EMPTY_OAUTH[key];
     return `${key}:${provider.enabled ? "1" : "0"}:${provider.clientId}:${provider.clientSecret}`;
   }).join("|");
 }
@@ -277,17 +223,9 @@ export function commandError(
 
 export function buildOauthConfig(oauth: BackendOAuthState): OAuthConfig {
   const config: OAuthConfig = {};
-  if (oauth.github.enabled && oauth.github.clientId) {
-    config.githubClientId = oauth.github.clientId;
-  }
-  if (oauth.dropbox.enabled && oauth.dropbox.clientId) {
-    config.dropboxClientId = oauth.dropbox.clientId;
-  }
-  if (oauth.googleDrive.enabled && oauth.googleDrive.clientId) {
-    config.googleDriveClientId = oauth.googleDrive.clientId;
-  }
-  if (oauth.osf.enabled && oauth.osf.clientId) {
-    config.osfClientId = oauth.osf.clientId;
+  for (const key of PROVIDER_KEYS) {
+    const provider = oauth[key];
+    if (provider?.enabled && provider.clientId) config[`${key}ClientId`] = provider.clientId;
   }
   return config;
 }

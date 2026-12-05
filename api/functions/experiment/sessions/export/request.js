@@ -2,7 +2,7 @@ import { sessionReference } from './references.js';
 import { db } from '../../../app.js';
 import { exportError, exportHash, summarizeEvents, validateExportIdentity } from './contract.js';
 import { canonicalEventJson } from '../validation/event-contract.js';
-import { resolveFolderIdentifier } from '../finalization/storage-file.js';
+import { resolveHistoricalStorageDestination } from '../storage/destination.js';
 
 // All reads belong to the caller's transaction; planning only buffers writes.
 export function planSessionExport(transaction, ref, data, receipts, experiment, patch = {}, unaccounted = false) {
@@ -18,9 +18,15 @@ export function planSessionExport(transaction, ref, data, receipts, experiment, 
     return data.exportRequestedRevision;
   }
   const revision = (data.exportRequestedRevision || 0) + 1;
-  const provider = data.exportDestination?.provider || experiment.storageProvider || 'googledrive';
-  const destination = data.exportDestination || { provider, owner: experiment.owner ?? null,
-    folder: resolveFolderIdentifier(provider, experiment) ?? null, name: `${effective.experimentID}_${effective.sessionId}.csv` };
+  const recorded = resolveHistoricalStorageDestination(experiment, data);
+  if (!recorded && (data.exportDestination || data.configuration?.exportDestination
+      || data.sessionProtocolVersion >= 3 || experiment.publishedConfiguration)) {
+    throw exportError('The original storage destination could not be determined', {
+      status: 409, code: 'STORAGE_DESTINATION_UNAVAILABLE',
+    });
+  }
+  const destination = { provider: data.storageProvider || experiment.storageProvider || 'googledrive',
+    owner: experiment.owner ?? null, folder: null, name: `${effective.experimentID}_${effective.sessionId}.csv`, ...recorded };
   const job = { experimentID: effective.experimentID, sessionId: effective.sessionId, revision,
     status: unaccounted ? 'needs_attention' : target.eventCount ? 'pending' : 'empty', dispatchDue: !unaccounted && target.eventCount > 0,
     targetReceiptRevision: effective.receiptRevision || 0,
@@ -28,7 +34,7 @@ export function planSessionExport(transaction, ref, data, receipts, experiment, 
     destination, session: { participantNumber: effective.participantNumber ?? null, condition: effective.condition ?? null,
       createdAt: effective.createdAt || new Date().toISOString(), sessionName: effective.sessionName || '', metadata: effective.metadata || {} },
     attempts: 0, createdAt: Date.now(), nextDispatchAt: 0, cleanupPending: false };
-  const update = { ...completionAt(revision), exportProtocolVersion: 1, exportDestination: destination,
+  const update = { ...completionAt(revision), exportProtocolVersion: 1, exportDestination: data.exportDestination ?? destination,
     exportRequestedRevision: revision, exportHeadKey: key, exportStatus: job.status };
   if (!target.eventCount && !unaccounted) {
     update.exportConfirmedRevision = revision;

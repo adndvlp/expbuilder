@@ -153,6 +153,7 @@ describe("Settings OAuth tokens", () => {
         "http://127.0.0.1:5001/test-project/us-central1/osfManage",
         expect.objectContaining({
           method: "POST",
+          headers: expect.objectContaining({ Authorization: "Bearer user-token" }),
           body: JSON.stringify({
             action: "disconnect",
             uid: "user-123",

@@ -31,6 +31,10 @@ beforeEach(() => {
   fs.db.collection.mockClear();
   fetchMock.__reset();
   mockGetValidToken.mockReset();
+  fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
+    exists: true,
+    data: () => ({ experimentID: "EID", sessionId: "S1" }),
+  });
 });
 
 // ─── HTTP envelope ─────────────────────────────────────────────────────────

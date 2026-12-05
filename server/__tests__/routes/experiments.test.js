@@ -97,6 +97,33 @@ describe('POST /api/create-experiment', () => {
 })
 
 describe('DELETE /api/delete-experiment/:experimentID', () => {
+  const firebaseUrl = 'https://firebase.example.com'
+  const deletePublished = (app) => request(app)
+    .delete('/api/delete-experiment/E1')
+    .set('Authorization', 'Bearer firebase-id-token')
+
+  const confirmed = { success: true, experimentID: 'E1', repoDeleted: true, rtdbCleared: true, folderDeleted: false }
+
+  async function publishedApp() {
+    process.env.FIREBASE_URL = firebaseUrl
+    const setup = await freshApp()
+    const { db, tmpDir } = setup
+    db.data.experiments.push({ experimentID: 'E1', name: 'Published', pagesUrl: 'https://pages.example.com/study' })
+    db.data.sessionResults.push({ experimentID: 'E1', sessionId: 's1' })
+    const files = [
+      path.join(tmpDir, 'experiments_html', 'E1.html'),
+      path.join(tmpDir, 'trials_previews_html', 'E1.html'),
+      path.join(tmpDir, 'Published', 'img', 'stimulus.png'),
+      path.join(tmpDir, 'Published', 'participant-files', 'response.txt'),
+    ]
+    for (const file of files) {
+      fs.mkdirSync(path.dirname(file), { recursive: true })
+      fs.writeFileSync(file, 'data')
+    }
+    await db.write()
+    return { ...setup, files }
+  }
+
   test('handles non-existent experiment gracefully', async () => {
     const { app } = await freshApp()
     const res = await request(app)
@@ -138,47 +165,131 @@ describe('DELETE /api/delete-experiment/:experimentID', () => {
     expect(db.data.participantFiles).toHaveLength(0)
     expect(db.data.sessionCounters.E1).toBeUndefined()
     expect(db.data.mutationReceipts.map((receipt) => receipt.idempotencyKey)).toEqual(['k3', 'k4'])
+    expect(fs.existsSync(path.join(tmpDir, 'Exp1'))).toBe(false)
   })
 
-  test('calls Firebase delete and logs partial success flags', async () => {
-    const originalFetch = global.fetch
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      json: async () => ({ success: true, folderDeleted: true, repoDeleted: true }),
-    })
-    process.env.FIREBASE_URL = 'https://firebase.example.com'
-    const { app, db } = await freshApp()
-    db.data.experiments.push({ experimentID: 'E1', name: 'My Exp!', storage: 'github', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
-    await db.write()
+  test('forwards the token and retains the local copy while Firebase waits', async () => {
+    const { app, db, files } = await publishedApp()
+    const pending = { success: false, pending: true, experimentID: 'E1', code: 'EXPORT_PENDING', message: 'Waiting for exports' }
+    const firebase = jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(Response.json(pending, { status: 202 }))
+      .mockResolvedValueOnce(Response.json(confirmed))
 
-    await request(app)
-      .delete('/api/delete-experiment/E1')
-      .send({ uid: 'user-1' })
-      .expect(200)
-
-    expect(global.fetch).toHaveBeenCalledWith('https://firebase.example.com/apiDeleteExperiment', expect.objectContaining({
+    const first = await deletePublished(app).send({ uid: 'ignored', repoName: 'ignored' }).expect(202)
+    expect(first.body).toMatchObject({ pending: true, code: pending.code, message: pending.message })
+    const endpoint = `${firebaseUrl}/apiDeleteExperiment`
+    expect(firebase).toHaveBeenNthCalledWith(1, endpoint, expect.objectContaining({
       method: 'POST',
-      body: expect.stringContaining('"repoName":"my-exp"'),
+      headers: { Authorization: 'Bearer firebase-id-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ publishedExperiment: { experimentID: 'E1' }, intent: 'deletePublishedExperiment' }),
     }))
-    global.fetch = originalFetch
+    await db.read()
+    expect(db.data.experiments[0]).toMatchObject({ deletionPending: true, publicationBackend: firebaseUrl })
+    expect(db.data.sessionResults).toHaveLength(1)
+    expect(files.every(file => fs.existsSync(file))).toBe(true)
+
+    await deletePublished(app).expect(200, { success: true })
+    await db.read()
+    expect(db.data.experiments).toHaveLength(0)
+    expect(db.data.sessionResults).toHaveLength(0)
+    expect(files.some(file => fs.existsSync(file))).toBe(false)
+    await deletePublished(app).expect(200, { success: true })
+    expect(firebase).toHaveBeenCalledTimes(2)
   })
 
-  test('continues when Firebase delete fails or throws', async () => {
-    const originalFetch = global.fetch
-    process.env.FIREBASE_URL = 'https://firebase.example.com'
-    global.fetch = jest.fn()
-      .mockResolvedValueOnce({ json: async () => ({ success: false, message: 'denied' }) })
+  test('omits the required top-level identity so a legacy backend cannot delete provider files', async () => {
+    const { app, db, files } = await publishedApp()
+    const firebase = jest.spyOn(global, 'fetch').mockImplementationOnce(async (_endpoint, options) => {
+      expect(JSON.parse(options.body).experimentID).toBeUndefined()
+      return Response.json({ success: false, message: 'Missing required parameter: experimentID' }, { status: 400 })
+    })
+    const result = await deletePublished(app).expect(503)
+    expect(result.body.code).toBe('DELETION_CONTRACT_UNAVAILABLE')
+    expect(firebase).toHaveBeenCalledTimes(1)
+    expect(db.data.experiments[0].deletionPending).toBeUndefined()
+    expect(files.every(file => fs.existsSync(file))).toBe(true)
+  })
+
+  test.each([
+    [401, 'TOKEN_INVALID', 'Sign in again', false],
+    [403, 'EXPERIMENT_OWNER_REQUIRED', 'Owner required', false],
+    [404, 'EXPERIMENT_NOT_FOUND', 'Experiment not found', false],
+    [409, 'PUBLICATION_IN_PROGRESS', 'Publication in progress', true],
+    [424, 'GITHUB_RECONNECT_REQUIRED', 'Reconnect GitHub', true],
+  ])('preserves a published experiment after Firebase responds %s', async (status, code, message, shouldMarkPending) => {
+    const { app, db, files } = await publishedApp()
+    jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(Response.json({ success: false, code, message }, { status }))
+    const response = await deletePublished(app).expect(status)
+    expect(response.body).toMatchObject({ success: false, code: status === 404 ? 'PUBLICATION_NOT_VERIFIED' : code })
+    if (status !== 404) expect(response.body.message).toBe(message)
+    await db.read()
+    expect(Boolean(db.data.experiments[0].deletionPending)).toBe(shouldMarkPending)
+    expect(db.data.sessionResults).toHaveLength(1)
+    expect(files.every(file => fs.existsSync(file))).toBe(true)
+  })
+
+  test('retains files after a lost response and an incomplete success', async () => {
+    const { app, db, files } = await publishedApp()
+    jest.spyOn(global, 'fetch')
       .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(Response.json({ ...confirmed, repoDeleted: false }))
+    await deletePublished(app).expect(503)
+    await deletePublished(app).expect(503)
+    await db.read()
+    expect(db.data.experiments[0].deletionPending).toBe(true)
+    expect(files.every(file => fs.existsSync(file))).toBe(true)
+  })
 
-    const first = await freshApp()
-    first.db.data.experiments.push({ experimentID: 'E1', name: 'First', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
-    await first.db.write()
-    await request(first.app).delete('/api/delete-experiment/E1').send({ uid: 'user-1' }).expect(200)
+  test('requires authentication and the original backend for a known publication', async () => {
+    const { app, db, files } = await publishedApp()
+    const firebase = jest.spyOn(global, 'fetch')
+    await request(app).delete('/api/delete-experiment/E1').send({ uid: 'ignored' }).expect(401)
+    db.data.experiments[0].publicationBackend = 'https://original.example.com'
+    await db.write()
+    await deletePublished(app).expect(503)
+    expect(firebase).not.toHaveBeenCalled()
+    expect(files.every(file => fs.existsSync(file))).toBe(true)
+  })
 
-    const second = await freshApp()
-    second.db.data.experiments.push({ experimentID: 'E2', name: 'Second', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
-    await second.db.write()
-    await request(second.app).delete('/api/delete-experiment/E2').send({ uid: 'user-1' }).expect(200)
-    global.fetch = originalFetch
+  test('allows an authenticated Firebase not-found response to establish a legacy local copy', async () => {
+    process.env.FIREBASE_URL = firebaseUrl
+    const { app, db } = await freshApp()
+    db.data.experiments.push({ experimentID: 'E1', name: 'Legacy', storage: 'googledrive' })
+    await db.write()
+    jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(Response.json({ code: 'EXPERIMENT_NOT_FOUND' }, { status: 404 }))
+    await deletePublished(app).expect(200, { success: true })
+    await db.read()
+    expect(db.data.experiments).toHaveLength(0)
+  })
+
+  test('deletes a newly created local experiment with a storage preference while Firebase is configured', async () => {
+    process.env.FIREBASE_URL = firebaseUrl
+    const { app, db } = await freshApp()
+    const firebase = jest.spyOn(global, 'fetch')
+    const created = await request(app).post('/api/create-experiment').send({ name: 'Local', storage: 'dropbox' }).expect(200)
+    await request(app).delete(`/api/delete-experiment/${created.body.experiment.experimentID}`).expect(200)
+    expect(firebase).not.toHaveBeenCalled()
+    await db.read()
+    expect(db.data.experiments).toHaveLength(0)
+  })
+
+  test('retries the local cleanup after Firebase succeeds and LowDB fails to write', async () => {
+    const { app, db } = await publishedApp()
+    jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(Response.json(confirmed))
+      .mockResolvedValueOnce(Response.json(confirmed))
+    const write = db.write.bind(db)
+    jest.spyOn(db, 'write').mockImplementationOnce(write).mockRejectedValueOnce(new Error('Disk write failed'))
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    await deletePublished(app).expect(503)
+    await db.read()
+    expect(db.data.experiments[0].deletionPending).toBe(true)
+    expect(db.data.sessionResults).toHaveLength(1)
+    await deletePublished(app).expect(200)
+    await db.read()
+    expect(db.data.experiments).toHaveLength(0)
   })
 })
 
@@ -498,15 +609,19 @@ describe('POST /api/publish-experiment/:experimentID', () => {
 
   test('publishes from existing HTML with media, CDN swaps, plugin scripts, and storage update', async () => {
     const originalFetch = global.fetch
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      json: async () => ({
-        success: true,
-        pagesUrl: 'https://pages.example.com/publish-exp',
-        repoUrl: 'https://github.com/u/publish-exp',
-      }),
-    })
     process.env.FIREBASE_URL = 'https://firebase.example.com'
     const { app, db, tmpDir } = await freshApp()
+    global.fetch = jest.fn().mockImplementationOnce(async () => {
+      expect(db.data.experiments[0].storage).toBe('googledrive')
+      expect(db.data.experiments[0]).toMatchObject({ publicationStatus: 'pending', publicationBackend: process.env.FIREBASE_URL })
+      return {
+        json: async () => ({
+          success: true,
+          pagesUrl: 'https://pages.example.com/publish-exp',
+          repoUrl: 'https://github.com/u/publish-exp',
+        }),
+      }
+    })
     db.data.experiments.push({
       experimentID: 'E1',
       name: 'Publish Exp!',
@@ -552,6 +667,7 @@ describe('POST /api/publish-experiment/:experimentID', () => {
     await db.read()
     expect(db.data.experiments[0].storage).toBe('dropbox')
     expect(db.data.experiments[0].pagesUrl).toBe('https://pages.example.com/publish-exp')
+    expect(db.data.experiments[0]).toMatchObject({ publicationStatus: 'published', publicationBackend: process.env.FIREBASE_URL })
     global.fetch = originalFetch
   })
 
@@ -611,17 +727,21 @@ describe('POST /api/publish-experiment/:experimentID', () => {
       .mockRejectedValueOnce(new Error('network down'))
 
     const first = await freshApp()
-    first.db.data.experiments.push({ experimentID: 'E1', name: 'Fail One', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+    first.db.data.experiments.push({ experimentID: 'E1', name: 'Fail One', storage: 'dropbox', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
     first.db.data.trials.push({ entryItemId: null, experimentID: 'E1', trials: [], loops: [], timeline: [] })
     await first.db.write()
-    await request(first.app).post('/api/publish-experiment/E1').send({ uid: 'u1', generatedPublicCode: 'code' }).expect(400)
+    await request(first.app).post('/api/publish-experiment/E1').send({ uid: 'u1', storage: 'googledrive', generatedPublicCode: 'code' }).expect(400)
+    await first.db.read()
+    expect(first.db.data.experiments[0].storage).toBe('dropbox')
 
     const second = await freshApp()
-    second.db.data.experiments.push({ experimentID: 'E2', name: 'Fail Two', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+    second.db.data.experiments.push({ experimentID: 'E2', name: 'Fail Two', storage: 'dropbox', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
     second.db.data.trials.push({ entryItemId: null, experimentID: 'E2', trials: [], loops: [], timeline: [] })
     await second.db.write()
-    const res = await request(second.app).post('/api/publish-experiment/E2').send({ uid: 'u1', generatedPublicCode: 'code' }).expect(500)
+    const res = await request(second.app).post('/api/publish-experiment/E2').send({ uid: 'u1', storage: 'googledrive', generatedPublicCode: 'code' }).expect(500)
     expect(res.body.error).toContain('network down')
+    await second.db.read()
+    expect(second.db.data.experiments[0].storage).toBe('dropbox')
     global.fetch = originalFetch
   })
 })

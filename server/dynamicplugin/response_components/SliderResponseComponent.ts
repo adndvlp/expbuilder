@@ -1,5 +1,11 @@
 import { getViewport } from "../layout/RuntimeViewport";
 import { relativeCenter } from "../../../shared/dynamic-layout/geometry";
+import {
+  getLikertDefaultStart,
+  getSliderTrackLayout,
+  isLikertRange,
+  renderLikertSlider,
+} from "../../../shared/dynamic-layout/likert";
 import { ParameterType } from "jspsych";
 import { getResponseRT, setResponseStartTime } from "../utils/PrecisionTiming";
 
@@ -32,6 +38,11 @@ const info = {
     step: {
       type: ParameterType.INT,
       default: 1,
+    },
+    /** Display a numbered scale with one mark per integer value. */
+    likert_mode: {
+      type: ParameterType.BOOL,
+      default: false,
     },
     /** Labels displayed at equidistant locations on the slider. For example, two labels will be placed at the ends of the slider.
      * Three labels would place two at the ends and one in the middle. Four will place two at the ends, and the other two will
@@ -130,6 +141,7 @@ class SliderResponseComponent {
   private start_time: number | null;
   private sliderContainer: HTMLElement | null;
   private sliderElement: HTMLInputElement | null;
+  private likert: ReturnType<typeof renderLikertSlider> | undefined;
   private hasMoved: boolean;
   private timing: any = null;
   private layout: SliderLayout | null = null;
@@ -192,17 +204,12 @@ class SliderResponseComponent {
         : 120;
     const coordinates = this.resolveParam(trial.coordinates, { x: 0, y: 0 });
     const { x: centerX, y: centerY } = relativeCenter(coordinates, { width: canvasWidth, height: canvasHeight });
-    const padding = Math.max(10, Math.min(40, width * 0.14));
-
     return {
       centerX,
       centerY,
       width,
       height,
-      trackX: padding,
-      trackY: height * 0.4,
-      trackWidth: Math.max(1, width - padding * 2),
-      thumbRadius: Math.max(5, Math.min(10, height * 0.07)),
+      ...getSliderTrackLayout(width, height),
       min: Number(this.resolveParam(trial.min, 0)),
       max: Number(this.resolveParam(trial.max, 100)),
       labels: this.getLabels(trial.labels),
@@ -221,10 +228,14 @@ class SliderResponseComponent {
     this.sliderContainer.style.transform = "translate(-50%, -50%)";
     this.sliderContainer.style.zIndex = String(layout.zIndex);
 
-    this.sliderElement.style.left = `${layout.trackX}px`;
-    this.sliderElement.style.top = `${layout.trackY - layout.thumbRadius * 2}px`;
-    this.sliderElement.style.width = `${layout.trackWidth}px`;
-    this.sliderElement.style.height = `${layout.thumbRadius * 4}px`;
+    if (this.likert) {
+      this.likert.layout(layout.trackX, layout.trackY, layout.trackWidth);
+    } else {
+      this.sliderElement.style.left = `${layout.trackX}px`;
+      this.sliderElement.style.top = `${layout.trackY - layout.thumbRadius * 2}px`;
+      this.sliderElement.style.width = `${layout.trackWidth}px`;
+      this.sliderElement.style.height = `${layout.thumbRadius * 4}px`;
+    }
   }
 
   /**
@@ -241,15 +252,25 @@ class SliderResponseComponent {
     this.response = null;
     this.rt = null;
     this.hasMoved = false;
+    this.likert = undefined;
 
     const componentId = trial.name
       ? `slider-${trial.name}`
       : `slider-${++sliderComponentCounter}`;
 
     this.layout = this.createLayout(trial);
+    const { min, max } = this.layout;
+    const wantsLikert = this.resolveParam(trial.likert_mode, false) === true;
+    const useLikert = wantsLikert && isLikertRange(min, max);
+    if (wantsLikert && !useLikert) {
+      console.warn(`Invalid Likert range on ${componentId}: ${min} to ${max}`);
+    }
 
     // Store slider_start for data collection
-    this.slider_start = Number(this.resolveParam(trial.slider_start, 50));
+    const defaultStart = useLikert ? getLikertDefaultStart(min, max) : 50;
+    this.slider_start = Number(
+      this.resolveParam(trial.slider_start, defaultStart),
+    );
 
     this.sliderContainer = document.createElement("div");
     this.sliderContainer.id = componentId;
@@ -265,20 +286,29 @@ class SliderResponseComponent {
     this.sliderElement.type = "range";
     this.sliderElement.className = "jspsych-slider";
     this.sliderElement.id = "jspsych-slider-response-component";
-    this.sliderElement.value = String(this.slider_start);
-    this.sliderElement.min = String(this.layout.min);
-    this.sliderElement.max = String(this.layout.max);
-    this.sliderElement.step = String(this.resolveParam(trial.step, 1));
+    if (!useLikert) this.sliderElement.value = String(this.slider_start);
+    this.sliderElement.min = String(min);
+    this.sliderElement.max = String(max);
+    this.sliderElement.step = useLikert
+      ? "1"
+      : String(this.resolveParam(trial.step, 1));
     this.sliderElement.style.position = "absolute";
     this.sliderElement.style.margin = "0";
     this.sliderElement.style.padding = "0";
-    this.sliderElement.style.opacity = "1";
     this.sliderElement.style.cursor = "pointer";
     this.sliderElement.style.pointerEvents = "auto";
     this.sliderElement.style.accentColor = "#9333ea";
 
-    this.sliderContainer.appendChild(this.sliderElement);
-    if (this.layout.labels.length >= 2) {
+    if (useLikert) {
+      this.sliderElement.value = String(this.slider_start);
+      this.slider_start = this.sliderElement.valueAsNumber;
+      this.sliderElement.setAttribute("aria-label", trial.name || "Rating");
+      this.likert = renderLikertSlider(this.sliderContainer, this.sliderElement);
+    } else {
+      this.sliderElement.style.opacity = "1";
+      this.sliderContainer.appendChild(this.sliderElement);
+    }
+    if (!useLikert && this.layout.labels.length >= 2) {
       const labels = document.createElement("div");
       labels.dataset.sliderLabels = "true";
       labels.style.position = "absolute";
@@ -436,6 +466,7 @@ class SliderResponseComponent {
     }
     this.sliderElement = null;
     this.layout = null;
+    this.likert = undefined;
   }
 }
 

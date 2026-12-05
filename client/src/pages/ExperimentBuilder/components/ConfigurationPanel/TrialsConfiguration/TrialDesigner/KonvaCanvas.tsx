@@ -3,6 +3,7 @@ import { ComponentType, TrialComponent, PreviewViewport } from "./types";
 import type { ExperimentAppearance } from "../../../../appearance";
 import { Stage, Layer, Rect, Group } from "react-konva";
 import type Konva from "konva";
+import type { CsvRow } from "../Csv/useCsvData";
 import AlignmentGuidesLayer from "./AlignmentGuidesLayer";
 import ExperimentalHtmlSceneLayer from "./experimentalScene/ExperimentalHtmlSceneLayer";
 import { HtmlSceneMetrics } from "./experimentalScene/sceneModel";
@@ -53,6 +54,7 @@ type Props = {
   setSelectedId: React.Dispatch<React.SetStateAction<string | null>>;
   components: TrialComponent[];
   uploadedFiles?: any[];
+  csvPreviewRow?: CsvRow;
   activeGuides: CanvasGuide[];
   onGuidesChange: (guides: CanvasGuide[]) => void;
   editingTextId: string | null;
@@ -86,6 +88,7 @@ function KonvaCanvas({
   setSelectedId,
   components,
   uploadedFiles = [],
+  csvPreviewRow,
   activeGuides,
   onGuidesChange,
   editingTextId,
@@ -198,6 +201,7 @@ function KonvaCanvas({
             stageScale={stageScale}
             metrics={htmlSceneMetrics}
             uploadedFiles={uploadedFiles}
+            csvPreviewRow={csvPreviewRow}
             onMetricsChange={setHtmlSceneMetrics}
             selectedId={selectedId}
             activeDomId={activeDomId}

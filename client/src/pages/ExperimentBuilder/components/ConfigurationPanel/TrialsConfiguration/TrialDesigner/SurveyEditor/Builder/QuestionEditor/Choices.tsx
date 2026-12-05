@@ -1,20 +1,19 @@
 import { FiPlus } from "react-icons/fi";
-import { Question, ChoiceItem, UploadedFile } from "../types";
-import { getApiBaseUrl } from "../../../../../../../../../lib/apiBaseUrl";
-
-const API_URL = getApiBaseUrl();
+import type { ChoiceField, ChoiceItem, Question, UploadedFile } from "../types";
+import ImageSource from "./ImageSource";
 
 type Props = {
   question: Question;
   onAddChoice: () => void;
   onUpdateChoice: (
     choiceIndex: number,
-    field: "text" | "imageLink",
+    field: ChoiceField,
     value: string,
   ) => void;
   onRemoveChoice: (choiceIndex: number) => void;
   index: number;
   uploadedFiles?: UploadedFile[];
+  csvColumns: string[];
 };
 
 function Choices({
@@ -23,15 +22,8 @@ function Choices({
   onUpdateChoice,
   onRemoveChoice,
   uploadedFiles = [],
+  csvColumns,
 }: Props) {
-  const imageFiles = uploadedFiles.filter(
-    (f) =>
-      f.type === "img" ||
-      f.type === "vid" ||
-      f.type.startsWith("image/") ||
-      f.type.startsWith("video/"),
-  );
-
   // Normalizar choices a objetos
   const normalizedChoices = (question.choices || []).map((choice) => {
     if (typeof choice === "string") {
@@ -175,28 +167,19 @@ function Choices({
                 </button>
               </div>
               {question.type === "imagepicker" && (
-                <select
-                  value={choice.imageLink || ""}
-                  onChange={(e) =>
-                    onUpdateChoice(choiceIndex, "imageLink", e.target.value)
+                <ImageSource
+                  label={`Option ${choiceIndex + 1} Image Source`}
+                  imageLink={choice.imageLink}
+                  imageLinkColumn={choice.imageLinkColumn}
+                  csvColumns={csvColumns}
+                  uploadedFiles={uploadedFiles}
+                  onFileChange={(link) =>
+                    onUpdateChoice(choiceIndex, "imageLink", link)
                   }
-                  style={{
-                    padding: "8px 12px",
-                    border: "1px solid #d1d5db",
-                    borderRadius: "6px",
-                    fontSize: "13px",
-                    backgroundColor: "var(--neutral-light)",
-                    color: "var(--text-dark)",
-                    width: "100%",
-                  }}
-                >
-                  <option value="">Select image</option>
-                  {imageFiles.map((f) => (
-                    <option key={f.url} value={`${API_URL}/${f.url}`}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
+                  onColumnChange={(column) =>
+                    onUpdateChoice(choiceIndex, "imageLinkColumn", column)
+                  }
+                />
               )}
             </div>
           ))}

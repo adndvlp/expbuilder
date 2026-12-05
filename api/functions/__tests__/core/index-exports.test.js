@@ -21,6 +21,7 @@ const osfOAuthCallback = jest.fn();
 const osfManage = jest.fn();
 const createOAuthStateEndpoint = jest.fn();
 const getOAuthClientIds = jest.fn();
+const getStorageProviders = jest.fn(), disconnectStorageProvider = jest.fn(), storageOAuthCallback = jest.fn();
 const uploadParticipantFile = jest.fn();
 const mockSetGlobalOptions = jest.fn();
 
@@ -59,6 +60,9 @@ jest.unstable_mockModule("../../oauth/api/state.js", () => ({
 }));
 jest.unstable_mockModule("../../oauth/api/public-client-ids.js", () => ({
   getOAuthClientIds,
+}));
+jest.unstable_mockModule("../../oauth/api/storage-connections.js", () => ({
+  getStorageProviders, disconnectStorageProvider, storageOAuthCallback,
 }));
 jest.unstable_mockModule("../../experiment/participant-files/api/upload.js", () => ({
   uploadParticipantFile,
@@ -102,6 +106,9 @@ describe("functions/index.js", () => {
       osfOAuthCallback,
       createOAuthStateEndpoint,
       getOAuthClientIds,
+      getStorageProviders,
+      disconnectStorageProvider,
+      storageOAuthCallback,
       uploadParticipantFile,
     });
     expect(entrypoints).not.toHaveProperty('reconcilePendingSessionTimeouts');
@@ -124,6 +131,9 @@ describe("functions/index.js", () => {
         "osfOAuthCallback",
         "createOAuthStateEndpoint",
         "getOAuthClientIds",
+        "getStorageProviders",
+        "disconnectStorageProvider",
+        "storageOAuthCallback",
         "uploadParticipantFile",
       ].sort(),
     );

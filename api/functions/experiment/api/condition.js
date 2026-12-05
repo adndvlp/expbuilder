@@ -22,6 +22,10 @@ export const apiCondition = onRequest({ cors: true }, async (req, res) => {
   }
 
   const exp_data = exp_doc.data();
+  if (exp_data.deletionPending || exp_data.deleting) {
+    res.status(409).json(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
+    return;
+  }
   if (!exp_data.activeConditionAssignment) {
     res.status(400).json(MESSAGES.CONDITION_ASSIGNMENT_NOT_ACTIVE);
     return;
@@ -40,6 +44,7 @@ export const apiCondition = onRequest({ cors: true }, async (req, res) => {
     condition = await db.runTransaction(async (t) => {
       const exp_doc = await t.get(exp_doc_ref);
       const exp_data = exp_doc.data();
+      if (!exp_data || exp_data.deletionPending || exp_data.deleting) return null;
       const currentCondition = exp_data.currentCondition;
       const nextCondition = (currentCondition + 1) % exp_data.nConditions;
       t.set(exp_doc_ref, { currentCondition: nextCondition }, { merge: true });
@@ -50,6 +55,10 @@ export const apiCondition = onRequest({ cors: true }, async (req, res) => {
     return;
   }
 
+  if (condition === null) {
+    res.status(409).json(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
+    return;
+  }
   res.status(200).json({ message: "Success", condition: condition });
   return;
 });

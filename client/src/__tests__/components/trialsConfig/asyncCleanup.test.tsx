@@ -10,7 +10,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 const panel = <TrialsConfig pluginName="plugin-html-keyboard-response" />;
-const loop = (id: string): Loop => ({ id, name: id, csvColumns: [id], csvJson: [] } as Loop);
+const loop = (id: string): Loop => ({ id, name: id, csvColumns: [id], csvJson: [{ [id]: "row" }] } as Loop);
 
 describe('TrialsConfig asynchronous cleanup', () => {
   beforeEach(() => {
@@ -45,9 +45,9 @@ describe('TrialsConfig asynchronous cleanup', () => {
   it('ignores stale CSV results after selecting another trial', async () => {
     const first = deferred<Loop | null>(), second = deferred<Loop | null>();
     const getLoop = vi.fn(id => id === 'A' ? first.promise : second.promise);
-    installTrialsContext(makeTrial({ parentLoopId: 'A' }), { getLoop });
+    installTrialsContext(makeTrial({ parentLoopId: 'A', csvFromLoop: true }), { getLoop });
     const { rerender, unmount } = render(panel);
-    installTrialsContext(makeTrial({ id: 20, parentLoopId: 'B' }), { getLoop });
+    installTrialsContext(makeTrial({ id: 20, parentLoopId: 'B', csvFromLoop: true }), { getLoop });
     rerender(<TrialsConfig pluginName="plugin-html-keyboard-response" />);
     await act(async () => { second.resolve(loop('B')); });
     expect(screen.getByTestId('mapper-cols')).toHaveTextContent('B');

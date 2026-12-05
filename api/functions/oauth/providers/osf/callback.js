@@ -128,10 +128,14 @@ export const osfOAuthCallback = onRequest({ cors: true }, async (req, res) => {
 
     console.log("OSF OAuth: Tokens saved successfully for user:", uid);
 
+    if (req.storageOAuthResponse === "json") return res.status(200).json({ success: true });
     // Redirigir al usuario de vuelta a la aplicación
     return res.redirect(`${getClientRedirectUri()}?success=true&provider=osf`);
   } catch (error) {
     console.error("OSF OAuth callback error:", error);
+    if (req.storageOAuthResponse === "json") {
+      return res.status(500).json({ success: false, message: "OSF connection failed" });
+    }
     return res.redirect(
       `${getClientRedirectUri()}?error=token_exchange_failed&provider=osf`,
     );

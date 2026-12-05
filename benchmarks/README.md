@@ -2,7 +2,7 @@
 
 Implementa los contratos, observadores y cálculo de la [SDD](../docs/cost-benchmarking-sdd.md). Funciona con Node 22 o posterior, sin dependencias nuevas ni credenciales de nube.
 
-El benchmark conecta el guardado público actual con emuladores y proveedores locales. El check usa la [versión anterior a los ajustes sin republicar](references/persistence-before-public-settings-2026-11-14/README.md), medida con la misma prueba que la versión actual y validada con tres ejecuciones independientes. La [referencia B0](references/persistence-b0-2026-11-14-r3/README.md) y sus informes de ahorro se conservan como evidencia histórica. Registrar una referencia no aprueba su consumo como objetivo. El ejemplo aritmético sigue siendo independiente de esas mediciones.
+El benchmark conecta el guardado público actual con emuladores y proveedores locales. El check usa la revisión `fde3657` de la referencia de OAuth, medida de nuevo con el arnés actual. La comparación de sus 23 escenarios con el código actual obtuvo cero incidencias con `no-increases.json`. [Referencia comparable](references/persistence-oauth-export-fix-shared-fixture-2026-12-03/README.md) · [Captura original](references/persistence-oauth-export-fix-2026-11-26/README.md)
 
 ## Ejecutar
 
@@ -63,7 +63,7 @@ El campo equality distingue igualdad exacta de una reducción permitida: measure
 
 La referencia persistence-2026-11-13 se conserva como evidencia aritmética anterior. Carece del contrato y se rechaza con código 4. persistence-controlled-2026-11-13 conserva la prueba del método previo. B0 R3 se registró mediante benchmark:cost:reference tras tres matrices del backend sin optimizar. Su validación corrigió una carrera de enqueue-failure: falla una vez en la cola de exportación, con su destino declarado en la carga. B0 y su candidata histórica usan ese mismo harness; los otros 22 casos conservan los contadores, inventarios, cronologías y presupuestos de R2. Las referencias anteriores permanecen intactas; reference-record.json documenta cada registro.
 
-El check actual utiliza persistence-before-public-settings-2026-11-14 y no-increases.json. La versión b392e88, ya optimizada y anterior a los ajustes sin republicar, y la versión actual se midieron mediante el mismo punto de entrada PublicConfiguration y las mismas entradas declaradas. El fixture proporciona el entorno de autoría; cada versión genera, publica, ejecuta y exporta con su propio código real. No introduce rutas alternativas en el producto. Las seis comparaciones entre repeticiones obtuvieron las cinco igualdades exactas; las tres comparaciones entre versiones pasaron sin aumentos permitidos. El [informe](../docs/investigaciones/public-settings-cost-comparison-2026-11-14.md) y [repeatability-validation.json](references/persistence-before-public-settings-2026-11-14/repeatability-validation.json) conservan resultados e identidades. El contrato incluye también la huella del nuevo helper de generación.
+La comparación histórica de los ajustes sin republicar usó `persistence-before-public-settings-2026-11-14` y `no-increases.json`. Ambas versiones se midieron mediante el mismo punto de entrada `PublicConfiguration` y las mismas entradas declaradas. Las seis comparaciones entre repeticiones obtuvieron las cinco igualdades exactas y las tres comparaciones entre versiones pasaron con la política estricta. [Informe de ajustes públicos](../docs/investigaciones/public-settings-cost-comparison-2026-11-14.md) · [Validación de repetibilidad](references/persistence-before-public-settings-2026-11-14/repeatability-validation.json)
 
 ## Integración del guardado actual
 
@@ -245,7 +245,7 @@ Con las dependencias y bundles indicados arriba, Node 22.22.2 o posterior de la 
 
     npm run benchmark:cost:check -- --output /tmp/cost-check
 
-Ejecuta una vez las pruebas unitarias de benchmarking, los 23 escenarios y la comparación con persistence-before-public-settings-2026-11-14 y la política estricta no-increases.json. Admite --baseline, --policy y --normalization; las tres entradas son archivos/directorios locales. La política seleccionada queda en run.json. El destino debe ser nuevo y estar separado de las capturas, también cuando hay enlaces simbólicos. No se permiten aumentos adicionales de cantidades o importes.
+Ejecuta las pruebas unitarias de benchmarking, los 23 escenarios y la comparación con `persistence-oauth-export-fix-shared-fixture-2026-12-03` y la política estricta `no-increases.json`. Admite `--baseline`, `--policy` y `--normalization` como rutas locales. La política seleccionada queda en `run.json`. El destino debe ser nuevo y estar separado de las capturas.
 
 Para revisar otra política o verificar el ejecutor con una captura ya obtenida:
 

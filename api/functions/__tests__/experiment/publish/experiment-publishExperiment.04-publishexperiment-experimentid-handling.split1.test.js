@@ -6,10 +6,11 @@
  * createExperiment-on-missing path, and the catch-all 500.
  */
 import { jest } from "@jest/globals";
-import { makeFsMock, makeReq, makeRes } from "../../helpers/firestore-mock.js";
+import { makeReq, makeRes } from "../../helpers/firestore-mock.js";
+import { makeTransactionalFirestore } from "../../helpers/transactional-firestore.js";
 import fetchMock from "../../helpers/fetch-mock.js";
 
-const fs = makeFsMock();
+const store = makeTransactionalFirestore();
 const mockWriteLog = jest.fn().mockResolvedValue(true);
 const mockGetValidToken = jest.fn();
 const mockCreateFolder = jest.fn();
@@ -46,7 +47,7 @@ jest.unstable_mockModule("firebase-admin/firestore", () => ({
 jest.unstable_mockModule("firebase-admin/database", () => ({
   getDatabase: mockGetDatabase,
 }));
-jest.unstable_mockModule("../../../app.js", () => ({ db: fs.db, app: {} }));
+jest.unstable_mockModule("../../../app.js", () => ({ db: store.db, app: {} }));
 jest.unstable_mockModule("../../../experiment/sessions/logging/write-log.js", () => ({
   default: mockWriteLog,
 }));
@@ -71,12 +72,11 @@ jest.unstable_mockModule("../../../oauth/providers/github/token.js", () => ({
 }));
 
 const { publishExperiment } = await import("../../../experiment/index.js");
+const mockExperiment = data => store.records.set("experiments/EID", { owner: "u1", ...data });
+const mockUser = data => store.records.set("users/u1", data);
 
 beforeEach(() => {
-  fs.refsByPath.clear();
-  fs.colsByPath.clear();
-  fs.db.collection.mockClear();
-  fs.db.batch.mockClear();
+  store.reset();
   mockWriteLog.mockClear();
   mockGetValidToken.mockReset();
   mockCreateFolder.mockReset();
@@ -104,20 +104,16 @@ beforeEach(() => {
 
 describe("publishExperiment — experimentID handling", () => {
   test("experiment exists + same provider → validates token and ensures the folder", async () => {
-    const experimentRef = fs.getRef("experiments/EID");
-    experimentRef.get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({
-        storageProvider: "googledrive",
-        driveFolderPath: "/ExpBuilder/r",
-        driveFolderId: "old-folder-id",
-      }),
+    mockExperiment({
+      storageProvider: "googledrive",
+      driveFolderPath: "/ExpBuilder/r",
+      driveFolderId: "old-folder-id",
     });
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "drivetok" });
     mockCreateFolder.mockResolvedValueOnce({ success: true, folderId: "old-folder-id" });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -141,27 +137,23 @@ describe("publishExperiment — experimentID handling", () => {
       "/ExpBuilder/r",
       "r",
     );
-    expect(experimentRef.update).toHaveBeenCalledWith({
+    expect(store.records.get("experiments/EID")).toMatchObject({
       driveFolderPath: "/ExpBuilder/r",
       driveFolderId: "old-folder-id",
     });
   });
 
   test("same provider + missing folder → recreates it and stores the new id", async () => {
-    const experimentRef = fs.getRef("experiments/EID");
-    experimentRef.get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({
-        storageProvider: "googledrive",
-        driveFolderPath: "/ExpBuilder/r",
-        driveFolderId: "deleted-folder-id",
-      }),
+    mockExperiment({
+      storageProvider: "googledrive",
+      driveFolderPath: "/ExpBuilder/r",
+      driveFolderId: "deleted-folder-id",
     });
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "drivetok" });
     mockCreateFolder.mockResolvedValueOnce({ success: true, folderId: "new-folder-id" });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -178,17 +170,14 @@ describe("publishExperiment — experimentID handling", () => {
       makeRes(),
     );
 
-    expect(experimentRef.update).toHaveBeenCalledWith({
+    expect(store.records.get("experiments/EID")).toMatchObject({
       driveFolderPath: "/ExpBuilder/r",
       driveFolderId: "new-folder-id",
     });
   });
 
   test("same provider + invalid token → 400 and publish stops", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "googledrive" }),
-    });
+    mockExperiment({ storageProvider: "googledrive" });
     mockGetValidToken.mockResolvedValueOnce({ success: false, error: "expired" });
 
     const res = makeRes();
@@ -217,10 +206,7 @@ describe("publishExperiment — experimentID handling", () => {
   });
 
   test("same provider + folder creation failure → 400", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "dropbox", dropboxFolder: "/ExpBuilder/r" }),
-    });
+    mockExperiment({ storageProvider: "dropbox", dropboxFolder: "/ExpBuilder/r" });
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "dboxtok" });
     mockCreateFolder.mockResolvedValueOnce({
       success: false,
@@ -251,19 +237,15 @@ describe("publishExperiment — experimentID handling", () => {
   });
 
   test("same provider + Dropbox → ensures the stored folder and refreshes it", async () => {
-    const experimentRef = fs.getRef("experiments/EID");
-    experimentRef.get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({
-        storageProvider: "dropbox",
-        dropboxFolder: "/ExpBuilder/r",
-      }),
+    mockExperiment({
+      storageProvider: "dropbox",
+      dropboxFolder: "/ExpBuilder/r",
     });
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "dboxtok" });
     mockCreateFolder.mockResolvedValueOnce({ success: true, alreadyExists: true });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -286,25 +268,18 @@ describe("publishExperiment — experimentID handling", () => {
       "/ExpBuilder/r",
       "r",
     );
-    expect(experimentRef.update).toHaveBeenCalledWith({
+    expect(store.records.get("experiments/EID")).toMatchObject({
       dropboxFolder: "/ExpBuilder/r",
     });
   });
 
   test("same provider + OSF → reuses the component and refreshes the upload link", async () => {
-    const experimentRef = fs.getRef("experiments/EID");
-    experimentRef.get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({
-        storageProvider: "osf",
-        title: "my experiment",
-        osfComponentId: "comp-old",
-      }),
+    mockExperiment({
+      storageProvider: "osf",
+      title: "my experiment",
+      osfComponentId: "comp-old",
     });
-    fs.getRef("users/u1").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ osfProjectId: "proj-1" }),
-    });
+    mockUser({ osfProjectId: "proj-1" });
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "osftok" });
     mockCreateFolder.mockResolvedValueOnce({
       success: true,
@@ -314,7 +289,7 @@ describe("publishExperiment — experimentID handling", () => {
     });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -337,21 +312,15 @@ describe("publishExperiment — experimentID handling", () => {
       "proj-1",
       "my experiment",
     );
-    expect(experimentRef.update).toHaveBeenCalledWith({
+    expect(store.records.get("experiments/EID")).toMatchObject({
       osfComponentId: "comp-old",
       osfUploadLink: "https://files.osf.io/upload/new",
     });
   });
 
   test("same provider + OSF without project id → 400", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "osf", title: "my experiment" }),
-    });
-    fs.getRef("users/u1").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({}),
-    });
+    mockExperiment({ storageProvider: "osf", title: "my experiment" });
+    mockUser({});
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "osftok" });
 
     const res = makeRes();
@@ -378,15 +347,12 @@ describe("publishExperiment — experimentID handling", () => {
   });
 
   test("experiment exists + provider change googledrive→dropbox → createFolder + Firestore update", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "googledrive" }),
-    });
+    mockExperiment({ storageProvider: "googledrive" });
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "dboxtok" });
     mockCreateFolder.mockResolvedValueOnce({ success: true });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "ghtok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -403,8 +369,8 @@ describe("publishExperiment — experimentID handling", () => {
       makeRes(),
     );
 
-    // First update: storageProvider switch
-    expect(fs.getRef("experiments/EID").update).toHaveBeenCalledWith({
+    // Provider and folder are confirmed as part of the same publication.
+    expect(store.records.get("experiments/EID")).toMatchObject({
       storageProvider: "dropbox",
     });
     expect(mockCreateFolder).toHaveBeenCalledWith(
@@ -413,23 +379,17 @@ describe("publishExperiment — experimentID handling", () => {
       "/ExpBuilder/r",
       "r",
     );
-    // Second update: dropboxFolder
-    expect(fs.getRef("experiments/EID").update).toHaveBeenCalledWith({
+    expect(store.records.get("experiments/EID")).toMatchObject({
       dropboxFolder: "/ExpBuilder/r",
     });
   });
 
   test("experiment exists + provider change to OSF + no projectId → creates OSF project via fetch, then createFolder", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "googledrive" }),
-    });
+    mockExperiment({ storageProvider: "googledrive" });
     mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "osftok" });
-    fs.getRef("users/u1").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({}),
-    });
+    mockUser({});
     fetchMock.__setMockResponses([
+      { status: 200, body: { data: [] } },
       { status: 201, body: { data: { id: "newproj" } } },
     ]);
     mockCreateFolder.mockResolvedValueOnce({
@@ -439,7 +399,7 @@ describe("publishExperiment — experimentID handling", () => {
     });
     mockGetGithubToken.mockResolvedValueOnce({ success: true, access_token: "ghtok" });
     mockGetGithubOwner.mockResolvedValueOnce("o");
-    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true });
+    mockGetRepositoryInfo.mockResolvedValueOnce({ success: true, repo: { id: 7, owner: "o", name: "r" } });
     mockUploadFileGithub.mockResolvedValueOnce({ success: true });
     mockEnableGithubPages.mockResolvedValueOnce({ success: true, pagesUrl: "u" });
 
@@ -457,7 +417,7 @@ describe("publishExperiment — experimentID handling", () => {
     );
 
     // User update with new osfProjectId
-    expect(fs.getRef("users/u1").update).toHaveBeenCalledWith({
+    expect(store.records.get("users/u1")).toMatchObject({
       osfProjectId: "newproj",
     });
     // createFolder uses the new osfProjectId as folderPath
@@ -467,12 +427,11 @@ describe("publishExperiment — experimentID handling", () => {
       "newproj",
       "r",
     );
-    // experimentRef updated with OSF identifiers
-    expect(fs.getRef("experiments/EID").update).toHaveBeenCalledWith({
+    expect(store.records.get("experiments/EID")).toMatchObject({
       osfComponentId: "c1",
       osfUploadLink: "https://up.link/",
     });
     const fetchCalls = fetchMock.__getCalls();
-    expect(fetchCalls[0].url).toBe("https://api.osf.io/v2/nodes/?region=us");
+    expect(fetchCalls[1].url).toBe("https://api.osf.io/v2/nodes/?region=us");
   });
 });

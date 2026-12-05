@@ -8,9 +8,11 @@ after(async () => { await h?.close(); });
 for (const provider of ['googledrive', 'dropbox', 'osf']) {
   test(`${provider}: historical inspection has no writes; paged apply exports exactly once and keeps the originals`, async () => {
     const study = await h.study({ provider }), sid = 'legacy-session';
-    const parent = h.db.collection('experiments').doc(study.id).collection('sessions').doc(sid);
-    await h.db.collection('experiments').doc(study.id).set({ sessions: 26, currentCondition: 26 }, { merge: true });
-    await parent.set({ participantNumber: 23, condition: 0, createdAt: '2026-11-05T00:00:00Z', trialCount: 1 });
+    const experiment = h.db.collection('experiments').doc(study.id);
+    const parent = experiment.collection('sessions').doc(sid);
+    const { exportDestination } = (await experiment.get()).data().publishedConfiguration;
+    await experiment.set({ sessions: 26, currentCondition: 26 }, { merge: true });
+    await parent.set({ participantNumber: 23, condition: 0, createdAt: '2026-11-05T00:00:00Z', trialCount: 1, exportDestination });
     const original = { trialsData: JSON.stringify(Array.from({ length: 151 }, (_, trial_index) => ({ trial_type: 'test', trial_index, response: `answer ${trial_index}`, nested: [[1, 2], [3, 4]] }))) };
     await parent.collection('trials').doc('batch-original').set(original);
     const { inspectHistoricalSession, recoveryRemoteSnapshot } = await import('../functions/experiment/sessions/recovery/inspect.js');
@@ -22,7 +24,7 @@ for (const provider of ['googledrive', 'dropbox', 'osf']) {
       files: [...store.drive.files.keys(), ...store.dropbox.files.keys(), ...store.osf.files.keys()] });
     const before = await snapshot();
     const plan = await inspectHistoricalSession({ projectId: 'demo-public-persistence', experimentID: study.id, sessionId: sid }, inspectRemote);
-    assert.equal(plan.status, 'ready'); assert.equal(await snapshot(), before);
+    assert.equal(plan.status, 'ready', plan.reason); assert.equal(await snapshot(), before);
     const first = await applyHistoricalPlan(plan, { projectId: 'demo-public-persistence', inspectRemote });
     await h.wait(async () => (await parent.get()).data().exportStatus === 'confirmed');
     await h.wait(async () => (await parent.collection('trials').get()).empty);

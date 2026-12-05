@@ -4,19 +4,21 @@ import { auth, db } from "../../../../lib/firebase";
 import { fetchOAuthState } from "../../../../lib/oauthState";
 import { openExternal } from "../../../../lib/openExternal";
 import { getBackendProjectId, getProviderClientId } from "../../../../lib/oauthConfig";
+import { connectStorageOAuth, disconnectStorageProvider, type StorageConnection } from "../../../../lib/storageConnections";
 import {
   isOAuthPortInUseError,
   oauthStartErrorMessage,
 } from "../../../../lib/oauthPortError";
 import {
-  getOsfManageUrl,
   getOsfOAuthExchangeUrl,
   getOsfRedirectUri,
 } from "../utils/osfUrls";
+import { updateOsfToken } from "../utils/osfConnection";
 
 const isElectron = !!window.electron?.startOAuthFlow;
+const backendMissing = "Firebase backend is not configured. Set your Firebase credentials in Settings first.";
 
-export function useOsfToken() {
+export function useOsfToken(connection?: StorageConnection, onChange?: () => Promise<unknown>) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -72,6 +74,28 @@ export function useOsfToken() {
   const handleConnectOAuth = async (retryAttempt = 0): Promise<void> => {
     if (!user) return;
 
+    if (connection) {
+      setIsConnecting(true);
+      setError("");
+      try {
+        if ((await connectStorageOAuth(connection)) === "completed") {
+          if (db) {
+            const snapshot = await getDoc(doc(db, "users", user.uid));
+            const data = snapshot.data();
+            setHasToken(Boolean(data?.osfTokens?.access_token));
+            setOsfUserName(data?.osfUserName || "");
+            setOsfProjectId(data?.osfProjectId || "");
+          }
+          await onChange?.();
+        }
+      } catch (failure) {
+        setError(failure instanceof Error ? failure.message : "Connection failed");
+      } finally {
+        setIsConnecting(false);
+      }
+      return;
+    }
+
     const clientId = await getProviderClientId("osf");
     if (!clientId) {
       setError(
@@ -82,9 +106,7 @@ export function useOsfToken() {
 
     const projectId = await getBackendProjectId();
     if (!projectId) {
-      setError(
-        "Firebase backend is not configured. Set your Firebase credentials in Settings first.",
-      );
+      setError(backendMissing);
       return;
     }
 
@@ -178,22 +200,14 @@ export function useOsfToken() {
     try {
       const projectId = await getBackendProjectId();
       if (!projectId) {
-        setError(
-          "Firebase backend is not configured. Set your Firebase credentials in Settings first.",
-        );
+        setError(backendMissing);
         return;
       }
-      const response = await fetch(getOsfManageUrl(import.meta.env.DEV, projectId), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "saveToken",
-          uid: user.uid,
-          token: tokenInput,
-          projectId: projectIdInput,
-        }),
+      const data = await updateOsfToken(user, projectId, {
+        action: "saveToken",
+        token: tokenInput,
+        projectId: projectIdInput,
       });
-      const data = await response.json();
       if (data.success) {
         setHasToken(true);
         setOsfUserName(data.userName || "");
@@ -201,6 +215,7 @@ export function useOsfToken() {
         setShowTokenInput(false);
         setTokenInput("");
         setProjectIdInput("");
+        await onChange?.();
         alert("OSF token saved successfully!");
       } else {
         setError(data.message || "Failed to save token");
@@ -216,6 +231,7 @@ export function useOsfToken() {
   };
 
   const handleDeleteToken = async () => {
+    if (!user) return;
     if (
       !confirm(
         "Are you sure you want to disconnect OSF? This will remove your token.",
@@ -227,23 +243,19 @@ export function useOsfToken() {
     try {
       const projectId = await getBackendProjectId();
       if (!projectId) {
-        setError(
-          "Firebase backend is not configured. Set your Firebase credentials in Settings first.",
-        );
+        setError(backendMissing);
         return;
       }
-      const response = await fetch(getOsfManageUrl(import.meta.env.DEV, projectId), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "disconnect", uid: user!.uid }),
-      });
-      const data = await response.json();
-      if (!data.success) {
-        throw new Error(data.message || "Failed to disconnect");
+      if (connection) {
+        await disconnectStorageProvider(user, connection.id);
+      } else {
+        const data = await updateOsfToken(user, projectId, { action: "disconnect" });
+        if (!data.success) throw new Error(data.message || "Failed to disconnect");
       }
       setHasToken(false);
       setOsfUserName("");
       setOsfProjectId("");
+      await onChange?.();
       alert("OSF disconnected successfully!");
     } catch (deleteError) {
       console.error("Error deleting OSF token:", deleteError);

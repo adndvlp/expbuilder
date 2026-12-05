@@ -69,7 +69,7 @@ describe("deleteSession — error branches", () => {
             {
               attributes: { name: "osfstorage" },
               relationships: {
-                files: { links: { related: { href: "https://files.url" } } },
+                files: { links: { related: { href: "https://api.osf.io/files" } } },
               },
             },
           ],
@@ -91,7 +91,7 @@ describe("deleteSession — error branches", () => {
             {
               attributes: { name: "osfstorage" },
               relationships: {
-                files: { links: { related: { href: "https://files.url" } } },
+                files: { links: { related: { href: "https://api.osf.io/files" } } },
               },
             },
           ],
@@ -114,7 +114,7 @@ describe("deleteSession — error branches", () => {
             {
               attributes: { name: "osfstorage" },
               relationships: {
-                files: { links: { related: { href: "https://files.url" } } },
+                files: { links: { related: { href: "https://api.osf.io/files" } } },
               },
             },
           ],
@@ -126,8 +126,8 @@ describe("deleteSession — error branches", () => {
           data: [
             {
               id: "fX",
-              attributes: { name: "EID_S1.csv" },
-              links: { delete: "https://delete.url" },
+              attributes: { name: "EID_S1.csv", kind: "file" },
+              links: { delete: "https://files.osf.io/delete" },
             },
           ],
         },

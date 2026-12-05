@@ -1,0 +1,57 @@
+[
+  {
+    "id": "github",
+    "key": "github",
+    "name": "GitHub",
+    "kind": "hosting",
+    "envPrefix": "GITHUB",
+    "consoleUrl": "https://github.com/settings/developers",
+    "authorizationUrl": "https://github.com/login/oauth/authorize",
+    "scope": "public_repo delete_repo workflow",
+    "authorizationParams": {},
+    "callback": "githubOAuthCallback",
+    "webPath": "/github-callback"
+  },
+  {
+    "id": "googledrive",
+    "key": "googleDrive",
+    "name": "Google Drive",
+    "kind": "storage",
+    "envPrefix": "GOOGLE_DRIVE",
+    "consoleUrl": "https://console.cloud.google.com/apis/credentials",
+    "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+    "scope": "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appfolder https://www.googleapis.com/auth/userinfo.email",
+    "authorizationParams": { "response_type": "code", "access_type": "offline", "prompt": "consent" },
+    "ipcAlias": "google-drive",
+    "callback": "googleDriveOAuthCallback",
+    "webPath": "/google-drive-callback"
+  },
+  {
+    "id": "dropbox",
+    "key": "dropbox",
+    "name": "Dropbox",
+    "kind": "storage",
+    "envPrefix": "DROPBOX",
+    "consoleUrl": "https://www.dropbox.com/developers/apps",
+    "authorizationUrl": "https://www.dropbox.com/oauth2/authorize",
+    "scope": "account_info.read files.content.read files.content.write",
+    "authorizationParams": { "response_type": "code", "token_access_type": "offline" },
+    "callback": "dropboxOAuthCallback",
+    "webPath": "/dropbox-callback"
+  },
+  {
+    "id": "osf",
+    "key": "osf",
+    "name": "OSF",
+    "kind": "storage",
+    "envPrefix": "OSF",
+    "consoleUrl": "https://osf.io/settings/applications/",
+    "authorizationUrl": "https://accounts.osf.io/oauth2/authorize",
+    "scope": "osf.full_read osf.full_write",
+    "authorizationParams": { "response_type": "code", "access_type": "offline" },
+    "webParams": { "approval_prompt": "auto" },
+    "callback": "osfOAuthCallback",
+    "webPath": "/oauth/osf/callback",
+    "manualToken": true
+  }
+]

@@ -1,6 +1,6 @@
 import { FiChevronDown, FiChevronUp } from "react-icons/fi";
 import GrapesHtmlEditor from "../../../GrapesEditors/GrapesHtmlEditor";
-import { Question, UploadedFile } from "../types";
+import type { ChoiceField, Question, UploadedFile } from "../types";
 import { useState } from "react";
 import Choices from "./Choices";
 import RatingScale from "./RatingScale";
@@ -33,7 +33,7 @@ type QuestionEditorProps = {
   onAddChoice: () => void;
   onUpdateChoice: (
     choiceIndex: number,
-    field: "text" | "imageLink",
+    field: ChoiceField,
     value: string,
   ) => void;
   onRemoveChoice: (choiceIndex: number) => void;
@@ -43,6 +43,7 @@ type QuestionEditorProps = {
   canMoveUp: boolean;
   canMoveDown: boolean;
   uploadedFiles?: UploadedFile[];
+  csvColumns?: string[];
 };
 
 function QuestionEditor({
@@ -62,6 +63,7 @@ function QuestionEditor({
   canMoveUp,
   canMoveDown,
   uploadedFiles = [],
+  csvColumns = [],
 }: QuestionEditorProps) {
   const [isHtmlEditorOpen, setIsHtmlEditorOpen] = useState(false);
   const needsChoices = [
@@ -165,6 +167,7 @@ function QuestionEditor({
               question={question}
               onUpdate={onUpdate}
               uploadedFiles={uploadedFiles}
+              csvColumns={csvColumns}
             />
           )}
 
@@ -186,6 +189,7 @@ function QuestionEditor({
               onRemoveChoice={onRemoveChoice}
               index={index}
               uploadedFiles={uploadedFiles}
+              csvColumns={csvColumns}
             />
           )}
 

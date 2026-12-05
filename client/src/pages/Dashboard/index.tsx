@@ -1,8 +1,9 @@
 import "./index.css";
+import "./responsive.css";
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router";
 import { PromptModal } from "./PromptModal";
-import { auth } from "../../lib/firebase";
+import { getFirebaseAuth } from "../../lib/firebase";
 import { experimentAuthoringClient } from "../ExperimentBuilder/modules/experiment-authoring";
 import { getApiBaseUrl } from "../../lib/apiBaseUrl";
 const VITE_API = getApiBaseUrl();
@@ -11,13 +12,18 @@ type Experiment = {
   experimentID: string;
   name: string;
   description?: string;
+  deletionPending?: boolean;
 };
+
+type DeletionFeedback = { pending: boolean; message: string };
 
 function Dashboard() {
   const [experiments, setExperiments] = useState<Experiment[]>([]);
   const [loading, setLoading] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showPromptModal, setShowPromptModal] = useState(false);
+  const [deletingID, setDeletingID] = useState<string | null>(null);
+  const [deletionFeedback, setDeletionFeedback] = useState<Record<string, DeletionFeedback>>({});
 
   const navigate = useNavigate();
 
@@ -54,30 +60,50 @@ function Dashboard() {
     }
   };
 
-  // Delete experiment
-  const handleDelete = async (id: string) => {
-    const confirmed = window.confirm(
+  const handleDelete = async (experiment: Experiment) => {
+    const id = experiment.experimentID;
+    const retrying = experiment.deletionPending || deletionFeedback[id];
+    const confirmed = retrying || window.confirm(
       "Delete this experiment?\n\n" +
-        "WARNING: This will permanently delete the associated GitHub repository (if published).\n\n" +
-        "Your data storage folder (Dropbox, Google Drive, or OSF) will NOT be affected.",
+        "This deletes the experiment and its local results permanently. If published, it also permanently deletes the associated GitHub repository.\n\n" +
+        "CSV files and attachments already saved in your storage account will stay there.",
     );
     if (!confirmed) return;
-    setLoading(true);
-
-    // Get the authenticated user's uid if available
-    const uid = auth?.currentUser?.uid ?? null;
-    const body = uid ? { uid } : {};
-    const res = await fetch(`${VITE_API}/api/delete-experiment/${id}`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-
-    if (res.ok) {
-      setExperiments((prev) => prev.filter((exp) => exp.experimentID !== id));
+    setDeletingID(id);
+    try {
+      let token: string | undefined;
+      try {
+        const firebaseAuth = await getFirebaseAuth();
+        await firebaseAuth?.authStateReady();
+        token = await firebaseAuth?.currentUser?.getIdToken();
+      } catch {
+        // The server checks whether this experiment needs Firebase authorization.
+      }
+      const response = await fetch(`${VITE_API}/api/delete-experiment/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        ...(token && { headers: { Authorization: `Bearer ${token}` } }),
+      });
+      const result = await response.json();
+      if (response.status === 200 && result?.success === true) {
+        setExperiments(current => current.filter(exp => exp.experimentID !== id));
+        setDeletionFeedback(current => {
+          const next = { ...current };
+          delete next[id];
+          return next;
+        });
+      } else {
+        const pending = response.status === 202 && result?.pending === true;
+        const detail = result?.message || result?.error;
+        const message = typeof detail === "string" ? detail : "Deletion could not be confirmed. Try again.";
+        setDeletionFeedback(current => ({ ...current, [id]: { pending, message } }));
+      }
+    } catch {
+      setDeletionFeedback(current => ({
+        ...current, [id]: { pending: false, message: "Deletion could not be confirmed. Check your connection and try again." },
+      }));
+    } finally {
+      setDeletingID(null);
     }
-
-    setLoading(false);
   };
 
   // Navigate to builder
@@ -126,32 +152,46 @@ function Dashboard() {
         <button
           className="gradient-btn"
           onClick={handleCreate}
-          disabled={loading}
+          disabled={loading || deletingID !== null}
         >
           + Create experiment
         </button>
       </div>
       <div className="dashboard-list">
-        {experiments.map((exp) => (
-          <div
-            key={exp.experimentID}
-            className="experiment-bar"
-            onClick={() => handleSelect(exp.experimentID)}
-          >
-            {exp.name}
-            <button
-              className="gradient-btn right"
-              style={{ float: "right", marginLeft: 16 }}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDelete(exp.experimentID);
-              }}
-              disabled={loading}
+        {experiments.map((exp) => {
+          const feedback = deletionFeedback[exp.experimentID];
+          const deleting = deletingID === exp.experimentID;
+          const retry = Boolean(feedback || exp.deletionPending);
+          return (
+            <div
+              key={exp.experimentID}
+              className="experiment-bar"
+              onClick={() => handleSelect(exp.experimentID)}
             >
-              Delete
-            </button>
-          </div>
-        ))}
+              <div className="experiment-summary">
+                {exp.name}
+                {deleting ? (
+                  <p className="experiment-deletion-status" role="status">Checking deletion…</p>
+                ) : retry && (
+                  <p className="experiment-deletion-status" role={feedback?.pending === false ? "alert" : "status"}>
+                    {feedback?.message || "Deletion is pending. Retry to check progress."}
+                  </p>
+                )}
+              </div>
+              <button
+                className="gradient-btn right"
+                style={{ float: "right", marginLeft: 16 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleDelete(exp);
+                }}
+                disabled={loading || deletingID !== null}
+              >
+                {retry ? "Retry deletion" : "Delete"}
+              </button>
+            </div>
+          );
+        })}
       </div>
       <Outlet />
       <PromptModal

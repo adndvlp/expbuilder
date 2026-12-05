@@ -102,10 +102,10 @@ describe("uploadParticipantFile — input validation", () => {
     expect(res.jsonBody.error).toMatch(/no owner/);
   });
 
-  test("400 when token invalid", async () => {
+  test("424 when the configured storage account must be reconnected", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
-      data: () => ({ storageProvider: "googledrive", owner: "u1" }),
+      data: () => ({ storageProvider: "googledrive", owner: "u1", driveFolderId: "fid" }),
     });
     mockGetValidToken.mockResolvedValueOnce({ success: false, error: "bad" });
     const res = makeRes();
@@ -118,8 +118,8 @@ describe("uploadParticipantFile — input validation", () => {
       }),
       res,
     );
-    expect(res.statusCode).toBe(400);
-    expect(res.jsonBody.error).toMatch(/googledrive.*token is invalid/);
+    expect(res.statusCode).toBe(424);
+    expect(res.jsonBody.code).toBe("STORAGE_RECONNECT_REQUIRED");
   });
 });
 

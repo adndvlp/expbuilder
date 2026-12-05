@@ -49,20 +49,6 @@ export async function handleAppendResult(req, res, experimentID, sessionId, data
   try {
     await writeLog(experimentID, "appendResult");
 
-    const exp_doc_ref = db.collection("experiments").doc(experimentID);
-    const exp_doc = await exp_doc_ref.get();
-
-    if (!exp_doc.exists) {
-      res.status(400).json(MESSAGES.EXPERIMENT_NOT_FOUND);
-      return;
-    }
-
-    const exp_data = exp_doc.data();
-    if (!exp_data.active && req.body.action !== "recoverEvents") {
-      res.status(400).json(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
-      return;
-    }
-
     // Siempre guardar como JSON
     let parsedData = data;
     if (typeof data === "string") {
@@ -79,9 +65,21 @@ export async function handleAppendResult(req, res, experimentID, sessionId, data
 
     if (req.body?.action === "appendEvents" || req.body?.action === "recoverEvents") {
       return await handleAppendEvents({ res, experimentID, sessionId, data: parsedData,
-        experiment: exp_data, sanitize: sanitizeForFirestore, recovering: req.body.action === "recoverEvents", body: req.body });
+        sanitize: sanitizeForFirestore, recovering: req.body.action === "recoverEvents", body: req.body });
     }
-    const registered = await exp_doc_ref.collection('sessions').doc(sessionId).get();
+    const exp_doc_ref = db.collection("experiments").doc(experimentID);
+    const exp_doc = await exp_doc_ref.get();
+    if (!exp_doc.exists) {
+      res.status(400).json(MESSAGES.EXPERIMENT_NOT_FOUND);
+      return;
+    }
+    const exp_data = exp_doc.data();
+    if ((!exp_data.active && !exp_data.deletionPending) || exp_data.deleting) {
+      res.status(400).json(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
+      return;
+    }
+    const session_ref = exp_doc_ref.collection("sessions").doc(sessionId);
+    const registered = await session_ref.get();
     if (registered?.data?.()?.sessionProtocolVersion >= 2 || registered?.data?.()?.exportProtocolVersion === 1) {
       res.status(409).json({ success: false, message: 'Update this publication to send stable events with appendEvents' }); return;
     }
@@ -164,12 +162,7 @@ export async function handleAppendResult(req, res, experimentID, sessionId, data
     // trial_index (race or buggy client), and `batch_undefined_0` collided
     // for clients that omitted batchNumber. Always append a Firestore-
     // generated suffix so concurrent writes cannot overwrite each other.
-    const trials_col = db
-      .collection("experiments")
-      .doc(experimentID)
-      .collection("sessions")
-      .doc(sessionId)
-      .collection("trials");
+    const trials_col = session_ref.collection("trials");
     const uniqueSuffix = trials_col.doc().id;
 
     let trialId;
@@ -188,27 +181,21 @@ export async function handleAppendResult(req, res, experimentID, sessionId, data
     // Guardar cada trial como documento separado en subcolección
     const trial_ref = trials_col.doc(trialId);
 
-    await trial_ref.set(sanitizedData);
-
-    // Crear/actualizar documento de sesión con metadata
-    const session_ref = db
-      .collection("experiments")
-      .doc(experimentID)
-      .collection("sessions")
-      .doc(sessionId);
-
-    const session_doc = registered ?? await session_ref.get();
-    if (!session_doc.exists) {
-      // H-3 fix: usar ISO string igual que handleCreateSession para que
-      // finalizeSession (que lee createdAt como string) no genere "Invalid Date".
-      await session_ref.set({
-        createdAt: new Date().toISOString(),
-        trialCount: 1,
-      });
-    } else {
-      await session_ref.update({
-        trialCount: FieldValue.increment(1),
-      });
+    const saved = await db.runTransaction(async transaction => {
+      const experiment = (await transaction.get(exp_doc_ref))?.data?.();
+      const session = await transaction.get(session_ref);
+      const current = session?.data?.();
+      if (!experiment || experiment.deleting || current?.deleting || current?.sessionProtocolVersion >= 2
+          || current?.exportProtocolVersion === 1 || (experiment.deletionPending && !session?.exists)
+          || (!experiment.active && !experiment.deletionPending)) return false;
+      transaction.set(trial_ref, sanitizedData);
+      if (session?.exists) transaction.update(session_ref, { trialCount: FieldValue.increment(1) });
+      else transaction.set(session_ref, { createdAt: new Date().toISOString(), trialCount: 1 });
+      return true;
+    });
+    if (!saved) {
+      res.status(409).json({ success: false, message: "Session no longer accepts legacy results" });
+      return;
     }
 
     console.log(

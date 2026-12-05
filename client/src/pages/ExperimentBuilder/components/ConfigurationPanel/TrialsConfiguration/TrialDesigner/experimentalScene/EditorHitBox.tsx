@@ -4,6 +4,7 @@ import Konva from "konva";
 import { snapKonvaNode } from "../snapKonvaNode";
 import { getConfigValue, getHtmlSceneNode } from "./sceneModel";
 import type { EditorHitBoxProps as Props } from "./EditorHitBox/types";
+import { useSurveyResize } from "./EditorHitBox/useSurveyResize";
 
 function numberOr(value: any, fallback: number): number {
   const numeric = Number(value);
@@ -24,6 +25,11 @@ export default function EditorHitBox({
 }: Props) {
   const groupRef = useRef<Konva.Group>(null);
   const trRef = useRef<Konva.Transformer>(null);
+  const resizeSurvey = useSurveyResize(
+    { shapeProps, previewViewport, isSelected, onChange, onSnap, onGuidesChange },
+    groupRef,
+    trRef,
+  );
   const pendingDragRef = useRef<{ x: number; y: number } | null>(null);
   const dragFrameRef = useRef<number | null>(null);
   const node = getHtmlSceneNode(
@@ -116,6 +122,7 @@ export default function EditorHitBox({
   };
 
   const handleTransformEnd = () => {
+    if (shapeProps.type === "SurveyComponent") return resizeSurvey(node);
     const group = groupRef.current;
     if (!group) return;
 
@@ -131,18 +138,7 @@ export default function EditorHitBox({
       rotation: group.rotation(),
     };
 
-    if (shapeProps.type === "SurveyComponent") {
-      const nextWidth = Math.max(280, node.width * scaleX);
-      update.width = 0;
-      update.height = 0;
-      update.config = {
-        ...shapeProps.config,
-        min_width: {
-          source: "typed",
-          value: `${Math.round(nextWidth)}px`,
-        },
-      };
-    } else if (shapeProps.type === "SketchpadComponent") {
+    if (shapeProps.type === "SketchpadComponent") {
       const isCircle =
         String(getConfigValue(shapeProps, "canvas_shape", "rectangle")) ===
         "circle";
@@ -275,13 +271,10 @@ export default function EditorHitBox({
             shapeProps.type !== "HtmlComponent" &&
             shapeProps.type !== "FileUploadResponseComponent"
           }
-          enabledAnchors={
-            shapeProps.type === "SurveyComponent"
-              ? ["middle-left", "middle-right"]
-              : undefined
-          }
+          keepRatio={shapeProps.type !== "SurveyComponent"}
           boundBoxFunc={(oldBox, newBox) => {
-            if (Math.abs(newBox.width) < 20 || Math.abs(newBox.height) < 20) {
+            const minimum = shapeProps.type === "SurveyComponent" ? 1 : 20;
+            if (Math.abs(newBox.width) < minimum || Math.abs(newBox.height) < minimum) {
               return oldBox;
             }
             return newBox;

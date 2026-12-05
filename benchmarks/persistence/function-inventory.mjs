@@ -36,6 +36,9 @@ const excluded = {
   osfManage: 'OSF administration is outside the participant runtime workload.',
   createOAuthStateEndpoint: 'OAuth preparation is outside the participant runtime workload.',
   getOAuthClientIds: 'OAuth preparation is outside the participant runtime workload.',
+  getStorageProviders: 'Storage account discovery is outside the participant runtime workload.',
+  disconnectStorageProvider: 'Storage account administration is outside the participant runtime workload.',
+  storageOAuthCallback: 'Storage account connection is outside the participant runtime workload.',
 };
 const fail = message => { throw new Error('Function inventory coverage: ' + message); };
 const serial = value => JSON.parse(JSON.stringify(value));

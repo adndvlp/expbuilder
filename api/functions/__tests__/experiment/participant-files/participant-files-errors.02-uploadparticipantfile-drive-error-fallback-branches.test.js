@@ -42,6 +42,10 @@ beforeEach(() => {
   fs.db.collection.mockClear();
   fetchMock.__reset();
   mockGetValidToken.mockReset();
+  fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
+    exists: true,
+    data: () => ({ experimentID: "EID", sessionId: "S1" }),
+  });
 });
 
 function fileBody(overrides = {}) {
@@ -56,7 +60,7 @@ function fileBody(overrides = {}) {
 // ─── Unsupported provider ─────────────────────────────────────────────────
 
 describe("uploadParticipantFile — Drive error/fallback branches", () => {
-  test("Drive upload returns non-ok → throws → 500 with drive error message", async () => {
+  test("Drive upload returns a retryable error with the provider name", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
@@ -77,11 +81,15 @@ describe("uploadParticipantFile — Drive error/fallback branches", () => {
     ]);
     const res = makeRes();
     await uploadParticipantFile(makeReq({ body: fileBody() }), res);
-    expect(res.statusCode).toBe(500);
-    expect(res.jsonBody.error).toMatch(/drive blew up/);
+    expect(res.statusCode).toBe(503);
+    expect(res.jsonBody).toMatchObject({
+      code: "STORAGE_UNAVAILABLE",
+      retryable: true,
+      error: expect.stringContaining("Google Drive"),
+    });
   });
 
-  test("Drive upload non-ok without error.message → falls back to status-coded message", async () => {
+  test("Drive upload without an error body still returns a retryable error", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
@@ -100,8 +108,12 @@ describe("uploadParticipantFile — Drive error/fallback branches", () => {
     ]);
     const res = makeRes();
     await uploadParticipantFile(makeReq({ body: fileBody() }), res);
-    expect(res.statusCode).toBe(500);
-    expect(res.jsonBody.error).toMatch(/Drive upload failed \(502\)/);
+    expect(res.statusCode).toBe(503);
+    expect(res.jsonBody).toMatchObject({
+      code: "STORAGE_UNAVAILABLE",
+      retryable: true,
+      error: expect.stringContaining("Google Drive"),
+    });
   });
 
   test("Drive subfolder NOT found → POSTs create folder before upload (P-4: post-create re-query)", async () => {

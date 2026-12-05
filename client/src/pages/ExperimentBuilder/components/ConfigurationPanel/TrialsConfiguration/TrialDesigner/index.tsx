@@ -15,6 +15,7 @@ import { useDesignerActions } from "./hooks/useDesignerActions";
 import { useComponentSelection } from "./hooks/useComponentSelection";
 import { useDesignerViewport } from "./hooks/useDesignerViewport";
 import { useDesignerComponents } from "./hooks/useDesignerComponents";
+import { useDesignerPersistence } from "./hooks/useDesignerPersistence";
 import { relativeCoordinates } from "../../../../../../../../shared/dynamic-layout/geometry";
 import { DESIGN_SIZE } from "../../../../../../../../shared/dynamic-layout/scene";
 import useExperimentAppearance from "../../../../hooks/useExperimentAppearance";
@@ -27,6 +28,7 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
   onAutoSave,
   columnMapping,
   csvColumns,
+  csvPreviewRow,
   uploadedFiles = [],
 }) => {
   const { selectedId, selectedIds, setSelectedId, setSelectedIds } =
@@ -39,7 +41,7 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
   const { appearance } = useExperimentAppearance();
   const { previewViewport, setPreviewViewport } = useDesignerViewport();
   const { components, setComponents } = useDesignerComponents();
-  const [isDemoRunning, setIsDemoRunning] = useState(false);
+  const { isDemoRunning, scheduleAutosave, ...persistence } = useDesignerPersistence(isOpen, onSave, onAutoSave);
   const [gridEnabled, setGridEnabled] = useState(true);
 
   const stageRef = useRef<Konva.Stage>(null);
@@ -81,12 +83,9 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
 
   const autoSaveComponents = useCallback(
     (nextComponents: TrialComponent[]) => {
-      if (!onAutoSave) return;
-
-      const config = generateConfigFromComponents(nextComponents);
-      setTimeout(() => onAutoSave(config), 100);
+      scheduleAutosave?.(generateConfigFromComponents(nextComponents));
     },
-    [generateConfigFromComponents, onAutoSave],
+    [generateConfigFromComponents, scheduleAutosave],
   );
 
   const {
@@ -140,7 +139,7 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
     components,
     editingTextId,
     generateConfig: generateConfigFromComponents,
-    onAutoSave,
+    onAutoSave: scheduleAutosave,
     pushHistory,
     selectedId,
     selectedIds,
@@ -172,11 +171,6 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
     undo: undoLastChange,
   });
 
-  // Wrapper for setComponents to trigger autosave from Sidebar
-  const setComponentsWrapper: React.Dispatch<
-    React.SetStateAction<TrialComponent[]>
-  > = setComponentsWithHistoryAndAutoSave;
-
   return (
     <TrialDesignerLayout
       modalProps={{ isOpen, onClose }}
@@ -187,10 +181,12 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
         setPreviewViewport,
         stageScale,
         isDemoRunning,
-        onRunDemo: () => setIsDemoRunning(true),
-        onStopDemo: () => setIsDemoRunning(false),
+        onRunDemo: persistence.runDemo,
+        onStopDemo: persistence.stopDemo,
+        isStartingDemo: persistence.isStartingDemo,
       }}
       isDemoRunning={isDemoRunning}
+      saveError={persistence.saveError}
       previewProps={{
         uploadedFiles,
         previewViewport,
@@ -206,7 +202,7 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
         CANVAS_WIDTH,
         CANVAS_HEIGHT,
         toJsPsychCoords,
-        setComponents: setComponentsWrapper,
+        setComponents: setComponentsWithHistoryAndAutoSave,
         getDefaultConfig,
         selectedId,
         selectedIds,
@@ -233,6 +229,7 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
         components,
         uploadedFiles,
         activeGuides,
+        csvPreviewRow,
         onGuidesChange: setActiveGuides,
         editingTextId,
         onCommitTextEdit: actions.commitTextEdit,
@@ -254,13 +251,14 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
         setComponents,
         fromJsPsychCoords,
         canvasWidth: CANVAS_WIDTH,
-        onAutoSave,
+        onAutoSave: scheduleAutosave,
         generateConfigFromComponents,
         onRecordHistory: pushHistory,
         isResizingRight,
         setShowRightPanel,
         setRightPanelWidth,
         csvColumns,
+        csvPreviewRow,
         uploadedFiles,
       }}
       contextMenuProps={{
@@ -287,7 +285,7 @@ const KonvaTrialDesigner: React.FC<KonvaTrialDesignerProps> = ({
         onClose,
         isAutoSaving,
         generateConfigFromComponents,
-        onSave,
+        onSave: persistence.saveTrial,
         components,
       }}
     />

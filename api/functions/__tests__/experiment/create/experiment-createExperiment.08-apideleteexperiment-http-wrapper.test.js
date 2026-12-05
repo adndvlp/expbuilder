@@ -1,156 +1,91 @@
-/**
- * Tests for experiment/index.js::createExperiment + apiDeleteExperiment HTTP wrapper.
- *
- * createExperiment: per-provider provider-fields wiring, OSF projectId resolution,
- * token failure path, folder error path, anonymous (no-uid) skip-folder branch.
- *
- * apiDeleteExperiment: 400 missing param, 404 EXPERIMENT_NOT_FOUND mapping,
- * 500 generic, 200 happy path.
- */
 import { jest } from "@jest/globals";
-import { makeFsMock, makeReq, makeRes, makeSnapshot } from "../../helpers/firestore-mock.js";
+import { makeReq, makeRes } from "../../helpers/firestore-mock.js";
+import { validateExperimentIdentity } from "../../../experiment/identity.js";
 
-const fs = makeFsMock();
-const mockWriteLog = jest.fn().mockResolvedValue(true);
-const mockGetValidToken = jest.fn();
-const mockCreateFolder = jest.fn();
-const mockDeleteFolder = jest.fn();
-const mockDeleteRepositoryGithub = jest.fn();
-
-const rtdbRefRemove = jest.fn().mockResolvedValue(undefined);
-const rtdbRef = jest.fn(() => ({ remove: rtdbRefRemove }));
-const mockGetDatabase = jest.fn(() => ({ ref: rtdbRef }));
-
+const verifyIdToken = jest.fn();
+const deleteExperiment = jest.fn();
 jest.unstable_mockModule("firebase-functions/v2/https", () => ({
   onRequest: (...args) => args[args.length - 1],
 }));
-jest.unstable_mockModule("firebase-admin/auth", () => ({
-  getAuth: () => ({ verifyIdToken: jest.fn().mockResolvedValue({ uid: "u1" }) }),
-}));
-jest.unstable_mockModule("../../../utils/auth.js", () => ({
-  requireAuth: jest.fn().mockResolvedValue("u1"),
-  verifyFirebaseAuth: jest.fn().mockResolvedValue({ ok: true, uid: "u1" }),
-}));
-jest.unstable_mockModule("firebase-admin/firestore", () => ({
-  FieldValue: {
-    increment: (n) => ({ __op: "increment", value: n }),
-    serverTimestamp: () => ({ __op: "serverTimestamp" }),
-  },
-}));
-jest.unstable_mockModule("firebase-admin/database", () => ({
-  getDatabase: mockGetDatabase,
-}));
-jest.unstable_mockModule("../../../app.js", () => ({ db: fs.db, app: {} }));
-jest.unstable_mockModule("../../../experiment/sessions/logging/write-log.js", () => ({
-  default: mockWriteLog,
-}));
-jest.unstable_mockModule("../../../experiment/sessions/services/folder.js", () => ({
-  createFolder: mockCreateFolder,
-  deleteFolder: mockDeleteFolder,
-}));
-jest.unstable_mockModule("../../../oauth/index.js", () => ({
-  getValidToken: mockGetValidToken,
-}));
-jest.unstable_mockModule("../../../experiment/hosting/services.js", () => ({
-  createRepositoryGithub: jest.fn(),
-  uploadFileGithub: jest.fn(),
-  enableGithubPages: jest.fn(),
-  deleteRepositoryGithub: mockDeleteRepositoryGithub,
-  getRepositoryInfo: jest.fn(),
-  waitForGithubRepoReady: jest.fn(),
-}));
-jest.unstable_mockModule("../../../oauth/providers/github/token.js", () => ({
-  getGithubToken: jest.fn(),
-  getGithubOwner: jest.fn(),
-}));
+jest.unstable_mockModule("firebase-admin/auth", () => ({ getAuth: () => ({ verifyIdToken }) }));
+jest.unstable_mockModule("../../../app.js", () => ({ app: {} }));
+jest.unstable_mockModule("../../../experiment/delete.js", () => ({ deleteExperiment }));
+const { apiDeleteExperiment } = await import("../../../experiment/api/delete.js");
 
-const { apiDeleteExperiment } = await import(
-  "../../../experiment/index.js"
-);
+async function request(body = {}, options = {}) {
+  const res = makeRes();
+  await apiDeleteExperiment(makeReq({
+    headers: { authorization: "Bearer firebase-token" },
+    body: { experimentID: "EID", intent: "deletePublishedExperiment", ...body },
+    ...options,
+  }), res);
+  return res;
+}
 
 beforeEach(() => {
-  fs.refsByPath.clear();
-  fs.colsByPath.clear();
-  fs.db.collection.mockClear();
-  fs.db.batch.mockClear();
-  mockWriteLog.mockClear();
-  mockGetValidToken.mockReset();
-  mockCreateFolder.mockReset();
-  mockDeleteFolder.mockReset();
-  mockDeleteRepositoryGithub.mockReset();
-  rtdbRef.mockClear();
-  rtdbRefRemove.mockClear();
+  verifyIdToken.mockReset().mockResolvedValue({ uid: "owner" });
+  deleteExperiment.mockReset().mockImplementation(async id => {
+    validateExperimentIdentity(id);
+    return { success: true, experimentID: id, folderDeleted: false };
+  });
 });
 
-// ─────────────────────────────────────────────────────────────────────────
-// createExperiment
-// ─────────────────────────────────────────────────────────────────────────
+test("only accepts POST with CORS preflight", async () => {
+  expect((await request({}, { method: "OPTIONS" })).statusCode).toBe(204);
+  const res = await request({}, { method: "GET" });
+  expect(res.statusCode).toBe(405);
+  expect(res.headers.Allow).toBe("POST, OPTIONS");
+  expect(verifyIdToken).not.toHaveBeenCalled();
+});
 
-describe("apiDeleteExperiment — HTTP wrapper", () => {
-  test("400 when experimentID missing", async () => {
-    const res = makeRes();
-    await apiDeleteExperiment(makeReq({ body: { uid: "u1" } }), res);
-    expect(res.statusCode).toBe(400);
-    expect(res.jsonBody.message).toMatch(/experimentID/);
-  });
+test("rejects missing Firebase authentication and mismatched UID before deletion", async () => {
+  expect((await request({}, { headers: {} })).statusCode).toBe(401);
+  expect((await request({ uid: "other" })).statusCode).toBe(403);
+  expect(verifyIdToken).toHaveBeenCalledWith("firebase-token");
+  expect(deleteExperiment).not.toHaveBeenCalled();
+});
 
-  test("404 when deleteExperiment throws EXPERIMENT_NOT_FOUND", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({ exists: false });
+test.each([undefined, "factoryReset"])("requires the published-deletion intent rather than %s", async intent => {
+  const res = await request({ intent, repoName: "untrusted-repository" });
+  expect(res.statusCode).toBe(400);
+  expect(res.jsonBody.code).toBe("DELETION_INTENT_REQUIRED");
+  expect(deleteExperiment).not.toHaveBeenCalled();
+});
 
-    const res = makeRes();
-    await apiDeleteExperiment(
-      makeReq({ body: { experimentID: "EID", uid: "u1" } }),
-      res,
-    );
-    expect(res.statusCode).toBe(404);
-    expect(res.jsonBody.message).toBe("Experiment not found");
-  });
+test.each([undefined, "../EID", {}])("rejects invalid experiment identity %j", async experimentID => {
+  const res = await request({ experimentID });
+  expect(res.statusCode).toBe(400);
+  expect(res.jsonBody.code).toBe("INVALID_EXPERIMENT_ID");
+});
 
-  test("500 on generic error from deleteExperiment", async () => {
-    fs.getRef("experiments/EID").get.mockRejectedValueOnce(
-      new Error("boom"),
-    );
-    const errSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+test("passes only the experiment identity and verified owner to deletion", async () => {
+  const res = await request({ repoName: "untrusted-repository" });
+  expect(res.statusCode).toBe(200);
+  expect(res.jsonBody).toMatchObject({ success: true, folderDeleted: false });
+  expect(deleteExperiment).toHaveBeenCalledWith("EID", "owner");
+});
 
-    const res = makeRes();
-    await apiDeleteExperiment(
-      makeReq({ body: { experimentID: "EID", uid: "u1" } }),
-      res,
-    );
-    expect(res.statusCode).toBe(500);
-    expect(res.jsonBody.message).toMatch(/Internal server error/);
-    errSpy.mockRestore();
-  });
-  test('409 explains an active export conflict without treating it as an internal failure', async () => {
-    fs.getRef('experiments/EID').get.mockRejectedValueOnce(Object.assign(new Error('Reconcile active exports before deleting'), { status: 409 }));
-    const res = makeRes();
-    await apiDeleteExperiment(makeReq({ body: { experimentID: 'EID', uid: 'u1' } }), res);
-    expect(res.statusCode).toBe(409);
-    expect(res.jsonBody.message).toBe('Reconcile active exports before deleting');
-  });
+test("accepts the published experiment identity sent by Express without a top-level id", async () => {
+  const res = await request({ experimentID: undefined, publishedExperiment: { experimentID: "EID" } });
+  expect(res.statusCode).toBe(200);
+  expect(deleteExperiment).toHaveBeenCalledWith("EID", "owner");
+});
 
-  test("200 happy path returns deleteExperiment result body", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "googledrive", driveFolderPath: "/x" }),
-    });
-    mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
-    mockDeleteFolder.mockResolvedValueOnce({ success: true });
-    fs.getRef("users/u1").get.mockResolvedValueOnce({ exists: false });
-    fs.getCol("experiments/EID/session_metadata").get.mockResolvedValueOnce(
-      makeSnapshot([]),
-    );
-    fs.getCol("experiments/EID/sessions").get.mockResolvedValueOnce(
-      makeSnapshot([]),
-    );
+test("returns 202 for an asynchronous dependency", async () => {
+  deleteExperiment.mockResolvedValueOnce({ success: false, pending: true, code: "EXPORTS_PENDING" });
+  const res = await request();
+  expect(res.statusCode).toBe(202);
+  expect(res.jsonBody.code).toBe("EXPORTS_PENDING");
+});
 
-    const res = makeRes();
-    await apiDeleteExperiment(
-      makeReq({ body: { experimentID: "EID", uid: "u1" } }),
-      res,
-    );
-    expect(res.statusCode).toBe(200);
-    expect(res.jsonBody.success).toBe(true);
-    expect(res.jsonBody.folderDeleted).toBe(true);
-  });
+test.each([403, 404, 409, 424, 503])("returns the deletion status %s", async status => {
+  deleteExperiment.mockRejectedValueOnce(Object.assign(new Error("Deletion unavailable"), { status }));
+  expect((await request()).statusCode).toBe(status);
+});
+
+test("sanitizes internal errors", async () => {
+  deleteExperiment.mockRejectedValueOnce(new Error("Database failure"));
+  const res = await request();
+  expect(res.statusCode).toBe(500);
+  expect(res.jsonBody.message).toBe("Internal server error");
 });

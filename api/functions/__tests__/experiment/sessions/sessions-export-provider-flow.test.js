@@ -1,5 +1,8 @@
 import CSV from 'csv-string';
-import { setup, store, base, providerHttp, event, append, close, processJob, requestExport, recover, status } from './export-test-harness.js';
+import { jest } from '@jest/globals';
+import { setup, store, base, providerHttp, event, append, close, processJob, requestExport, recover, status, request } from './export-test-harness.js';
+
+jest.unstable_mockModule('firebase-admin/auth', () => ({ getAuth: () => ({ verifyIdToken: async () => ({ uid: 'owner' }) }) }));
 
 function providerFixture(provider) {
   let csv = null, version = 0, writes = 0, loseResponse = false;
@@ -58,6 +61,10 @@ describe.each(['googledrive', 'dropbox', 'osf'])('full exporter through the real
     expect(store.records.get(base).exportReceipt.resource.id).toBe(id);
     expect(store.records.get(base).exportReceipt.eventCount).toBe(5);
     expect(remote.writes).toBe(2);
+    store.records.get('experiments/EID').storageProvider = provider === 'googledrive' ? 'dropbox' : 'googledrive';
+    const download = await request({ action: 'download' }, { authorization: 'Bearer owner' });
+    expect(download.statusCode).toBe(200);
+    expect(download.sentBody).toBe(remote.csv);
   });
   test('reconciles a lost upload response by reading the stored bytes instead of repeating its mutation', async () => {
     const remote = providerFixture(provider); await append([event(0, 'A')]); await close([event(0, 'A')]);

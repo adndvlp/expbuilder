@@ -25,13 +25,13 @@ export function setupStatus(state: {
 
 export function publishingSummary(oauth: BackendOAuthState): string {
   const configured = PROVIDER_KEYS.filter(
-    (key) => oauth[key].enabled && oauth[key].clientId,
+    (key) => oauth[key]?.enabled && oauth[key].clientId,
   ).map((key) => PROVIDER_LABELS[key]);
   const missing = PROVIDER_KEYS.filter(
-    (key) => !(oauth[key].enabled && oauth[key].clientId),
+    (key) => !(oauth[key]?.enabled && oauth[key].clientId),
   ).map((key) => PROVIDER_LABELS[key]);
   if (configured.length === 0) {
-    return "Publishing is not set up yet. Add GitHub, Dropbox, Drive, or OSF later if you need them.";
+    return "Publishing is not set up yet. You can add accounts later.";
   }
   if (missing.length === 0) {
     return `Publishing is set up: ${configured.join(", ")}.`;

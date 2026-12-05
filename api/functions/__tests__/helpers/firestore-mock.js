@@ -57,13 +57,16 @@ export function makeFsMock() {
     collection: jest.fn((name) => getCol(name)),
     batch: jest.fn(() => makeBatchMock()),
     runTransaction: jest.fn(async (fn) => {
+      const writes = [];
       const t = {
         get: jest.fn(async (ref) => await ref.get()),
-        set: jest.fn((ref, data, opts) => ref.set(data, opts)),
-        update: jest.fn((ref, data) => ref.update(data)),
-        delete: jest.fn((ref) => ref.delete()),
+        set: jest.fn((ref, ...args) => { writes.push(() => ref.set(...args)); return t; }),
+        update: jest.fn((ref, data) => { writes.push(() => ref.update(data)); return t; }),
+        delete: jest.fn((ref) => { writes.push(() => ref.delete()); return t; }),
       };
-      return await fn(t);
+      const result = await fn(t);
+      for (const write of writes) await write();
+      return result;
     }),
   };
 

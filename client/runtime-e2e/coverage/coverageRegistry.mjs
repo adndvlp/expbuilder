@@ -2,6 +2,16 @@
 // This registry is incremental; it does not claim exhaustive behavior coverage.
 export const runtimeScenarios = {
   "RUNTIME-RESPONSIVE-VIEWPORT": "responsive-viewport-runtime.spec.ts",
+  "RUNTIME-SLIDER-LIKERT": "slider-likert-runtime.spec.ts",
+  "RUNTIME-SLIDER-LIKERT-DEMO": "slider-likert-runtime.spec.ts",
+  "RUNTIME-SLIDER-LIKERT-PUBLIC": "slider-likert-runtime.spec.ts",
+  "RUNTIME-SURVEY-MEDIA": "survey-media-runtime.spec.ts",
+  "RUNTIME-SURVEY-MEDIA-UNAVAILABLE": "survey-media-runtime.spec.ts",
+  "RUNTIME-SURVEY-SIZING": "survey-sizing-runtime.spec.ts",
+  "RUNTIME-SURVEY-SIZING-PUBLIC": "survey-sizing-runtime.spec.ts",
+  "RUNTIME-SURVEY-CSV-DEMO": "survey-image-csv-runtime.spec.ts",
+  "RUNTIME-SURVEY-CSV-LOCAL": "survey-image-csv-runtime.spec.ts",
+  "RUNTIME-SURVEY-CSV-PUBLIC": "survey-image-csv-runtime.spec.ts",
   "RUNTIME-LOOP-SIBLING-ENTRY": "loop-trial-routing-runtime.spec.ts",
   "RUNTIME-LOOP-CSV-REPETITIONS": "loop-iteration-runtime.spec.ts",
   "RUNTIME-LOOP-CSV-BRANCH": "loop-iteration-runtime.spec.ts",

@@ -1,41 +1,30 @@
 import { auth } from "./firebase";
 import type { PublicFirebaseConfig } from "./serverConnection";
+import { getIntegration } from "./integrations";
 
-export type OAuthProviderKey = "github" | "dropbox" | "googleDrive" | "osf";
-
-const FIELD_KEYS: Record<OAuthProviderKey, keyof OAuthConfig> = {
-  github: "githubClientId",
-  dropbox: "dropboxClientId",
-  googleDrive: "googleDriveClientId",
-  osf: "osfClientId",
-};
-
-const ENV_KEYS: Record<OAuthProviderKey, string> = {
-  github: "VITE_GITHUB_CLIENT_ID",
-  dropbox: "VITE_DROPBOX_CLIENT_ID",
-  googleDrive: "VITE_GOOGLE_DRIVE_CLIENT_ID",
-  osf: "VITE_OSF_CLIENT_ID",
-};
+export type OAuthProviderKey = string;
 
 export async function getProviderClientId(
   provider: OAuthProviderKey,
 ): Promise<string | null> {
+  const integration = getIntegration(provider);
+  if (!integration) return null;
   const electronApi = window.electron;
   if (electronApi?.readOauthConfig) {
     try {
       const config = await electronApi.readOauthConfig();
-      const fromSettings = config?.[FIELD_KEYS[provider]] || null;
+      const fromSettings = config?.[`${integration.key}ClientId`] || null;
       if (fromSettings) return fromSettings;
     } catch {
       return null;
     }
   } else {
-    const fromEnv = import.meta.env[ENV_KEYS[provider]] || null;
+    const fromEnv = import.meta.env[`VITE_${integration.envPrefix}_CLIENT_ID`] || null;
     if (fromEnv) return fromEnv;
   }
   // Members on a shared server never see the operator's Settings screen:
   // fall back to the public client IDs served by their own backend.
-  return getBackendProviderClientId(provider);
+  return getBackendProviderClientId(integration.id);
 }
 
 export async function getBackendProjectId(): Promise<string | null> {
@@ -79,15 +68,7 @@ export function buildFunctionsBaseUrl(projectId: string): string {
   return `https://us-central1-${projectId}.cloudfunctions.net`;
 }
 
-// Backend key names differ from the client-side provider keys.
-const BACKEND_KEYS: Record<OAuthProviderKey, string> = {
-  github: "github",
-  dropbox: "dropbox",
-  googleDrive: "googledrive",
-  osf: "osf",
-};
-
-let backendClientIdsCache: Record<string, string> | null = null;
+let backendClientIdsCache: { projectId: string; uid: string; ids: Record<string, string> } | null = null;
 
 /** Test-only reset for the backend client-ids cache. */
 export function __resetBackendClientIdsCache(): void {
@@ -102,7 +83,7 @@ async function getBackendProviderClientId(
     if (!user) return null;
     const projectId = await getBackendProjectId();
     if (!projectId) return null;
-    if (!backendClientIdsCache) {
+    if (backendClientIdsCache?.projectId !== projectId || backendClientIdsCache.uid !== user.uid) {
       const functionsBase = import.meta.env.DEV
         ? `http://127.0.0.1:5001/${projectId}/us-central1`
         : buildFunctionsBaseUrl(projectId);
@@ -112,12 +93,12 @@ async function getBackendProviderClientId(
       });
       if (!res.ok) return null;
       const data = await res.json().catch(() => ({}));
-      backendClientIdsCache =
+      backendClientIdsCache = { projectId, uid: user.uid, ids:
         data && typeof data.clientIds === "object" && data.clientIds !== null
           ? (data.clientIds as Record<string, string>)
-          : {};
+          : {} };
     }
-    return backendClientIdsCache[BACKEND_KEYS[provider]] ?? null;
+    return backendClientIdsCache.ids[provider] ?? null;
   } catch {
     return null;
   }

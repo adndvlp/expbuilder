@@ -2,10 +2,42 @@ import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../app.js";
 import { createDefaultPublicSettings, validatePublicSettings } from './settings.js';
 import writeLog from "./sessions/logging/write-log.js";
+import { getLegacyStorageFields, getStorageProvider } from "./storage-provider-registry.js";
 import {
   buildProviderFields,
   ensureProviderFolder,
 } from "./publish/provider-folder.js";
+
+export function buildExperimentDocument(experimentID, experimentName, uid, overrides = {}) {
+  const publicSettings = validatePublicSettings({ ...createDefaultPublicSettings(), ...overrides });
+  const lockedFields = new Set([
+    "id", "owner", "sessions", "currentCondition", "createdAt", "storageProvider",
+    "title", ...getLegacyStorageFields(),
+  ]);
+  const safeOverrides = Object.fromEntries(
+    Object.entries(overrides || {}).filter(([key]) => !lockedFields.has(key)),
+  );
+
+  return {
+    active: true,
+    limitSessions: false,
+    maxSessions: 1,
+    useValidation: true,
+    allowJSON: true,
+    allowCSV: true,
+    requiredFields: ["trial_type"],
+    activeConditionAssignment: true,
+    nConditions: 1,
+    ...safeOverrides,
+    ...publicSettings,
+    title: experimentName,
+    sessions: 0,
+    currentCondition: 0,
+    id: experimentID,
+    createdAt: FieldValue.serverTimestamp(),
+    ...(uid && { owner: uid }),
+  };
+}
 
 /**
  * Función reutilizable para crear experimento
@@ -22,10 +54,12 @@ export async function createExperiment(
   storageProvider = "googledrive",
   overrides = {},
 ) {
-  const publicSettings = validatePublicSettings({ ...createDefaultPublicSettings(), ...overrides });
+  const experiment = buildExperimentDocument(experimentID, experimentName, uid, overrides);
   await writeLog(experimentID, "createExperiment");
 
   const folderPath = `/ExpBuilder/${experimentName}`;
+  const provider = getStorageProvider(storageProvider);
+  const providerId = provider?.id ?? storageProvider;
 
   let folderCreated = false;
   let folderId = null;
@@ -37,16 +71,10 @@ export async function createExperiment(
     // folder cannot be created, creation fails (publish surfaces the error)
     // instead of leaving an experiment whose data has no folder to go to.
     try {
-      // Para OSF, necesitamos el projectId del usuario
-      let projectPath = folderPath;
-      if (storageProvider === "osf") {
-        const userDoc = await db.collection("users").doc(uid).get();
-        const userData = userDoc.exists ? userDoc.data() : null;
-        projectPath = userData?.osfProjectId || folderPath;
-      }
+      const projectPath = await provider?.destination?.legacyCreationPath?.(uid, folderPath) ?? folderPath;
 
       const folderResult = await ensureProviderFolder({
-        provider: storageProvider,
+        provider: providerId,
         uid,
         folderPath: projectPath,
         componentName: experimentName,
@@ -73,60 +101,19 @@ export async function createExperiment(
     }
   }
 
-  const providerFields = buildProviderFields(storageProvider, folderPath, {
+  const providerFields = buildProviderFields(providerId, folderPath, {
     folderId,
     uploadLink,
   });
-
-  // E-3: defaults are overridable per-call. Counters (`sessions`,
-  // `currentCondition`), the `id`/`owner`/`createdAt` fields, and the
-  // resolved storageProvider+providerFields are locked — callers can't fake
-  // them through `overrides`.
-  const defaults = {
-    active: true,
-    limitSessions: false,
-    maxSessions: 1,
-    useValidation: true,
-    allowJSON: true,
-    allowCSV: true,
-    requiredFields: ["trial_type"],
-    activeConditionAssignment: true,
-    nConditions: 1,
-  };
-  const lockedFields = new Set([
-    "id",
-    "owner",
-    "sessions",
-    "currentCondition",
-    "createdAt",
-    "storageProvider",
-    "title",
-    "driveFolderPath",
-    "driveFolderId",
-    "dropboxFolder",
-    "osfComponentId",
-    "osfUploadLink",
-  ]);
-  const safeOverrides = Object.fromEntries(
-    Object.entries(overrides || {}).filter(([k]) => !lockedFields.has(k)),
-  );
 
   // E-2: use create() (not set) so a re-invocation can't reset counters like
   // `sessions` or `currentCondition` on an existing doc.
   const experimentRef = db.collection("experiments").doc(experimentID);
   try {
     await experimentRef.create({
-      ...defaults,
-      ...safeOverrides,
-      ...publicSettings,
-      title: experimentName,
+      ...experiment,
       ...providerFields,
-      storageProvider: storageProvider,
-      sessions: 0,
-      currentCondition: 0,
-      id: experimentID,
-      createdAt: FieldValue.serverTimestamp(),
-      ...(uid && { owner: uid }),
+      storageProvider: providerId,
     });
   } catch (err) {
     if (err?.code === 6 || /ALREADY_EXISTS/i.test(err?.message || "")) {

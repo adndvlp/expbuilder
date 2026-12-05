@@ -17,7 +17,7 @@ export function useComponentMutations(args: Args) {
   const scheduleAutosave = (components: typeof args.components) => {
     if (!args.onAutoSave) return;
     const config = args.generateConfigFromComponents(components);
-    setTimeout(() => args.onAutoSave?.(config), 100);
+    args.onAutoSave(config);
   };
 
   const handleComponentChange = (newAttrs: any) => {

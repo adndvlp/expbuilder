@@ -5,6 +5,9 @@ import { resolveMediaPreviewUrl } from "../../../../../../utils/resolveMediaPrev
 import type { HtmlSceneNode, HtmlSceneNodeMetric } from "../sceneModel";
 import { renderRuntimeCopy } from "../runtimePreviewDom";
 import { getApiBaseUrl } from "../../../../../../../../lib/apiBaseUrl";
+import type { UploadedFile } from "../../../../../../utils/mapFileToUrl";
+import type { CsvRow } from "../../../Csv/useCsvData";
+import { isLikertEnabled } from "../../sliderLikertConfig";
 
 const API_URL = getApiBaseUrl();
 
@@ -14,12 +17,14 @@ interface Props {
   isTextEditing: boolean;
   node: HtmlSceneNode;
   onMeasure: (id: string, metric: HtmlSceneNodeMetric) => void;
-  uploadedFiles: any[];
+  uploadedFiles: UploadedFile[];
+  csvPreviewRow?: CsvRow;
 }
 
 export default function RuntimeCopyNode({
   node,
   uploadedFiles,
+  csvPreviewRow,
   isSelected,
   isDomActive,
   isTextEditing,
@@ -27,6 +32,18 @@ export default function RuntimeCopyNode({
 }: Props) {
   const experimentID = useExperimentID();
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const surveyLayoutRef =
+    useRef<ReturnType<typeof renderRuntimeCopy>["updateSurveyLayout"]>(
+      undefined,
+    );
+  const { survey_width, survey_height, min_width } =
+    node.component.config ?? {};
+  const isSurvey = node.type === "SurveyComponent";
+  const usesCsvRow =
+    isSurvey ||
+    (node.type === "SliderResponseComponent" &&
+      isLikertEnabled(node.component.config));
+  const previewRow = usesCsvRow ? csvPreviewRow : undefined;
   const renderSignature = useMemo(
     () => getRuntimeRenderSignature(node),
     [node],
@@ -45,8 +62,9 @@ export default function RuntimeCopyNode({
           resolveMediaPreviewUrl(value, {
             apiUrl: API_URL,
             experimentID,
-            uploadedFiles,
+            uploadedFiles: isSurvey ? undefined : uploadedFiles,
           }),
+        { row: previewRow, uploadedFiles },
       );
     } catch (error) {
       // User-authored component configs must never take the editor down: a
@@ -59,16 +77,24 @@ export default function RuntimeCopyNode({
       );
       host.appendChild(createRuntimeCopyErrorMessage(node.component.type));
     }
+    surveyLayoutRef.current = rendered?.updateSurveyLayout;
     return () => {
+      surveyLayoutRef.current = undefined;
       rendered?.destroy();
     };
   }, [
     experimentID,
+    isSurvey,
     node.id,
     node.previewViewport,
     renderSignature,
+    previewRow,
     uploadedFiles,
   ]);
+
+  useLayoutEffect(() => {
+    surveyLayoutRef.current?.({ survey_width, survey_height, min_width });
+  }, [survey_width, survey_height, min_width]);
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -93,7 +119,7 @@ export default function RuntimeCopyNode({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [node.id, onMeasure, renderSignature]);
+  }, [node.id, onMeasure, renderSignature, previewRow, uploadedFiles]);
 
   const hideRuntimeText =
     node.type === "TextComponent" && (isSelected || isTextEditing);
@@ -168,12 +194,18 @@ function getRuntimeRenderSignature(node: HtmlSceneNode) {
   delete contentConfig.coordinates;
   delete contentConfig.rotation;
   delete contentConfig.zIndex;
+  const isSurvey = component.type === "SurveyComponent";
+  if (isSurvey) {
+    delete contentConfig.survey_width;
+    delete contentConfig.survey_height;
+    delete contentConfig.min_width;
+  }
   return JSON.stringify({
     id: component.id,
     type: component.type,
     config: contentConfig,
-    width: component.width,
-    height: component.height,
+    width: isSurvey ? undefined : component.width,
+    height: isSurvey ? undefined : component.height,
     inputWidth: component.inputWidth,
     inputFontSize: component.inputFontSize,
     textFontSize: component.textFontSize,

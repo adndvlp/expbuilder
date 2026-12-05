@@ -2,6 +2,8 @@ import { afterEach, beforeEach, vi } from "vitest";
 
 import { auth, subscribeToAuth } from "../../../lib/firebase";
 
+vi.mock("../../../lib/storageConnections", () => ({ getStorageCatalog: async () => null }));
+
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   searchParams: new URLSearchParams(),

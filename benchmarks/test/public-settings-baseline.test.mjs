@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { URL } from 'node:url';
-import { persistenceRepeatability } from '../persistence/repeatability.mjs';
+import { repeatabilityIssues } from '../core/repeatability.mjs';
 import { compareReferences } from '../core/comparison.mjs';
 
-test('the default baseline is the previous product measured with the current fixture, never the candidate promoted over itself', async () => {
+test('the historical public settings baseline preserves its recorded conditions and measurement evidence', async () => {
   const directory = new URL('../references/persistence-before-public-settings-2026-11-14/', import.meta.url);
   const bytes = await readFile(new URL('reference.json', directory));
   const reference = JSON.parse(bytes);
@@ -15,7 +15,7 @@ test('the default baseline is the previous product measured with the current fix
   assert.match(reference.revision, /^b392e88/);
   assert.equal(reference.scenarios.length, 23);
   assert.ok(reference.scenarios.every(scenario => scenario.functional.passed && scenario.inventoryVerifiedAgainstEmulator && !scenario.coverageIssues.length));
-  assert.deepEqual(reference.repeatability, await persistenceRepeatability(reference.scenarios));
+  assert.deepEqual(repeatabilityIssues(reference), []);
   assert.equal(record.approvesConsumptionTarget, false);
   assert.equal(validation.baselineReferenceSha256, createHash('sha256').update(bytes).digest('hex'));
   assert.equal(validation.before.length, 3); assert.equal(validation.after.length, 3);

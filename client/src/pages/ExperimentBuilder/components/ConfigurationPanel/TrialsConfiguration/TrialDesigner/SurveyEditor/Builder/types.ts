@@ -4,7 +4,10 @@ export type ChoiceItem = {
   value: string;
   text: string;
   imageLink?: string;
+  imageLinkColumn?: string;
 };
+
+export type ChoiceField = "text" | "imageLink" | "imageLinkColumn";
 
 export type RateValue = {
   value: string;
@@ -26,6 +29,7 @@ export type Question = {
   displayMode?: "auto" | "buttons";
   // Image type properties
   imageLink?: string;
+  imageLinkColumn?: string;
   imageWidth?: string | number;
   imageHeight?: string | number;
   imageFit?: "none" | "contain" | "cover" | "fill";

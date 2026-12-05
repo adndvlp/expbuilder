@@ -1,8 +1,13 @@
 import { ManualTokenForm } from "./components/ManualTokenForm";
 import { useOsfToken } from "./hooks/useOsfToken";
+import type { StorageConnection } from "../../../lib/storageConnections";
 
-export default function OsfTokenView() {
-  const state = useOsfToken();
+export default function OsfTokenView({ connection, onChange }: {
+  connection?: StorageConnection;
+  onChange?: () => Promise<unknown>;
+}) {
+  const state = useOsfToken(connection, onChange);
+  const connected = connection?.connected ?? state.hasToken;
   if (state.isLoading) {
     return (
       <div className="token-item">
@@ -15,7 +20,7 @@ export default function OsfTokenView() {
     <div className="token-item">
       <div className="token-info">
         <span className="token-name">OSF (Open Science Framework)</span>
-        {state.hasToken ? (
+        {connected ? (
           <span className="token-status connected" title="Valid OSF Token">
             ✓ Connected
             {state.osfUserName && ` (${state.osfUserName})`}
@@ -32,7 +37,7 @@ export default function OsfTokenView() {
         )}
       </div>
       <div className="token-actions">
-        {state.hasToken ? (
+        {connected ? (
           <button
             onClick={state.handleDeleteToken}
             disabled={state.isDeleting}
@@ -51,7 +56,7 @@ export default function OsfTokenView() {
           >
             <button
               onClick={() => state.handleConnectOAuth(0)}
-              disabled={state.isConnecting}
+              disabled={state.isConnecting || Boolean(connection && !connection.actions.includes("oauth"))}
               className="token-button connect"
               style={{
                 background: "linear-gradient(90deg, #3d92b4 60%, #4fc3f7 100%)",

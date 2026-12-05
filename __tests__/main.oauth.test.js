@@ -1,4 +1,5 @@
 import { loadMain } from './helpers/loadMain.js'
+import integrations from '../api/functions/oauth/integrations.json' with { type: 'json' }
 
 describe('main.js OAuth IPC', () => {
   test.each([
@@ -13,7 +14,7 @@ describe('main.js OAuth IPC', () => {
       provider,
       clientId: 'client-123',
       scope: 'read write',
-      state: 'nonce-1',
+      state: 'state-123',
     })
 
     expect(result).toEqual({ success: true, code: 'code-123', state: 'state-123' })
@@ -24,8 +25,9 @@ describe('main.js OAuth IPC', () => {
     expect(openedUrl.host).toBe(host)
     expect(openedUrl.searchParams.get('client_id')).toBe('client-123')
     expect(openedUrl.searchParams.get('redirect_uri')).toBe('http://localhost:8888/callback')
-    expect(openedUrl.searchParams.get('scope')).toBe('read write')
-    expect(openedUrl.searchParams.get('state')).toBe('nonce-1')
+    const integration = integrations.find(entry => entry.id === provider || entry.ipcAlias === provider)
+    expect(openedUrl.searchParams.get('scope')).toBe(integration.scope)
+    expect(openedUrl.searchParams.get('state')).toBe('state-123')
     for (const [key, value] of Object.entries(extraParams)) {
       expect(openedUrl.searchParams.get(key)).toBe(value)
     }
@@ -54,7 +56,17 @@ describe('main.js OAuth IPC', () => {
     })
     expect(result).toEqual({
       success: false,
-      error: 'Unsupported provider: unknown',
+      error: 'Unsupported OAuth provider',
+    })
+  })
+
+  test('does not return an authorization code for a different connection', async () => {
+    const { handlers } = await loadMain({ oauthResult: { code: 'other-code', state: 'other-state' } })
+    await expect(handlers.get('start-oauth-flow')(null, {
+      provider: 'github', clientId: 'id', state: 'state-123',
+    })).resolves.toEqual({
+      success: false,
+      error: 'OAuth callback state does not match this connection',
     })
   })
 

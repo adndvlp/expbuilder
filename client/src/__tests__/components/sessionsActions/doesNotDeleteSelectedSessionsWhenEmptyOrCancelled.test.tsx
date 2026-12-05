@@ -248,6 +248,7 @@ describe("SessionsActions", () => {
   });
 
   it("downloads an individual CSV and reports CSV download failures", async () => {
+    vi.useFakeTimers();
     const createObjectURL = vi.fn(() => "blob:session");
     const revokeObjectURL = vi.fn();
     vi.stubGlobal("URL", {
@@ -269,6 +270,8 @@ describe("SessionsActions", () => {
     );
     expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(click).toHaveBeenCalled();
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    act(() => { vi.runOnlyPendingTimers(); });
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:session");
 
     fetchMock().mockResolvedValueOnce(okJson({}, false));

@@ -1,10 +1,9 @@
-import { isSafeFolderPath } from "./helpers.js";
-import { deleteDropboxFolder } from "./delete-dropbox.js";
-import { deleteDriveFolder } from "./delete-drive.js";
-import { deleteOsfFolder } from "./delete-osf.js";
+import { getStorageProvider } from "../../../storage-provider-registry.js";
 
 export async function deleteFolder(provider, token, folderPath) {
-  if (provider !== "osf" && !isSafeFolderPath(folderPath)) {
+  const destination = getStorageProvider(provider)?.destination;
+  if (!destination?.deleteFolder) return { success: false, errorText: "Unknown provider" };
+  if (destination.validatePath && !destination.validatePath(folderPath)) {
     return {
       success: false,
       errorCode: 400,
@@ -13,16 +12,7 @@ export async function deleteFolder(provider, token, folderPath) {
   }
 
   try {
-    if (provider === "dropbox") {
-      return await deleteDropboxFolder(token, folderPath);
-    }
-    if (provider === "googledrive") {
-      return await deleteDriveFolder(token, folderPath);
-    }
-    if (provider === "osf") {
-      return await deleteOsfFolder(token, folderPath);
-    }
-    return { success: false, errorText: "Unknown provider" };
+    return await destination.deleteFolder(token, folderPath);
   } catch (error) {
     return { success: false, errorText: error.message };
   }

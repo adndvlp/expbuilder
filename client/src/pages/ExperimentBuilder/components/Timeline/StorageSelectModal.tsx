@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { getIntegration } from "../../../../lib/integrations";
+import type { StorageOption } from "../../../../lib/storageConnections";
 import "./StorageSelectModal.css";
 
 interface StorageSelectModalProps {
   isOpen: boolean;
-  availableStorages: string[];
+  availableStorages: (string | StorageOption)[];
   onConfirm: (storage: string) => void;
   onCancel: () => void;
 }
@@ -14,15 +16,14 @@ export function StorageSelectModal({
   onConfirm,
   onCancel,
 }: StorageSelectModalProps) {
-  const [selectedStorage, setSelectedStorage] = useState<string>(
-    availableStorages[0] || "googledrive"
-  );
+  const [selectedId, setSelectedId] = useState<string>();
 
   if (!isOpen) return null;
 
-  const handleConfirm = () => {
-    onConfirm(selectedStorage);
-  };
+  const options = availableStorages.map((storage) => typeof storage === "string"
+    ? { id: storage, name: getIntegration(storage)?.name ?? storage }
+    : storage);
+  const selectedStorage = options.find(({ id }) => id === selectedId) ?? options[0];
 
   // SVG Icons - Official logos
   const DriveIcon = () => (
@@ -95,6 +96,8 @@ export function StorageSelectModal({
     </svg>
   );
 
+  const icons = new Map([["googledrive", DriveIcon], ["dropbox", DropboxIcon], ["osf", OSFIcon]]);
+
   return (
     <div className="storage-modal-overlay" onClick={onCancel}>
       <div
@@ -106,45 +109,29 @@ export function StorageSelectModal({
           Choose where to store your experiment data
         </p>
         <div className="storage-options">
-          {availableStorages.includes("googledrive") && (
-            <button
-              className={`storage-option ${selectedStorage === "googledrive" ? "selected" : ""}`}
-              onClick={() => setSelectedStorage("googledrive")}
-            >
-              <div className="storage-icon">
-                <DriveIcon />
-              </div>
-              <div className="storage-name">Google Drive</div>
-            </button>
-          )}
-          {availableStorages.includes("dropbox") && (
-            <button
-              className={`storage-option ${selectedStorage === "dropbox" ? "selected" : ""}`}
-              onClick={() => setSelectedStorage("dropbox")}
-            >
-              <div className="storage-icon">
-                <DropboxIcon />
-              </div>
-              <div className="storage-name">Dropbox</div>
-            </button>
-          )}
-          {availableStorages.includes("osf") && (
-            <button
-              className={`storage-option ${selectedStorage === "osf" ? "selected" : ""}`}
-              onClick={() => setSelectedStorage("osf")}
-            >
-              <div className="storage-icon">
-                <OSFIcon />
-              </div>
-              <div className="storage-name">OSF</div>
-            </button>
-          )}
+          {options.map(({ id, name }) => {
+            const Icon = icons.get(id);
+            return (
+              <button
+                key={id}
+                className={`storage-option ${selectedStorage?.id === id ? "selected" : ""}`}
+                onClick={() => setSelectedId(id)}
+              >
+                {Icon && <div className="storage-icon"><Icon /></div>}
+                <div className="storage-name">{name}</div>
+              </button>
+            );
+          })}
         </div>
         <div className="storage-modal-buttons">
           <button onClick={onCancel} className="storage-modal-btn cancel">
             Cancel
           </button>
-          <button onClick={handleConfirm} className="storage-modal-btn confirm">
+          <button
+            onClick={() => selectedStorage && onConfirm(selectedStorage.id)}
+            disabled={!selectedStorage}
+            className="storage-modal-btn confirm"
+          >
             Confirm
           </button>
         </div>

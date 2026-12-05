@@ -16,6 +16,7 @@ type Props = {
   onRunDemo: () => void;
   onStopDemo: () => void;
   isDemoRunning: boolean;
+  isStartingDemo?: boolean;
 };
 
 function PreviewViewportBar({
@@ -27,6 +28,7 @@ function PreviewViewportBar({
   onRunDemo,
   onStopDemo,
   isDemoRunning,
+  isStartingDemo = false,
 }: Props) {
   const [showCustomSize, setShowCustomSize] = useState(false);
   const [customW, setCustomW] = useState(String(previewViewport.width));
@@ -260,6 +262,7 @@ function PreviewViewportBar({
       {/* Run / Stop Demo button */}
       <button
         onClick={isDemoRunning ? onStopDemo : onRunDemo}
+        disabled={isStartingDemo}
         style={{
           display: "flex",
           alignItems: "center",
@@ -285,7 +288,7 @@ function PreviewViewportBar({
             : "Run a live preview of this trial"
         }
       >
-        {isDemoRunning ? "Stop Demo" : "Run Demo"}
+        {isStartingDemo ? "Preparing Demo…" : isDemoRunning ? "Stop Demo" : "Run Demo"}
       </button>
     </div>
   );

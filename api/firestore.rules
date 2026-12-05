@@ -48,17 +48,20 @@ service cloud.firestore {
       function isOwner(){
         return request.auth != null && request.auth.uid == resource.data.owner;
       }
+      function hasNoDeletion(){
+        return !exists(/databases/$(database)/documents/experiment_deletions/$(experimentId));
+      }
       allow read: if(request.auth.uid != null) &&
         resource.data.owner == request.auth.uid;
       allow create: if(request.auth.uid != null) &&
-       verifyFields() && validPublicSettings() &&
+       verifyFields() && validPublicSettings() && hasNoDeletion() &&
         request.resource.data.owner == request.auth.uid;
       allow update: if isOwner() && request.resource.data.owner == resource.data.owner &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['batchConfig', 'recruitmentConfig', 'captchaConfig']) || validPublicSettings()) && (
         verifyFields() ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['batchConfig', 'recruitmentConfig', 'captchaConfig']))
       );
-      allow delete: if(request.auth.uid == resource.data.owner);
+      allow delete: if isOwner() && hasNoDeletion();
     }
   }
 }

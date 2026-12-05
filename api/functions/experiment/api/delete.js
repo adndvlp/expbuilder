@@ -6,40 +6,42 @@ import { deleteExperiment } from "../delete.js";
  * Endpoint HTTP para eliminar un experimento
  */
 export const apiDeleteExperiment = onRequest(
-  { cors: true },
+  { cors: true, timeoutSeconds: 300 },
   async (req, res) => {
     if (req.method === "OPTIONS") {
       res.status(204).send("");
       return;
     }
+    if (req.method !== "POST") {
+      res.setHeader("Allow", "POST, OPTIONS");
+      res.status(405).json({ success: false, message: "Method not allowed" });
+      return;
+    }
 
-    // T-2: admin endpoint — Firebase Auth required; the authenticated uid
-    // must match `req.body.uid` (if supplied) and is then used for OAuth
-    // token lookup in deleteExperiment.
     const authedUid = await requireAuth(req, res);
     if (!authedUid) return;
 
-    const { experimentID, repoName } = req.body;
-
-    if (!experimentID) {
+    const { experimentID, publishedExperiment, intent } = req.body ?? {};
+    if (intent !== "deletePublishedExperiment") {
       res.status(400).json({
         success: false,
-        message: "Missing required parameter: experimentID",
+        code: "DELETION_INTENT_REQUIRED",
+        message: "Confirm deletion of the published experiment",
       });
       return;
     }
 
     try {
-      const result = await deleteExperiment(experimentID, authedUid, repoName);
-      res.status(200).json(result);
+      const id = publishedExperiment === undefined ? experimentID : publishedExperiment?.experimentID;
+      const result = await deleteExperiment(id, authedUid);
+      res.status(result.pending ? 202 : 200).json(result);
     } catch (error) {
-      if (error.message === "EXPERIMENT_NOT_FOUND") {
-        res.status(404).json({
+      if ([400, 403, 404, 409, 424, 503].includes(error.status)) {
+        res.status(error.status).json({
           success: false,
-          message: "Experiment not found",
+          ...(error.code && { code: error.code }),
+          message: error.message,
         });
-      } else if (error.status === 409) {
-        res.status(409).json({ success: false, message: error.message });
       } else {
         // T-11: log internal detail; respond generic.
         console.error("Error deleting experiment:", error);

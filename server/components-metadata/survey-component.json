@@ -19,7 +19,19 @@
     },
     "min_width": {
       "type": "string",
-      "default": "min(100vw, 800px)"
+      "default": "min(100cqw, 800px)"
+    },
+    "survey_width": {
+      "type": "number",
+      "default": null,
+      "pretty_name": "Width",
+      "description": "Explicit survey width in logical scene pixels. Null uses automatic width."
+    },
+    "survey_height": {
+      "type": "number",
+      "default": null,
+      "pretty_name": "Height",
+      "description": "Explicit survey height in logical scene pixels. Null uses automatic height."
     },
     "coordinates": {
       "type": "object",

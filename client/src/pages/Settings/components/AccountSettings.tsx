@@ -1,11 +1,9 @@
 import type { User } from "firebase/auth";
 import ChangePassword from "../ChangePassword";
 import DeleteAccount from "../DeleteAccount";
-import DropboxToken from "../Dropbox/DropboxToken";
 import GithubToken from "../Github/GithubToken";
-import GoogleDriveToken from "../GoogleDrive/GoogleDriveToken";
-import OsfToken from "../OsfToken";
 import ResetAppButton from "../ResetAppButton";
+import { StorageConnections } from "./StorageConnections";
 
 interface AccountSettingsProps {
   user: User | null;
@@ -39,10 +37,8 @@ export function AccountSettings({
       <div className="settings-section" style={lockedStyle}>
         <h2 className="settings-section-title">Integration Tokens</h2>
         <div className="tokens-list">
-          <GoogleDriveToken />
-          <DropboxToken />
           <GithubToken />
-          <OsfToken />
+          {user && <StorageConnections key={user.uid} user={user} />}
         </div>
       </div>
 

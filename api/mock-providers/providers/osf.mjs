@@ -2,20 +2,17 @@ import { bearerToken, parseForm, parseJson, parseMultipart, sendJson } from "../
 import { nextId, store, providerTimestamp } from "../store.mjs";
 import { Buffer } from 'node:buffer';
 
-function nodeJson(node, withRelationships = true) {
-  const base = `${node.kind === "users" ? "/v2/users/me" : `/v2/nodes/${node.id}`}`;
-  const data = {
+function nodeJson(node, origin) {
+  const base = origin + (node.kind === "users" ? "/v2/users/me" : `/v2/nodes/${node.id}`);
+  return {
     id: node.id,
     type: node.kind,
     attributes: node.attributes,
-  };
-  if (withRelationships) {
-    data.relationships = {
+    relationships: {
       files: { links: { related: { href: `${base}/files/` } } },
       children: { links: { related: { href: `${base}/children/` } } },
-    };
-  }
-  return data;
+    },
+  };
 }
 
 function listJson(items) {
@@ -84,7 +81,7 @@ export async function handleOsf(req, res, url, body, contentType) {
 
   if (pathname === "/v2/users/me/" && req.method === "GET") {
     const userNode = { id: "me-user", kind: "users", attributes: { full_name: "Mock Researcher", given_name: "Mock", family_name: "Researcher", current_user_permissions: ["read", "write", "admin"] } };
-    sendJson(res, 200, { data: nodeJson(userNode) });
+    sendJson(res, 200, { data: nodeJson(userNode, url.origin) });
     return;
   }
 
@@ -93,7 +90,7 @@ export async function handleOsf(req, res, url, body, contentType) {
     const nodes = [...store.osf.nodes.values()].filter(
       (node) => !node.parentId && (!filterTitle || node.attributes.title.includes(filterTitle)),
     );
-    sendJson(res, 200, listJson(nodes.map((n) => nodeJson(n))));
+    sendJson(res, 200, listJson(nodes.map((n) => nodeJson(n, url.origin))));
     return;
   }
 
@@ -112,7 +109,7 @@ export async function handleOsf(req, res, url, body, contentType) {
       },
     };
     store.osf.nodes.set(node.id, node);
-    sendJson(res, 201, { data: nodeJson(node) });
+    sendJson(res, 201, { data: nodeJson(node, url.origin) });
     return;
   }
 
@@ -123,7 +120,7 @@ export async function handleOsf(req, res, url, body, contentType) {
       sendJson(res, 404, { errors: [{ detail: "Not found." }] });
       return;
     }
-    sendJson(res, 200, { data: nodeJson(node) });
+    sendJson(res, 200, { data: nodeJson(node, url.origin) });
     return;
   }
 
@@ -148,14 +145,14 @@ export async function handleOsf(req, res, url, body, contentType) {
       },
     };
     store.osf.nodes.set(child.id, child);
-    sendJson(res, 201, { data: nodeJson(child) });
+    sendJson(res, 201, { data: nodeJson(child, url.origin) });
     return;
   }
 
   if (childrenMatch && req.method === "GET") {
     const parentId = childrenMatch[1];
     const children = [...store.osf.nodes.values()].filter((n) => n.parentId === parentId);
-    sendJson(res, 200, listJson(children.map((n) => nodeJson(n))));
+    sendJson(res, 200, listJson(children.map((n) => nodeJson(n, url.origin))));
     return;
   }
 
@@ -167,13 +164,15 @@ export async function handleOsf(req, res, url, body, contentType) {
       sendJson(res, 404, { errors: [{ detail: "Not found." }] });
       return;
     }
+    const storageUrl = `${url.origin}/v2/nodes/${nodeId}/files/osfstorage/`;
     sendJson(res, 200, listJson([
       {
         id: "osfstorage-provider",
         type: "files",
         attributes: { name: "osfstorage", kind: "folder", provider: "osfstorage" },
+        links: { upload: storageUrl },
         relationships: {
-          files: { links: { related: { href: `/v2/nodes/${nodeId}/files/osfstorage/` } } },
+          files: { links: { related: { href: storageUrl } } },
         },
       },
     ]));

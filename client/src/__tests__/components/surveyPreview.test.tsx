@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { Model } from "survey-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SurveyPreview from "../../pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Preview";
+
+vi.unmock("react-router");
 
 describe("SurveyPreview", () => {
   beforeEach(() => {
@@ -20,6 +23,57 @@ describe("SurveyPreview", () => {
       screen.getByText("Your survey will appear here as you build it"),
     ).toBeInTheDocument();
     expect(Model).not.toHaveBeenCalled();
+  });
+
+  it("resolves uploaded survey images against the experiment in live preview", () => {
+    const elements = [
+      {
+        type: "image",
+        name: "legacy",
+        imageLink: "http://localhost:3299/img/cover.png",
+      },
+      {
+        type: "imagepicker",
+        name: "pick",
+        choices: [
+          { value: "one", imageLink: "img/one%20photo.png" },
+          { value: "blank", imageLink: "" },
+        ],
+      },
+    ];
+    render(
+      <MemoryRouter initialEntries={["/exp-id"]}>
+        <Routes>
+          <Route
+            path="/:id"
+            element={<SurveyPreview surveyJson={{ pages: [{ elements }] }} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(Model).toHaveBeenCalledWith({
+      pages: [
+        {
+          elements: [
+            {
+              ...elements[0],
+              imageLink: "http://localhost:3000/exp-id/img/cover.png",
+            },
+            {
+              ...elements[1],
+              choices: [
+                {
+                  value: "one",
+                  imageLink: "http://localhost:3000/exp-id/img/one%20photo.png",
+                },
+                { value: "blank", imageLink: "" },
+              ],
+            },
+          ],
+        },
+      ],
+    });
   });
 
   it("sanitizes rating and choice fields before creating the Survey model", async () => {
@@ -154,42 +208,49 @@ describe("SurveyPreview", () => {
       this.applyTheme = vi.fn();
     } as any);
 
-    render(<SurveyPreview surveyJson={{ title: "Only title" }} displayMode={false} />);
+    render(
+      <SurveyPreview
+        surveyJson={{ title: "Only title" }}
+        displayMode={false}
+      />,
+    );
 
     await waitFor(() => {
       expect(Model).toHaveBeenCalledWith({ title: "Only title" });
     });
   });
 
-  it("applies custom theme variables to the Survey model", async () => {
-    const model = { instance: null as any, applyTheme: vi.fn() };
-    vi.mocked(Model).mockImplementation(function (this: any) {
-      this.mode = "edit";
-      this.applyTheme = model.applyTheme;
-      model.instance = this;
-    } as any);
+  it("applies the authored theme and updates Content Scale in the live preview", () => {
+    const applyTheme = vi.fn();
+    vi.mocked(Model).mockImplementation(function (this: Model) {
+      this.applyTheme = applyTheme;
+      return this;
+    });
+    const definition = { title: "Survey", widthMode: "static", width: "640px" };
+    const themeVariables = { "--sjs-primary-backcolor": "#123456" };
+    const surveyJson = { ...definition, themeVariables };
+    const { rerender } = render(<SurveyPreview surveyJson={surveyJson} />);
+    const theme = {
+      themeName: "plain",
+      colorPalette: "light",
+      isPanelless: false,
+    };
+    expect(applyTheme).toHaveBeenLastCalledWith({
+      ...theme,
+      cssVariables: themeVariables,
+    });
 
-    render(
-      <SurveyPreview
-        surveyJson={{
-          title: "Survey",
-          themeVariables: {
-            "--sjs-primary-backcolor": "#123456",
-          },
-          elements: [{ type: "text", name: "q1" }],
-        }}
-      />,
+    rerender(
+      <SurveyPreview surveyJson={{ ...surveyJson, contentScale: 85 }} />,
     );
-
-    await waitFor(() => {
-      expect(model.applyTheme).toHaveBeenCalledWith({
-        cssVariables: {
-          "--sjs-primary-backcolor": "#123456",
-        },
-        themeName: "plain",
-        colorPalette: "light",
-        isPanelless: false,
-      });
+    expect(Model).toHaveBeenLastCalledWith(definition);
+    expect(applyTheme).toHaveBeenLastCalledWith({
+      ...theme,
+      cssVariables: {
+        ...themeVariables,
+        "--sjs-font-size": "13.6px",
+        "--sjs-base-unit": "6.8px",
+      },
     });
   });
 

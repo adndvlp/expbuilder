@@ -2,19 +2,30 @@
 import React, { useEffect, useState } from "react";
 import { Model } from "survey-core";
 import { Survey } from "survey-react-ui";
+import { useExperimentID } from "../../../../../hooks/useExperimentID";
+import { resolveMediaPreviewUrl } from "../../../../../utils/resolveMediaPreviewUrl";
+import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
+import type { CsvRow } from "../../Csv/useCsvData";
+import type { UploadedFile } from "./Builder/types";
+import { resolveSurveyDefinition } from "../../../../../../../../../shared/dynamic-layout/survey";
 import "survey-core/survey-core.min.css";
 
 interface SurveyPreviewProps {
   surveyJson: Record<string, unknown>;
   displayMode?: boolean;
+  csvPreviewRow?: CsvRow;
+  uploadedFiles?: UploadedFile[];
 }
 
 const SurveyPreview: React.FC<SurveyPreviewProps> = ({
   surveyJson,
   displayMode = true,
+  csvPreviewRow,
+  uploadedFiles,
 }) => {
   const [survey, setSurvey] = useState<Model | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const experimentID = useExperimentID();
 
   useEffect(() => {
     try {
@@ -102,7 +113,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
                       return {
                         value,
                         text,
-                        imageLink: String(cRecord["imageLink"]),
+                        imageLink: cRecord["imageLink"],
                       };
                     return { value, text };
                   },
@@ -117,29 +128,21 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
         return copy;
       };
 
-      const sanitized = sanitizeSurveyJson(
-        surveyJson as Record<string, unknown>,
-      );
+      const { definition, theme } = resolveSurveyDefinition(surveyJson);
+      const resolved = resolveSurveyImageColumns(
+        definition,
+        csvPreviewRow,
+        uploadedFiles ?? [],
+        (link) => resolveMediaPreviewUrl(link, { experimentID }),
+      ) as Record<string, unknown>;
 
-      // Crear el modelo de la encuesta (forzar recreación para aplicar nuevos temas)
-      const model = new Model(sanitized);
+      const model = new Model(sanitizeSurveyJson(resolved));
 
       if (displayMode) {
         model.mode = "display";
       }
 
-      // Aplicar tema personalizado del usuario
-      const customTheme =
-        (surveyJson.themeVariables as Record<string, string>) || {};
-
-      if (Object.keys(customTheme).length > 0) {
-        model.applyTheme({
-          cssVariables: customTheme,
-          themeName: "plain",
-          colorPalette: "light",
-          isPanelless: false,
-        });
-      }
+      if (theme) model.applyTheme(theme);
 
       setSurvey(model);
       setError(null);
@@ -147,7 +150,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
       setError(err instanceof Error ? err.message : "Invalid survey JSON");
       setSurvey(null);
     }
-  }, [displayMode, surveyJson]);
+  }, [csvPreviewRow, displayMode, experimentID, surveyJson, uploadedFiles]);
 
   if (error) {
     return (
@@ -190,10 +193,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
 
   return (
     <div>
-      <Survey
-        key={JSON.stringify(surveyJson.themeVariables || {})}
-        model={survey}
-      />
+      <Survey model={survey} />
     </div>
   );
 };

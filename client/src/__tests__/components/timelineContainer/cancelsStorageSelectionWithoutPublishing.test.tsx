@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import UrlContext from "../../../pages/ExperimentBuilder/contexts/UrlContext";
 import Timeline from "../../../pages/ExperimentBuilder/components/Timeline";
 
+vi.mock("../../../lib/storageConnections", () => ({ getStorageCatalog: async () => null }));
+
 const mocks = vi.hoisted(() => ({
   auth: { currentUser: null as { uid: string } | null },
   authUser: null as { uid: string } | null,

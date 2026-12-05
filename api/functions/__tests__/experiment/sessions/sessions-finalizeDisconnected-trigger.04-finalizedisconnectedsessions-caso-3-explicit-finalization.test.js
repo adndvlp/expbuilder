@@ -197,7 +197,7 @@ describe("finalizeDisconnectedSessions — CASO 3 (explicit finalization)", () =
   });
 
   test("finalizeSession throws SESSION_NOT_FOUND + state=abandoned → writes abandoned-no-data metadata + noDataToFinalize=true", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ storageProvider: "osf", owner: "u1", osfUploadLink: "x" }),
     });

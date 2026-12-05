@@ -42,7 +42,6 @@ const {
   handleCreateSession,
   handleAppendResult,
   handleListSessions,
-  handleDownloadSession,
   handleDeleteSession,
 } = await import("../../../experiment/sessions/handler.js");
 
@@ -65,23 +64,7 @@ beforeEach(() => {
 
 // ─── handleDownloadSession + handleDeleteSession ──────────────────────────
 
-describe("handleDownloadSession + handleDeleteSession routing", () => {
-  test("download: sets CSV headers and sends body on success", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ storageProvider: "dropbox", owner: "u1", dropboxFolder: "/exp" }),
-    });
-    mockGetValidToken.mockResolvedValueOnce({ success: true, access_token: "tok" });
-    mockDownloadSession.mockResolvedValueOnce({ success: true, csv: "col\n1" });
-
-    const res = makeRes();
-    await handleDownloadSession(makeReq({}), res, "EID", "S1");
-    expect(res.headers["Content-Type"]).toBe("text/csv");
-    expect(res.headers["Content-Disposition"]).toContain("EID_S1.csv");
-    expect(res.statusCode).toBe(200);
-    expect(res.sentBody).toBe("col\n1");
-  });
-
+describe("handleDeleteSession routing", () => {
   test("delete: decrements experiment.sessions counter on success (H-5: floored at 0)", async () => {
     const expRef = fs.getRef("experiments/EID");
     expRef.get.mockResolvedValueOnce({

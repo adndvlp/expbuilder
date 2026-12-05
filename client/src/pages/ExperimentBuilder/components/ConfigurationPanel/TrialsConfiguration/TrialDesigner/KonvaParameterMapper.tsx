@@ -1,8 +1,12 @@
 import { useMemo, useCallback } from "react";
 import { ComponentMetadata } from "../hooks/useComponentMetadata";
+import SurveySizeFields from "./components/SurveySizeFields";
+import SliderLikertFields from "./components/SliderLikertFields";
+import { getMappedParameters } from "./componentParameterFields";
 import { TrialComponent } from "./types";
 import { syncConfigToComponent } from "./syncConfigToComponent";
 import ParameterMapper from "../ParameterMapper";
+import type { CsvRow } from "../Csv/useCsvData";
 
 type Props = {
   rightPanelWidth: number;
@@ -26,6 +30,7 @@ type Props = {
   setShowRightPanel: React.Dispatch<React.SetStateAction<boolean>>;
   setRightPanelWidth: React.Dispatch<React.SetStateAction<number>>;
   csvColumns: string[];
+  csvPreviewRow?: CsvRow;
   uploadedFiles?: { name: string; url: string; type: string }[];
 };
 
@@ -46,6 +51,7 @@ function KonvaParameterMapper({
   setShowRightPanel,
   setRightPanelWidth,
   csvColumns,
+  csvPreviewRow,
   uploadedFiles = [],
 }: Props) {
   const initResizeRight = () => {
@@ -67,16 +73,13 @@ function KonvaParameterMapper({
     });
   };
 
-  // Memoize component-specific columnMapping from component's config
   const componentColumnMapping = useMemo(() => {
     if (!selectedId) return {};
     const component = components.find((c) => c.id === selectedId);
     if (!component) return {};
-    // Convert component.config to columnMapping format
     return component.config || {};
   }, [selectedId, components]);
 
-  // Handle component parameter changes
   const handleComponentColumnMappingChange = useCallback(
     (updateFn: any) => {
       /* v8 ignore start -- ParameterMapper is only rendered while selectedId exists. */
@@ -94,9 +97,6 @@ function KonvaParameterMapper({
               ? updateFn(comp.config || {})
               : updateFn;
 
-          // Sync ALL config keys that have a Konva visual counterpart
-          // (coordinates → x/y, width, height, rotation, zIndex,
-          //  and per-component style fields like button colours)
           return syncConfigToComponent(
             comp,
             newConfig,
@@ -107,7 +107,7 @@ function KonvaParameterMapper({
 
         if (onAutoSave) {
           const config = generateConfigFromComponents(updatedComponents);
-          setTimeout(() => onAutoSave(config), 100);
+          onAutoSave(config);
         }
 
         return updatedComponents;
@@ -157,7 +157,6 @@ function KonvaParameterMapper({
           color: "#e5edf3",
         }}
       >
-        {/* Show component parameters if a component is selected */}
         {selectedId && selectedComponent ? (
           <div>
             <div
@@ -197,7 +196,22 @@ function KonvaParameterMapper({
                 {selectedComponent.type.replace(/Component$/, "")}
               </div>
             </div>
-
+            {selectedComponent.type === "SurveyComponent" && (
+              <SurveySizeFields
+                key={selectedId}
+                config={componentColumnMapping}
+                onChange={handleComponentColumnMappingChange}
+              />
+            )}
+            {selectedComponent.type === "SliderResponseComponent" && (
+              <SliderLikertFields
+                key={selectedId}
+                component={selectedComponent}
+                config={componentColumnMapping}
+                csvPreviewRow={csvPreviewRow}
+                onChange={handleComponentColumnMappingChange}
+              />
+            )}
             {metadataLoading ? (
               <div
                 style={{
@@ -210,20 +224,11 @@ function KonvaParameterMapper({
               </div>
             ) : componentMetadata ? (
               <ParameterMapper
-                parameters={Object.entries(componentMetadata.parameters).map(
-                  ([key, param]) => ({
-                    key,
-                    label:
-                      (param as any).pretty_name ||
-                      key
-                        .replace(/_/g, " ")
-                        .replace(/\b\w/g, (l: string) => l.toUpperCase()),
-                    type: (param as any).type,
-                  }),
-                )}
+                parameters={getMappedParameters(selectedComponent, componentMetadata)}
                 columnMapping={componentColumnMapping}
                 setColumnMapping={handleComponentColumnMappingChange}
                 csvColumns={csvColumns}
+                csvPreviewRow={csvPreviewRow}
                 pluginName={selectedComponent.type}
                 componentMode={true}
                 selectedComponentId={selectedId}

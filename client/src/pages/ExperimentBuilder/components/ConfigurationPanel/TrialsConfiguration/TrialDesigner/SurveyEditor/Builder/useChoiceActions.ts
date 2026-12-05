@@ -1,4 +1,4 @@
-import { ChoiceItem, Question } from "./types";
+import type { ChoiceField, ChoiceItem, Question } from "./types";
 
 type Props = {
   questions: Question[];
@@ -19,30 +19,22 @@ export const useChoiceActions = ({ questions, updateQuestion }: Props) => {
   const updateChoice = (
     questionIndex: number,
     choiceIndex: number,
-    field: "text" | "imageLink",
+    field: ChoiceField,
     value: string,
   ) => {
     const currentChoices = [...(questions[questionIndex].choices || [])];
     const choice = currentChoices[choiceIndex];
     if (choice === undefined) return;
 
-    // Convertir string a objeto si es necesario
-    if (typeof choice === "string") {
-      const newText = field === "text" ? value : choice;
-      currentChoices[choiceIndex] = {
-        value: newText, // value es igual al text
-        text: newText,
-        imageLink: field === "imageLink" ? value : "",
-      };
-    } else {
-      // Si estamos actualizando el text, también actualizar el value
-      const newText = field === "text" ? value : choice.text;
-      currentChoices[choiceIndex] = {
-        ...choice,
-        [field]: value,
-        value: newText, // Sincronizar value con text
-      };
-    }
+    const current =
+      typeof choice === "string"
+        ? { value: choice, text: choice, imageLink: "" }
+        : choice;
+    currentChoices[choiceIndex] = {
+      ...current,
+      [field]: value,
+      ...(field === "text" && { value }),
+    };
     updateQuestion(questionIndex, { choices: currentChoices });
   };
 

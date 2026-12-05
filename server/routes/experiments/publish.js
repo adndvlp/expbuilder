@@ -16,12 +16,13 @@ import {
 import { applyGeneratedArtifact } from "./artifact.js";
 import { resolveExperimentAppearance } from "./appearanceSettings.js";
 import { buildExperimentGraph } from "../timeline/graph/buildExperimentGraph.js";
+import { withDbMutation } from "../../modules/session-persistence/dbQueue.js";
 
 const router = Router();
 
 function getDynamicPluginCdn() {
   let dynamicName = "jspsych-expbuilder-plugin-dynamic";
-  let dynamicVersion = "1.1.0";
+  let dynamicVersion = "1.2.0";
   try {
     const dynamicPkgPath = path.resolve(
       __dirname,
@@ -124,11 +125,7 @@ function collectMediaFiles(experimentName) {
   return { mediaFiles, oversizedFiles };
 }
 
-async function publishToGithub(payload, authorization) {
-  const functionsUrl = resolveFirebaseFunctionsUrl();
-  if (!functionsUrl) {
-    throw new Error("FIREBASE_URL not configured");
-  }
+async function publishToGithub(functionsUrl, payload, authorization) {
   const githubUrl = `${functionsUrl}/publishExperiment`;
   const githubResponse = await fetch(githubUrl, {
     method: "POST",
@@ -138,7 +135,7 @@ async function publishToGithub(payload, authorization) {
     },
     body: JSON.stringify(payload),
   });
-  return githubResponse.json();
+  return { status: githubResponse.status, data: await githubResponse.json() };
 }
 
 /* istanbul ignore next -- publish filesystem/Firebase permutations are covered by route integration tests. */
@@ -200,15 +197,6 @@ router.post("/api/publish-experiment/:experimentID", async (req, res) => {
       }
     }
 
-    if (experiment.storage !== normalizedStorage) {
-      experiment.storage = normalizedStorage;
-      experiment.updatedAt = new Date().toISOString();
-      await db.write();
-      console.log(
-        `Storage updated to ${normalizedStorage} for experiment ${experimentID}`,
-      );
-    }
-
     const sanitizedRepoName = experiment.name
       .replace(/\s+/g, "-")
       .replace(/[^a-zA-Z0-9-_]/g, "")
@@ -254,7 +242,21 @@ router.post("/api/publish-experiment/:experimentID", async (req, res) => {
     const htmlContent = $.html();
 
     try {
-      const githubData = await publishToGithub(
+      const functionsUrl = resolveFirebaseFunctionsUrl();
+      if (!functionsUrl) throw new Error("FIREBASE_URL not configured");
+      const authorization = req.get("authorization");
+      const previousPublication = await withDbMutation((data) => {
+        const current = data.experiments.find((entry) => entry.experimentID === experimentID);
+        if (!current) throw Object.assign(new Error("Experiment not found"), { status: 404 });
+        const previous = { status: current.publicationStatus, backend: current.publicationBackend };
+        if (authorization && previous.status !== "published") {
+          current.publicationStatus = "pending";
+          current.publicationBackend = functionsUrl;
+        }
+        return previous;
+      });
+      const { status: githubStatus, data: githubData } = await publishToGithub(
+        functionsUrl,
         {
           uid,
           repoName: sanitizedRepoName,
@@ -265,19 +267,25 @@ router.post("/api/publish-experiment/:experimentID", async (req, res) => {
           experimentID,
           storageProvider: normalizedStorage,
         },
-        req.get("authorization"),
+        authorization,
       );
 
-      if (githubData.success) {
+      if (githubData.success && !(githubStatus >= 400)) {
         console.log(
           "Experiment published to GitHub Pages:",
           githubData.pagesUrl,
         );
-        if (githubData.pagesUrl) {
-          experiment.pagesUrl = githubData.pagesUrl;
-          experiment.updatedAt = new Date().toISOString();
-          await db.write();
-        }
+        await withDbMutation((data) => {
+          const current = data.experiments.find((entry) => entry.experimentID === experimentID);
+          if (!current) return;
+          current.storage = normalizedStorage;
+          current.publicationStatus = "published";
+          current.publicationBackend = functionsUrl;
+          if (githubData.pagesUrl) current.pagesUrl = githubData.pagesUrl;
+          current.updatedAt = new Date().toISOString();
+        }).catch((error) => {
+          console.warn("Could not save confirmed publication locally:", error.message);
+        });
         res.json({
           success: true,
           message: "Experiment published successfully",
@@ -285,15 +293,26 @@ router.post("/api/publish-experiment/:experimentID", async (req, res) => {
           pagesUrl: githubData.pagesUrl,
         });
       } else {
+        if (authorization && [401, 403].includes(githubStatus)) {
+          await withDbMutation(data => {
+            const current = data.experiments.find(entry => entry.experimentID === experimentID);
+            if (!current || current.publicationStatus !== "pending") return;
+            if (previousPublication.status) current.publicationStatus = previousPublication.status;
+            else delete current.publicationStatus;
+            if (previousPublication.backend) current.publicationBackend = previousPublication.backend;
+            else delete current.publicationBackend;
+          });
+        }
         console.warn("Warning: GitHub publish failed:", githubData.message);
-        res.status(400).json({
+        res.status(githubStatus >= 400 ? githubStatus : 400).json({
           success: false,
           error: githubData.message || "Failed to publish experiment",
+          ...(githubData.code && { code: githubData.code }),
         });
       }
     } catch (githubError) {
       console.error("Error calling GitHub publish:", githubError.message);
-      res.status(500).json({
+      res.status(githubError.status || 500).json({
         success: false,
         error: "Error publishing to GitHub: " + githubError.message,
       });

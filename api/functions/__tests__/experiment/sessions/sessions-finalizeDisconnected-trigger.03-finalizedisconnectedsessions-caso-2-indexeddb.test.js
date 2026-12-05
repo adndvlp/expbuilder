@@ -219,9 +219,8 @@ describe("finalizeDisconnectedSessions — CASO 2 (IndexedDB)", () => {
   });
 
   test("state=completed → looks up fileUrl, writes session_metadata, marks processed", async () => {
-    // expDoc missing → fileUrl lookup short-circuits to null; session_metadata
-    // is still written, then finalizationProcessed set on RTDB ref.
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({ exists: false });
+    fs.getRef("experiments/EID").get.mockResolvedValue({ exists: true, data: () => ({ owner: "u1" }) });
+    mockGetValidToken.mockResolvedValueOnce({ success: false });
 
     const ev = makeEvent({
       before: { connected: true },
@@ -255,7 +254,8 @@ describe("finalizeDisconnectedSessions — CASO 2 (IndexedDB)", () => {
   });
 
   test("state=abandoned → also writes session_metadata + marks processed", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({ exists: false });
+    fs.getRef("experiments/EID").get.mockResolvedValue({ exists: true, data: () => ({ owner: "u1" }) });
+    mockGetValidToken.mockResolvedValueOnce({ success: false });
 
     const ev = makeEvent({
       before: { connected: true },

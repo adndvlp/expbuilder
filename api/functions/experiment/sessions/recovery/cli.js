@@ -35,10 +35,10 @@ export async function recoveryCommand(argv) {
   process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: options.project });
   const token = process.env[options['token-env']];
   const { inspectHistoricalSession, recoveryRemoteSnapshot } = await import('./inspect.js');
+  const { createExportAdapter } = await import('../export/providers/index.js');
   const inspectRemote = async destination => {
-    const module = await import(`../export/providers/${{ googledrive: 'google-drive', dropbox: 'dropbox', osf: 'osf' }[destination.provider]}.js`);
-    const factory = module.googleDriveExportAdapter || module.dropboxExportAdapter || module.osfExportAdapter;
-    return recoveryRemoteSnapshot(await factory(destination, token).inspect());
+    const adapter = await createExportAdapter(destination, token);
+    return recoveryRemoteSnapshot(await adapter.inspect());
   };
   if (options.mode === 'apply') {
     if (!options.plan) throw new Error('Apply requires the reviewed plan file');

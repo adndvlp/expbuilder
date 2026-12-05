@@ -9,6 +9,7 @@ import { useExperimentCode } from "./ExperimentCode/useExperimentCode";
 import FileUploader from "./FileUploader";
 import PublishExperiment from "./PublishExperiment";
 import { StorageSelectModal } from "./StorageSelectModal";
+import type { StorageOption } from "../../../../lib/storageConnections";
 import { useUserTokens } from "./hooks/useUserTokens";
 
 type UploadedFile = { name: string; url: string; type: string };
@@ -47,7 +48,7 @@ function Timeline({
   const [publishStatus, setPublishStatus] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
   const [showStorageModal, setShowStorageModal] = useState(false);
-  const [availableStorages, setAvailableStorages] = useState<string[]>([]);
+  const [availableStorages, setAvailableStorages] = useState<(string | StorageOption)[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const experimentID = useExperimentID();
   const { generateLocalExperiment, generateExperiment, generatedBaseCode } =

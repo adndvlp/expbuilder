@@ -33,9 +33,9 @@ export function expected(events) {
   return { expectedEventCount: events.length, expectedLastSequence: events.length - 1,
     eventsHash: hash(JSON.stringify(events.map(({ eventId, payloadHash, sequence }) => ({ eventId, payloadHash, sequence })))) };
 }
-export async function request(body) {
+export async function request(body, headers) {
   const response = makeRes();
-  await apiData(makeReq({ body: { experimentID: 'EID', sessionId: 'S1', ...body } }), response);
+  await apiData(makeReq({ body: { experimentID: 'EID', sessionId: 'S1', ...body }, headers }), response);
   return response;
 }
 export const append = events => request({ action: 'appendEvents', data: { protocolVersion: 1, events } });

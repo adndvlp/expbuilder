@@ -53,5 +53,23 @@ Participant data in published experiments goes to:
 - **Google Drive, Dropbox or OSF** → confirmed session results
 - **Firebase Cloud Function** → file uploads (\`/uploadParticipantFile\`)
 - **IndexedDB** (optional, in the participant's browser) → pending responses until their exact server acknowledgement, with no age-based expiry
+
+### Changing the Storage Provider
+
+Choose the destination when you publish. After the publication succeeds, new sessions save their CSV and participant files to the selected provider. A session already started keeps its original provider and folder, even if the participant resumes after republication. Existing results and file links stay in place.
+
+### Downloading Online Results
+
+In **Results → Online**, use **Download** on a session to save its confirmed CSV. Use **Select sessions** to download several CSVs together, including sessions stored with different providers. Each download reads its session's original destination. If the connection to that provider has expired, reconnect the original account and try again.
+
+Open **Files** on a session to see its participant attachments. The links use the original provider's access permissions.
+
+### Deleting a published experiment
+
+Sign in to ExpBuilder as the owner, then choose **Delete** in Dashboard. The app stops admitting new participants while current sessions and exports finish. If the row stays visible, follow the message and choose **Retry deletion** when ready.
+
+When the row disappears, the GitHub repository and the experiment records in Firebase and ExpBuilder have been removed. To access CSVs and attachments saved before deletion, open the folders in Google Drive, Dropbox or OSF where each session was saved. Those folders also retain data from earlier publications.
+
+Deleting an experiment used with **Run Locally** removes its local results and attachments. Download any local files you want to keep before confirming.
 `,
 };

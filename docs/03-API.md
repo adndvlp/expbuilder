@@ -1,6 +1,6 @@
 # 03 - API Reference
 
-All routes are prefixed with the Express server URL. `experimentID` refers to the UUID of the experiment.
+Express routes use the local server URL. Firebase Cloud Function routes use the configured Firebase backend. `experimentID` refers to the UUID of the experiment.
 
 ## Experiments (`server/routes/experiments.js`)
 
@@ -9,7 +9,7 @@ All routes are prefixed with the Express server URL. `experimentID` refers to th
 | GET | `/api/load-experiments` | List all experiments sorted by newest first |
 | GET | `/api/experiment/:experimentID` | Get a single experiment by ID |
 | POST | `/api/create-experiment` | Create new experiment. Body: `{ name, description?, author?, uid?, storage? }` |
-| DELETE | `/api/delete-experiment/:experimentID` | Delete experiment + trials + configs + results + HTML + files. Body: `{ uid? }` |
+| DELETE | `/api/delete-experiment/:experimentID` | Delete the experiment. Published experiments require the owner's Firebase ID token. |
 | POST | `/api/run-experiment/:experimentID` | Compile experiment to HTML. Body: `{ generatedCode }` |
 | POST | `/api/trials-preview/:experimentID` | Compile trial preview HTML. Body: `{ generatedCode }` |
 | GET | `/:experimentID` | Serve compiled experiment HTML |
@@ -21,6 +21,34 @@ All routes are prefixed with the Express server URL. `experimentID` refers to th
 Run, preview and publication resolve appearance from the saved experiment,
 defaulting to white when unset. Construction requests use the fields listed
 above; appearance is configured through its dedicated settings API.
+
+### Experiment deletion
+
+Send `DELETE /api/delete-experiment/:experimentID` with an empty body. For a published experiment, include `Authorization: Bearer <Firebase ID token>` for the owner. Express waits for GitHub and Firebase to confirm removal before clearing the local record and its files. Files already in Google Drive, Dropbox and OSF stay in the folders used by their sessions, including folders from earlier publications.
+
+An experiment created for **Run Locally** can be deleted without Firebase sign-in. This removes its local results and attachments along with the experiment.
+
+| Status | Response and next action |
+|--------|--------------------------|
+| `200` | `{ success: true }`. Remove the row. Retrying an already completed deletion also succeeds. |
+| `202` | `{ success: false, pending: true, code, message }`. Keep the row and retry after the sessions, exports or other pending work finish. |
+| `400` | Invalid experiment identifier or request. Correct it before retrying. |
+| `401` / `403` | Sign in to ExpBuilder as the owner. |
+| `404` | The configured backend could not locate the recorded publication. Verify its association before retrying. |
+| `409` | Check the message for the publication, repository verification or export conflict. |
+| `424` | Reconnect the GitHub account or restore repository deletion permissions, then retry. |
+| `503` | Follow the message to resolve a failure in GitHub, Firebase or local cleanup. Then retry the same experiment. |
+
+Errors return `{ success: false, code?, message }`. Keep the experiment visible until a `200` response confirms success. The local server calls `POST /apiDeleteExperiment` on the configured Firebase backend with the same bearer token and the following body. The backend needs to support this request shape before the new desktop app can remove published experiments.
+
+```json
+{
+  "intent": "deletePublishedExperiment",
+  "publishedExperiment": { "experimentID": "<experimentID>" }
+}
+```
+
+Firebase verifies the owner and identifies the repository from its own publication records. Its completed response includes `experimentID`, `repoDeleted: true`, `rtdbCleared: true` and `folderDeleted: false`, in addition to `success: true`. Use the Express route when the local copy must also be cleaned up.
 
 ### Static File Serving
 - Files under an experiment's `img|aud|vid|others/` directories are resolved by exact `experimentID`
@@ -130,6 +158,33 @@ Loops reject `branches` and `branchConditions`, including empty arrays. Trial mu
 | POST | `/api/save-online-session-metadata/:experimentID` | Save online session metadata. Body: `{ sessionId, metadata?, state? }` |
 | PATCH | `/api/rename-session/:experimentID` | Change only the visible label. Body: `{ sessionId, displayName }`; UUID identity is unchanged |
 | DELETE | `/api/session-results/:sessionId/:experimentID` | Delete session + participant files |
+
+### Delete an individual published OSF session
+
+Send `POST /apiData` to the experiment's Firebase Functions backend with the owner's `Authorization: Bearer <Firebase ID token>` header. This action removes the session CSV from its original OSF component, even after the experiment has been republished to another provider. The participant files and their metadata stay available. Firebase removes the session and its export data after OSF confirms the CSV was removed or a later check confirms the original file is absent.
+
+The **Delete** button in Results uses the local session route. Published sessions are listed under **Results → Online**, where the CSV can be downloaded.
+
+```json
+{
+  "action": "delete",
+  "experimentID": "<experimentID>",
+  "sessionId": "<sessionId>"
+}
+```
+
+| Status | Result |
+| --- | --- |
+| `200` | Deletion is complete. A repeat request by the owner succeeds while the experiment's deletion record is available. |
+| `202` | The response includes `pending: true`. `SESSION_DELETION_IN_PROGRESS` means another request holds the deletion lock. `SESSION_DELETION_UNCONFIRMED` means ExpBuilder still needs to verify the result in OSF. Retry the same request. |
+| `400` | The experiment or session identifier is invalid. |
+| `401` or `403` | Sign in with the account that owns the experiment. |
+| `404` | The experiment, session or CSV could not be found while preparing the deletion. |
+| `409` | Check the original destination or wait for the active export to be resolved. |
+| `424` | Reconnect the original OSF account or check its file deletion permissions. |
+| `503` | Retry the same request after the temporary failure. `OSF_UNAVAILABLE` can occur before any delete request reaches OSF and the session is released. `SESSION_DELETION_CLEANUP_PENDING` means OSF has been confirmed and the retry resumes Firebase cleanup. |
+
+Responses include `success` and `message`. Errors and pending responses include `code` when available. The API confirms success only after Firebase cleanup completes and the session counter has been updated once. [OSF session deletion design](osf-session-deletion-sdd.md)
 
 ---
 

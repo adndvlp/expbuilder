@@ -1,9 +1,23 @@
+import { useId } from "react";
+import {
+  resolveSurveyContentScale,
+  SURVEY_CONTENT_SCALE,
+} from "../../../../../../../../../../shared/dynamic-layout/survey";
+
 type Props = {
   surveyJson: Record<string, unknown>;
   onChange: (json: Record<string, unknown>) => void;
 };
 
 function ThemeCustomization({ surveyJson, onChange }: Props) {
+  const scaleId = useId();
+  const scale = resolveSurveyContentScale(surveyJson.contentScale);
+  const updateScale = (value: number) => {
+    const next = { ...surveyJson };
+    if (value === SURVEY_CONTENT_SCALE.default) delete next.contentScale;
+    else next.contentScale = value;
+    onChange(next);
+  };
   return (
     <div style={{ marginBottom: "20px" }}>
       <details>
@@ -29,6 +43,31 @@ function ThemeCustomization({ surveyJson, onChange }: Props) {
             gap: "12px",
           }}
         >
+          <div>
+            <label htmlFor={scaleId}>Content Scale</label>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <input
+                id={scaleId}
+                type="range"
+                min={SURVEY_CONTENT_SCALE.min}
+                max={SURVEY_CONTENT_SCALE.max}
+                step={1}
+                value={scale}
+                aria-valuetext={`${scale}%`}
+                onChange={(event) =>
+                  updateScale(event.currentTarget.valueAsNumber)
+                }
+                style={{ flex: 1 }}
+              />
+              <output htmlFor={scaleId}>{scale}%</output>
+              <button
+                type="button"
+                onClick={() => updateScale(SURVEY_CONTENT_SCALE.default)}
+              >
+                Reset
+              </button>
+            </div>
+          </div>
           <div>
             <label
               style={{

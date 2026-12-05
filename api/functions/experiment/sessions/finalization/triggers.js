@@ -56,7 +56,7 @@ export const finalizeDisconnectedSessions = onValueWritten(
       }
       // Si la sesión ya está completada o abandonada (IndexedDB/Drive guardó los datos directamente)
       if ((state === "completed" || state === "abandoned") && afterData.useIndexedDB !== false) {
-        const fileUrl = await lookupSessionFileUrl(experimentID, sessionId);
+        const fileUrl = await lookupSessionFileUrl(experimentID, sessionId, durable?.data?.());
         await saveIndexedDbSessionMetadata({
           experimentID,
           sessionId,

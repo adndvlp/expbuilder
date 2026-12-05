@@ -102,26 +102,21 @@ describe("SessionsActions", () => {
     delete (window as any).electron;
   });
 
-  it("opens selected online session file URLs with a stagger", () => {
-    vi.useFakeTimers();
+  it("opens selected online session file URLs with a stagger", async () => {
+    vi.mocked(getDocs).mockResolvedValue({ docs: [
+      { id: "online-1", data: () => ({ fileUrl: "https://storage.test/one.csv" }) },
+      { id: "online-2", data: () => ({ fileUrl: "https://storage.test/two.csv" }) },
+    ] } as unknown as Awaited<ReturnType<typeof getDocs>>);
     const props = createProps({
+      activeTab: "online",
       selected: ["online-1", "online-2"],
-      sessions: [
-        {
-          _id: "online-1",
-          sessionId: "online-1",
-          createdAt: "2026-05-24T10:00:00.000Z",
-          fileUrl: "https://storage.test/one.csv",
-        },
-        {
-          _id: "online-2",
-          sessionId: "online-2",
-          createdAt: "2026-05-24T10:05:00.000Z",
-          fileUrl: "https://storage.test/two.csv",
-        },
-      ],
     });
     const { result } = renderHook(() => SessionsActions(props));
+    await waitFor(() => expect(props.setSessions).toHaveBeenCalledWith(expect.arrayContaining([
+      expect.objectContaining({ sessionId: "online-1" }),
+      expect.objectContaining({ sessionId: "online-2" }),
+    ])));
+    vi.useFakeTimers();
 
     act(() => {
       result.current.handleDownloadSelectedOnline();
@@ -133,6 +128,7 @@ describe("SessionsActions", () => {
     expect((window as any).electron.openExternal).toHaveBeenCalledWith(
       "https://storage.test/one.csv",
     );
+    expect((window as any).electron.openExternal).toHaveBeenCalledTimes(1);
 
     act(() => {
       vi.advanceTimersByTime(400);

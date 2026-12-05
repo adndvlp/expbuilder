@@ -19,7 +19,7 @@ test("real Konva and HTML keep one composition, edit at mobile scale and reopen 
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route("**/api/**", (route) =>
+  await page.route((url) => url.pathname.startsWith("/api/"), (route) =>
     route.fulfill({
       contentType: "application/json",
       body: JSON.stringify({

@@ -50,24 +50,22 @@ Data: \`KeyboardResponseComponent_N_response\` (key), \`KeyboardResponseComponen
 
 ### SliderResponseComponent
 
-Range-type slider with labels. The visual slider is drawn in Canvas, with a transparent native range input overlaid for real interaction.
+Select **Slider** in **Trial Designer** and turn on **Likert Mode** to display an integer scale. A Slider with factory settings starts with a scale from **1 to 5** and an initial value of **3**. Use **Min**, **Max**, and **Slider Start** to change the scale. The canvas previews the first row when these fields use CSV columns.
+
+Participants move the Slider with a mouse, touch, or arrow keys. Each integer has an aligned mark, and the selected mark follows the number the trial records. Widen the Slider when the editor shows a minimum-width message. A narrow scale scrolls horizontally to keep the selected number visible.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | \`min\` | number | \`0\` | Minimum value |
 | \`max\` | number | \`100\` | Maximum value |
-| \`step\` | number | \`1\` | Step |
-| \`start\` | number | \`50\` | Initial value |
-| \`label_left\` | string | \`""\` | Left label |
-| \`label_right\` | string | \`""\` | Right label |
-| \`show_value\` | boolean | \`true\` | Show numeric value |
-| \`require_movement\` | boolean | \`true\` | Requires moving the slider |
-| \`slider_color\` | string | \`"#4a90d9"\` | Bar color |
-| \`slider_height\` | number | \`6\` | Bar height (px) |
-| \`slider_width\` | number | \`300\` | Slider width (px) |
-| \`slider_font_size\` | number | \`14\` | Label font size |
+| \`likert_mode\` | boolean | \`false\` | Show and highlight integer marks. Requires an integer range with 2–1,000 marks and uses a step of 1. |
+| \`step\` | number | \`1\` | Increment in standard Slider mode |
+| \`slider_start\` | number | \`50\` | Initial value. Likert Mode starts at the midpoint rounded to a whole number when the value is omitted. |
+| \`labels\` | string[] | \`[]\` | Labels displayed along the standard Slider |
+| \`require_movement\` | boolean | \`false\` | Require interaction before recording the response |
+| \`slider_width\` | number | \`null\` | Fallback width in pixels when the component has no explicit width. Defaults to 300 px when omitted. |
 
-Data: \`SliderResponseComponent_N_response\` (number), \`SliderResponseComponent_N_rt\`.
+The trial saves the selected number in \`SliderResponseComponent_N_response\` and the initial value in \`SliderResponseComponent_N_slider_start\`. **Run Demo** displays the trial data after completion.
 
 ### InputResponseComponent
 

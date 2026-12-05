@@ -31,7 +31,7 @@ export const RUNTIME_COPY_STYLES = `
     cursor: not-allowed;
   }
 
-  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider {
+  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider:not([data-likert-input]) {
     appearance: none;
     -webkit-appearance: none;
     width: 100%;
@@ -40,11 +40,11 @@ export const RUNTIME_COPY_STYLES = `
     accent-color: auto;
   }
 
-  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider:focus {
+  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider:not([data-likert-input]):focus {
     outline: none;
   }
 
-  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider::-webkit-slider-runnable-track {
+  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider:not([data-likert-input])::-webkit-slider-runnable-track {
     appearance: none;
     -webkit-appearance: none;
     width: 100%;
@@ -55,7 +55,7 @@ export const RUNTIME_COPY_STYLES = `
     border: 1px solid #aaa;
   }
 
-  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider::-webkit-slider-thumb {
+  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider:not([data-likert-input])::-webkit-slider-thumb {
     border: 1px solid #666;
     height: 24px;
     width: 15px;
@@ -66,7 +66,7 @@ export const RUNTIME_COPY_STYLES = `
     margin-top: -9px;
   }
 
-  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider::-moz-range-track {
+  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider:not([data-likert-input])::-moz-range-track {
     appearance: none;
     width: 100%;
     height: 8px;
@@ -76,7 +76,7 @@ export const RUNTIME_COPY_STYLES = `
     border: 1px solid #aaa;
   }
 
-  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider::-moz-range-thumb {
+  [data-html-scene-overlay] .dynamic-runtime-copy .jspsych-slider:not([data-likert-input])::-moz-range-thumb {
     border: 1px solid #666;
     height: 24px;
     width: 15px;

@@ -27,11 +27,13 @@ export async function createRepositoryGithub(
     );
 
     if (checkResponse.ok) {
+      const repo = await checkResponse.json();
       return {
         success: true,
         repoUrl: `https://github.com/${username}/${repoName}`,
         repoName,
         owner: username,
+        repository: { id: repo.id, owner: username, name: repo.name || repoName },
         existed: true,
       };
     }
@@ -65,6 +67,7 @@ export async function createRepositoryGithub(
       repoUrl: createResult.html_url,
       repoName: createResult.name,
       owner: createResult.owner.login,
+      repository: { id: createResult.id, owner: createResult.owner.login, name: createResult.name },
       existed: false,
     };
   } catch (error) {

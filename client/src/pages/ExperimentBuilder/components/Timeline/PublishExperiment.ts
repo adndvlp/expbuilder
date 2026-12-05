@@ -1,6 +1,8 @@
 import { Dispatch, SetStateAction } from "react";
 import { auth } from "../../../../lib/firebase";
 import { getApiBaseUrl } from "../../../../lib/apiBaseUrl";
+import type { StorageOption } from "../../../../lib/storageConnections";
+import type { UserTokens } from "./hooks/useUserTokens";
 const API_URL = getApiBaseUrl();
 
 type PublishErrorFile = {
@@ -61,13 +63,8 @@ type Props = {
   experimentID: string | undefined;
   setLastPagesUrl: Dispatch<SetStateAction<string>>;
   setPublishStatus: Dispatch<SetStateAction<string>>;
-  getUserTokens(uid: string): Promise<{
-    drive: boolean;
-    dropbox: boolean;
-    osf: boolean;
-    github: boolean;
-  }>;
-  setAvailableStorages: Dispatch<SetStateAction<string[]>>;
+  getUserTokens(uid: string): Promise<UserTokens>;
+  setAvailableStorages: Dispatch<SetStateAction<(string | StorageOption)[]>>;
   setShowStorageModal: Dispatch<SetStateAction<boolean>>;
   setIsPublishing: Dispatch<SetStateAction<boolean>>;
   generateExperiment: (storage?: string) => Promise<string>; // Función para generar código público
@@ -96,15 +93,18 @@ export default function PublishExperiment({
       const tokens = await getUserTokens(uid);
 
       // Determinar storage disponibles
-      const storages: string[] = [];
-      if (tokens.drive) storages.push("googledrive");
-      if (tokens.dropbox) storages.push("dropbox");
-      if (tokens.osf) storages.push("osf");
+      const storages = tokens.storageOptions ?? [
+        ...(tokens.drive ? ["googledrive"] : []),
+        ...(tokens.dropbox ? ["dropbox"] : []),
+        ...(tokens.osf ? ["osf"] : []),
+      ];
 
       // Si no hay ningún storage conectado, mostrar error
       if (storages.length === 0) {
         setPublishStatus(
-          "Error: Please connect Google Drive, Dropbox, or OSF in Settings",
+          tokens.storageOptions
+            ? "Error: Please connect a storage provider in Settings"
+            : "Error: Please connect Google Drive, Dropbox, or OSF in Settings",
         );
         return;
       }
@@ -116,7 +116,8 @@ export default function PublishExperiment({
         setShowStorageModal(true);
       } else {
         // Si solo hay uno, publicar directamente
-        await publishWithStorage(uid, storages[0]);
+        const [storage] = storages;
+        await publishWithStorage(uid, typeof storage === "string" ? storage : storage.id);
       }
     } catch (error) {
       console.error("Error preparing to publish:", error);

@@ -1,6 +1,24 @@
 import http from "http";
 import { URL } from "url";
 
+export function buildDesktopAuthorizationUrl(integrations, { provider, clientId, state }, redirectUri) {
+  if (typeof provider !== "string" || !provider) throw new Error("Unsupported OAuth provider");
+  const integration = integrations.find((entry) => entry.id === provider || entry.ipcAlias === provider);
+  if (!integration) throw new Error("Unsupported OAuth provider");
+  if (typeof clientId !== "string" || !clientId || typeof state !== "string" || !state) {
+    throw new Error("Missing OAuth client ID or state");
+  }
+  const url = new URL(integration.authorizationUrl);
+  url.search = new URLSearchParams({
+    ...integration.authorizationParams,
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope: integration.scope,
+    state,
+  }).toString();
+  return url.toString();
+}
+
 /**
  * Creates a temporary local HTTP server to receive the OAuth callback
  * @param {number} port - Local port (e.g., 8888)

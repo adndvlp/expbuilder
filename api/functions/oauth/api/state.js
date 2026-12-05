@@ -1,6 +1,8 @@
 import { onRequest } from "firebase-functions/v2/https";
 import { createOAuthState } from "../state-service.js";
 import { requireAuth } from "../../utils/auth.js";
+import { getOAuthIntegration, listOAuthIntegrations } from "../integrations.js";
+import { getStorageProvider } from "../../experiment/storage-provider-registry.js";
 
 /**
  * T-5: HTTP endpoint that mints a signed OAuth `state` for the
@@ -32,18 +34,19 @@ export const createOAuthStateEndpoint = onRequest(
     const uid = await requireAuth(req, res, { requireMatchingUid: false });
     if (!uid) return;
 
-    const provider = req.body?.provider;
-    const ALLOWED = new Set(["dropbox", "googledrive", "github", "osf"]);
-    if (!ALLOWED.has(provider)) {
+    const requested = req.body?.provider;
+    const storage = getStorageProvider(requested);
+    const integration = getOAuthIntegration(storage?.id ?? requested);
+    if (!integration || (integration.kind === "storage" && !storage)) {
       res.status(400).json({
         success: false,
-        message: "provider must be one of: dropbox, googledrive, github, osf",
+        message: `provider must be one of: ${listOAuthIntegrations().map(({ id }) => id).join(", ")}`,
       });
       return;
     }
 
     try {
-      const state = await createOAuthState(uid, provider);
+      const state = await createOAuthState(uid, integration.id);
       res.status(200).json({ success: true, state });
     } catch (err) {
       console.error("createOAuthState failed:", err);

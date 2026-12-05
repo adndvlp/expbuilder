@@ -1,4 +1,5 @@
 import { handleSessionHandshake } from "../lifecycle/handshake.js";
+import { writeSessionMetadata } from "../finalization/write-metadata.js";
 import { onRequest } from "firebase-functions/v2/https";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../../../app.js";
@@ -9,6 +10,7 @@ import validateJSON from "../validation/validate-json.js";
 import { getValidToken } from "../../../oauth/index.js";
 import { finalizeSession } from "../finalization/finalize.js";
 import { postFile } from "../storage.js";
+import { resolveFolderIdentifier } from "../storage/destination.js";
 import { handleExportStatus } from "../export/status.js";
 import { handleCompleteSession } from "../handlers/complete-session.js";
 import {
@@ -38,6 +40,12 @@ export const apiData = onRequest({ cors: true }, async (req, res) => {
     const { requireAuth } = await import("../../../utils/auth.js");
     const authedUid = await requireAuth(req, res, { requireMatchingUid: false });
     if (!authedUid) return;
+    if (action === "download") {
+      return await handleDownloadSession(res, experimentID, sessionId, authedUid);
+    }
+    if (action === "delete") {
+      return await handleDeleteSession(req, res, experimentID, sessionId, authedUid);
+    }
     // Verify the authed user owns this experiment.
     const expDoc = await db.collection("experiments").doc(experimentID).get();
     if (!expDoc.exists) {
@@ -58,14 +66,6 @@ export const apiData = onRequest({ cors: true }, async (req, res) => {
   // Manejar diferentes acciones según el parámetro 'action'
   if (action === "list" && experimentID) {
     return await handleListSessions(req, res, experimentID);
-  }
-
-  if (action === "download" && experimentID && sessionId) {
-    return await handleDownloadSession(req, res, experimentID, sessionId);
-  }
-
-  if (action === "delete" && experimentID && sessionId) {
-    return await handleDeleteSession(req, res, experimentID, sessionId);
   }
 
   if (action === "sessionStatus" || action === "retryExport") return await handleExportStatus(req, res, action === "retryExport");
@@ -178,7 +178,7 @@ async function handlePostFile(req, res, experimentID, data, filename) {
     res.status(409).json({ success: false, message: 'This publication requires stable events and verified completion' });
     return;
   }
-  if (!exp_data.active) {
+  if (exp_data.deleting || !exp_data.active) {
     res.status(400).json(MESSAGES.DATA_COLLECTION_NOT_ACTIVE);
     return;
   }
@@ -225,15 +225,7 @@ async function handlePostFile(req, res, experimentID, data, filename) {
     return;
   }
 
-  const folderIdentifier =
-    storageProvider === "googledrive"
-      ? exp_data.driveFolderId
-      : storageProvider === "dropbox"
-        ? exp_data.dropboxFolder
-        : exp_data.osfUploadLink ||
-          (exp_data.osfComponentId
-            ? `https://files.osf.io/v1/resources/${exp_data.osfComponentId}/providers/osfstorage/`
-            : null);
+  const folderIdentifier = resolveFolderIdentifier(storageProvider, exp_data);
 
   const result = await postFile(
     storageProvider,
@@ -258,7 +250,7 @@ async function handlePostFile(req, res, experimentID, data, filename) {
     return;
   }
 
-  await exp_doc_ref.set({ sessions: FieldValue.increment(1) }, { merge: true });
+  await writeSessionMetadata(exp_doc_ref, exp_doc_ref, { sessions: FieldValue.increment(1) }, { merge: true });
   res.status(201).json(MESSAGES.SUCCESS);
 }
 

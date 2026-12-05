@@ -11,6 +11,7 @@ interface FirebaseConfig {
 }
 
 interface OAuthConfig {
+  [key: string]: string | undefined;
   githubClientId?: string;
   dropboxClientId?: string;
   googleDriveClientId?: string;

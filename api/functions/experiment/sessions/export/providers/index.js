@@ -1,13 +1,16 @@
-import { googleDriveExportAdapter } from './google-drive.js';
-import { dropboxExportAdapter } from './dropbox.js';
-import { osfExportAdapter } from './osf.js';
+import { getStorageProvider } from '../../../storage-provider-registry.js';
 import { exportError } from '../contract.js';
 
 export async function createExportAdapter(destination, tokenOverride) {
+  const provider = getStorageProvider(destination.provider);
+  if (!provider?.createCsvAdapter) {
+    throw exportError('Unknown storage provider', { attention: true });
+  }
+
   let token = tokenOverride;
   if (!token) {
     const { getValidToken } = await import('../../../../oauth/index.js');
-    const result = await getValidToken(destination.provider, destination.owner);
+    const result = await getValidToken(provider.id, destination.owner);
     if (!result.success) {
       if (result.retryable) {
         throw exportError('Storage credentials temporarily unavailable', {
@@ -23,7 +26,5 @@ export async function createExportAdapter(destination, tokenOverride) {
     }
     token = result.access_token;
   }
-  const factory = { googledrive: googleDriveExportAdapter, dropbox: dropboxExportAdapter, osf: osfExportAdapter }[destination.provider];
-  if (!factory) throw exportError('Unknown storage provider', { attention: true });
-  return factory(destination, token);
+  return provider.createCsvAdapter({ ...destination, provider: provider.id }, token);
 }

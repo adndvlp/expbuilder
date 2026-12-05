@@ -4,18 +4,20 @@ import { MdEdit } from "react-icons/md";
 import ParameterMapper from "./ParameterMapper";
 import { ColumnMapping, FieldDefinition } from "../types";
 import { UploadedFile } from "../../Timeline/useFileUpload";
+import type { CsvRow } from "./Csv/useCsvData";
 
 type Props = {
   pluginName: string;
   parameters: FieldDefinition[];
   columnMapping: ColumnMapping;
   csvColumns: string[];
+  csvPreviewRow?: CsvRow;
   uploadedFiles: UploadedFile[];
   saveIndicator: boolean;
   savingField: string | null;
   saveColumnMapping: (key: string, value: any) => Promise<void>;
   setColumnMapping: Dispatch<SetStateAction<ColumnMapping>>;
-  saveField: (fieldName: string, value: any) => Promise<void>;
+  saveField: (fieldName: string, value: any) => Promise<boolean>;
 };
 
 function TavNavigation({
@@ -23,6 +25,7 @@ function TavNavigation({
   parameters,
   columnMapping,
   csvColumns,
+  csvPreviewRow,
   uploadedFiles,
   saveIndicator,
   savingField,
@@ -34,6 +37,10 @@ function TavNavigation({
   const [dynamicPluginTab, setDynamicPluginTab] = useState<
     "components" | "general"
   >("components");
+  const saveDesignerConfig = (config: ColumnMapping) => {
+    setColumnMapping(config);
+    return saveField("columnMapping", config);
+  };
   // Memoize filtered parameters to avoid infinite re-renders
   const filteredDynamicPluginParameters = useMemo(
     () =>
@@ -183,23 +190,13 @@ function TavNavigation({
           <TrialDesigner
             isOpen={showKonvaDesigner}
             onClose={() => setShowKonvaDesigner(false)}
-            onSave={(config) => {
-              // Replace columnMapping with the complete config from Konva designer
-              // This includes both components and General Settings parameters
-              setColumnMapping(config);
-              // Also trigger backend save when manually saving/closing
-              saveField("columnMapping", config);
-              setShowKonvaDesigner(false);
-            }}
-            onAutoSave={(config) => {
-              // Autosave logic: update state and backend without closing
-              setColumnMapping(config);
-              saveField("columnMapping", config);
-            }}
+            onSave={saveDesignerConfig}
+            onAutoSave={saveDesignerConfig}
             isAutoSaving={saveIndicator && savingField === "columnMapping"}
             parameters={parameters}
             columnMapping={columnMapping}
             csvColumns={csvColumns}
+            csvPreviewRow={csvPreviewRow}
             pluginName={pluginName}
             uploadedFiles={uploadedFiles}
           />
@@ -211,6 +208,7 @@ function TavNavigation({
           columnMapping={columnMapping}
           setColumnMapping={setColumnMapping}
           csvColumns={csvColumns}
+          csvPreviewRow={csvPreviewRow}
           uploadedFiles={uploadedFiles}
           onSave={saveColumnMapping}
         />

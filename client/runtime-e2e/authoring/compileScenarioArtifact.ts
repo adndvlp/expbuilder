@@ -1,12 +1,14 @@
 import { compileLocalExperiment } from "../../src/pages/ExperimentBuilder/components/Timeline/ExperimentCode/services/compileLocalExperiment";
 import { buildExperimentArtifact } from "../../src/pages/ExperimentBuilder/modules/experiment-runtime/experimentArtifact";
 import type { ExperimentAuthoringClient } from "../../src/pages/ExperimentBuilder/modules/experiment-authoring/types";
+import type { UploadedFile } from "../../src/pages/ExperimentBuilder/utils/codegen/types";
 import { scenarioAppearance } from "./scenarioTrialConfiguration";
 
 export async function compileScenarioArtifact(options: {
   apiBaseUrl: string;
   client: ExperimentAuthoringClient;
   experimentId: string;
+  uploadedFiles?: UploadedFile[];
   customPreInitCode?: string;
   localParams?: Record<string, string>;
   baseCodeOverride?: string;
@@ -28,6 +30,7 @@ export async function compileScenarioArtifact(options: {
     getTrial: (id) => options.client.getTrial(options.experimentId, id),
     getLoop: (id) => options.client.getLoop(options.experimentId, id),
     getLoopTimeline,
+    uploadedFiles: options.uploadedFiles,
     appearance: options.appearance ?? scenarioAppearance,
     customPreInitCode: options.customPreInitCode,
     localParams: options.localParams,

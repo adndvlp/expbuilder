@@ -1,3 +1,5 @@
+import type { CsvRow } from "../Csv/useCsvData";
+
 export type ComponentType =
   | "ImageComponent"
   | "VideoComponent"
@@ -67,13 +69,14 @@ export const DEFAULT_PREVIEW_VIEWPORT: PreviewViewport = {
 export type KonvaTrialDesignerProps = {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (config: any) => void;
-  onAutoSave?: (config: any) => void;
+  onSave: (config: any) => unknown;
+  onAutoSave?: KonvaTrialDesignerProps["onSave"];
   isAutoSaving?: boolean;
   initialConfig?: any;
   parameters: any[];
   columnMapping: Record<string, any>;
   csvColumns: string[];
+  csvPreviewRow?: CsvRow;
   pluginName: string;
   uploadedFiles?: any[];
 };

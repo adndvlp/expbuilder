@@ -5,7 +5,6 @@ import TrialMetaConfig from "./TrialMetaConfig";
 import ParameterMapper from "./ParameterMapper";
 import TrialActions from "./TrialActions";
 import { useFileUpload } from "../../Timeline/useFileUpload";
-import { useCsvData } from "./Csv/useCsvData";
 import { useColumnMapping } from "./hooks/useColumnMapping";
 import { useExtensions } from "./Extensions/useExtensions";
 import ExtensionsConfig from "./Extensions";
@@ -13,7 +12,6 @@ import TabContent from "./TabContent";
 import LoopCsvIndicator from "./components/LoopCsvIndicator";
 import SaveIndicator from "./components/SaveIndicator";
 import TrialLifecycleCode from "./components/TrialLifecycleCode";
-import { useParentLoop } from "./hooks/useParentLoop";
 import { getLoopCsvData } from "./services/getLoopCsvData";
 import { useSaveIndicator } from "./hooks/useSaveIndicator";
 
@@ -34,7 +32,9 @@ function TrialsConfig({ pluginName }: Props) {
   const [isLoadingTrial, setIsLoadingTrial] = useState(false);
   const { saveIndicator, savingField, showSaveIndicator } = useSaveIndicator();
 
-  const { csvColumns, setCsvColumns } = useCsvData();
+  const [trialCsv, setTrialCsv] = useState<Awaited<ReturnType<typeof getLoopCsvData>>>();
+  const { csvColumns = [], csvPreviewRow, parentLoop = null } =
+    (trialCsv?.trialId === selectedTrial?.id ? trialCsv : undefined) ?? {};
 
   const { columnMapping, setColumnMapping } = useColumnMapping({});
   const { parameters } = usePluginParameters(pluginName);
@@ -96,14 +96,10 @@ function TrialsConfig({ pluginName }: Props) {
         );
         setColumnMapping(selectedTrial.columnMapping || {});
 
-        // Priority to loop CSV columns if exists
-        const { csvColumns: effectiveCsvColumns } = await getLoopCsvData(
-          selectedTrial,
-          getLoop,
-        );
+        const effectiveCsv = await getLoopCsvData(selectedTrial, getLoop);
 
         if (cancelled) return;
-        setCsvColumns(effectiveCsvColumns);
+        setTrialCsv(effectiveCsv);
 
         loadingTimer = setTimeout(() => {
           setIsLoadingTrial(false);
@@ -119,8 +115,6 @@ function TrialsConfig({ pluginName }: Props) {
     // eslint-disable-next-line
   }, [selectedTrial]);
 
-  const parentLoop = useParentLoop(selectedTrial, getLoop);
-
   // Detect if this is the dynamic plugin
   const isDynamicPlugin = pluginName === "plugin-dynamic";
   // Get uploaded files from Timeline
@@ -134,11 +128,12 @@ function TrialsConfig({ pluginName }: Props) {
 
   // Guardar campo individual (para autoguardado granular)
   const saveField = async (fieldName: string, value: any) => {
-    if (!selectedTrial) return;
+    if (!selectedTrial) return false;
     const success = await updateTrialField(selectedTrial.id, fieldName, value);
     if (success) {
       showSaveIndicator(fieldName);
     }
+    return success;
   };
 
   // Guardar nombre del trial
@@ -231,7 +226,7 @@ function TrialsConfig({ pluginName }: Props) {
           onSave={trialName ? saveName : undefined}
         />
         {/* CSV info - CSV is managed at loop level only */}
-        <LoopCsvIndicator parentLoop={parentLoop} />
+        <LoopCsvIndicator parentLoop={selectedTrial?.csvFromLoop ? parentLoop : null} />
         {/* Branched Trial moved to Canvas modal */}
         {/* Parameter section */}
         {isDynamicPlugin ? (
@@ -241,6 +236,7 @@ function TrialsConfig({ pluginName }: Props) {
               parameters={parameters}
               columnMapping={columnMapping}
               csvColumns={csvColumns}
+              csvPreviewRow={csvPreviewRow}
               uploadedFiles={uploadedFiles}
               saveIndicator={saveIndicator}
               saveField={saveField}
@@ -256,6 +252,7 @@ function TrialsConfig({ pluginName }: Props) {
             columnMapping={columnMapping}
             setColumnMapping={setColumnMapping}
             csvColumns={csvColumns}
+            csvPreviewRow={csvPreviewRow}
             uploadedFiles={uploadedFiles}
             onSave={saveColumnMapping}
           />

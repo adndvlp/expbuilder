@@ -57,11 +57,13 @@ export async function handleGoogleDrive(req, res, url, body, contentType) {
 
   if (pathname === "/drive/v3/files" && req.method === "POST") {
     const data = parseJson(body) ?? {};
+    const id = nextId("file");
     const file = {
-      id: nextId("file"),
+      id,
+      parents: data.parents ?? [],
       name: data.name ?? "untitled",
       mimeType: data.mimeType ?? "application/octet-stream",
-      webViewLink: "https://drive.google.com/file/d/mock/view",
+      webViewLink: `https://drive.google.com/file/d/${id}/view`,
     };
     store.drive.files.set(file.id, { ...file, content: Buffer.alloc(0) });
     sendJson(res, 200, file);
@@ -78,13 +80,14 @@ export async function handleGoogleDrive(req, res, url, body, contentType) {
     );
     const metadata = metadataPart ? parseJson(metadataPart.content) : null;
     const name = metadata?.name ?? mediaPart?.filename ?? "uploaded.csv";
+    const id = metadata?.id || nextId("file");
     const file = {
-      id: metadata?.id || nextId("file"),
+      id,
       parents: metadata?.parents || [],
       version: 1,
       name,
       mimeType: metadata?.mimeType ?? "application/octet-stream",
-      webViewLink: "https://drive.google.com/file/d/mock/view",
+      webViewLink: `https://drive.google.com/file/d/${id}/view`,
     };
     if (store.drive.files.has(file.id)) { sendJson(res, 409, { error: { message: 'ID already exists' } }); return; }
     store.drive.files.set(file.id, {

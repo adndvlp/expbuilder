@@ -39,6 +39,7 @@ describe("coverage trial designer EditorHitBox", () => {
           backgroundColor: "#fff",
         }}
         isSelected
+        metric={{ width: 300, height: 200 }}
         onSelect={onSelect}
         onChange={onChange}
         onActivateDom={onActivateDom}
@@ -67,9 +68,9 @@ describe("coverage trial designer EditorHitBox", () => {
       expect(onChange).toHaveBeenCalledWith(
         expect.objectContaining({
           config: expect.objectContaining({
-            min_width: expect.objectContaining({
-              source: "typed",
-            }),
+            min_width: { source: "typed", value: "300px" },
+            survey_width: { source: "typed", value: 450 },
+            survey_height: { source: "typed", value: 280 },
           }),
         }),
       );

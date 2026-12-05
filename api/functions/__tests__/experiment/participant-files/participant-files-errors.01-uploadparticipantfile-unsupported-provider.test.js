@@ -42,6 +42,10 @@ beforeEach(() => {
   fs.db.collection.mockClear();
   fetchMock.__reset();
   mockGetValidToken.mockReset();
+  fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
+    exists: true,
+    data: () => ({ experimentID: "EID", sessionId: "S1" }),
+  });
 });
 
 function fileBody(overrides = {}) {
@@ -56,7 +60,7 @@ function fileBody(overrides = {}) {
 // ─── Unsupported provider ─────────────────────────────────────────────────
 
 describe("uploadParticipantFile — unsupported provider", () => {
-  test("provider that isn't drive/dropbox/osf → 500 with 'Unsupported storage provider'", async () => {
+  test("unsupported provider fails before requesting credentials", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({ storageProvider: "s3", owner: "u1" }),
@@ -67,8 +71,9 @@ describe("uploadParticipantFile — unsupported provider", () => {
     });
     const res = makeRes();
     await uploadParticipantFile(makeReq({ body: fileBody() }), res);
-    expect(res.statusCode).toBe(500);
-    expect(res.jsonBody.error).toMatch(/Unsupported storage provider: s3/);
+    expect(res.statusCode).toBe(409);
+    expect(res.jsonBody.code).toBe("STORAGE_DESTINATION_UNAVAILABLE");
+    expect(mockGetValidToken).not.toHaveBeenCalled();
   });
 });
 

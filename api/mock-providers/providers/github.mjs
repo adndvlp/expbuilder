@@ -87,6 +87,10 @@ export async function handleGithub(req, res, url, body, pagesOrigin) {
           return;
         }
         store.github.repos.delete(key);
+        store.github.pages.delete(key);
+        for (const contentKey of store.github.contents.keys()) {
+          if (contentKey.startsWith(`${key}/`)) store.github.contents.delete(contentKey);
+        }
         send(res, 204, {}, "");
         return;
       }
@@ -147,7 +151,7 @@ export async function handleGithub(req, res, url, body, pagesOrigin) {
           sendJson(res, 404, { message: "Not Found" });
           return;
         }
-        sendJson(res, 200, file);
+        sendJson(res, 200, { ...file, type: "file", encoding: "base64" });
         return;
       }
     }

@@ -14,10 +14,22 @@ import GoogleDriveCallback from "./Settings/GoogleDrive/GoogleDriveCallback";
 import DropboxCallback from "./Settings/Dropbox/DropboxCallback";
 import GithubCallback from "./Settings/Github/GithubCallback";
 import OsfCallback from "./Settings/OsfCallback";
+import { StorageOAuthReturn } from "./Settings/components/StorageOAuthReturn";
+import { integrations } from "../lib/integrations";
 import ExperimentPanel from "./ExperimentPanel";
 import Docs from "./Docs";
 
 // import ProtectedRoute from "../components/ProtectedRoute";
+
+const { pathname, search, hash } = window.location;
+const callback = integrations.find(({ webPath }) => webPath === pathname);
+if (!hash && callback && search) {
+  const parameters = new URLSearchParams(search);
+  const path = callback.kind === "storage" && (parameters.has("code") || parameters.has("error"))
+    ? `/oauth/storage/${callback.id}`
+    : callback.webPath;
+  window.history.replaceState(window.history.state, "", `/#${path}${search}`);
+}
 
 const router = createHashRouter([
   {
@@ -63,6 +75,10 @@ const router = createHashRouter([
       {
         path: "/github-callback",
         element: <GithubCallback />,
+      },
+      {
+        path: "/oauth/storage/:provider",
+        element: <StorageOAuthReturn />,
       },
       {
         path: "/oauth/osf/callback",

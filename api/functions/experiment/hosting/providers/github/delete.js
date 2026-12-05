@@ -7,6 +7,7 @@ export async function deleteRepositoryGithub(accessToken, owner, repoName) {
       `${endpoints.github.apiBase}/repos/${owner}/${repoName}`,
       {
         method: "DELETE",
+        redirect: "manual",
         headers: {
           Authorization: `Bearer ${accessToken}`,
           Accept: "application/vnd.github.v3+json",
@@ -14,8 +15,8 @@ export async function deleteRepositoryGithub(accessToken, owner, repoName) {
       },
     );
 
-    if (!deleteResponse.ok && deleteResponse.status !== 204) {
-      const errorResult = await deleteResponse.json();
+    if (deleteResponse.status !== 204) {
+      const errorResult = await deleteResponse.json().catch(() => ({}));
       return {
         success: false,
         errorText: errorResult.message || "Error deleting repository",

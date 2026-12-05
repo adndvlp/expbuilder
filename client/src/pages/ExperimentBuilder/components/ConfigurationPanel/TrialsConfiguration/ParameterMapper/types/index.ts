@@ -1,4 +1,5 @@
 import type React from "react";
+import type { CsvRow } from "../../Csv/useCsvData";
 
 export type UploadedFile = { name: string; url: string; type: string };
 
@@ -20,6 +21,7 @@ export type ParameterMapperProps = {
     React.SetStateAction<Record<string, ColumnMappingEntry>>
   >;
   csvColumns: string[];
+  csvPreviewRow?: CsvRow;
   pluginName: string;
   uploadedFiles?: UploadedFile[];
   componentMode?: boolean;

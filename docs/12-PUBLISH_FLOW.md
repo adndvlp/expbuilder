@@ -370,7 +370,7 @@ const { files } = await res.json();
      
      // Added:
      <script src="https://unpkg.com/jspsych@8.2.2"></script>
-     <script src="https://unpkg.com/jspsych-expbuilder-plugin-dynamic@1.1.0/dist/index.iife.js"></script>
+     <script src="https://unpkg.com/jspsych-expbuilder-plugin-dynamic@1.2.0/dist/index.iife.js"></script>
      ```
    - Injects only plugins actually used (via `getPluginScriptsFromTrials`)
    - Injects preload if media files exist
@@ -413,6 +413,16 @@ Republishing updates that same entry and resource paths. `publishedConfiguration
 Base64 is used to transfer media to the publisher, not to embed every resource in the participant's HTML. The browser loads the published files from their normal paths.
 
 ---
+
+### Deleting a published experiment
+
+In Dashboard, sign in to ExpBuilder as the owner and select **Delete** on the experiment. Confirm that you want to remove the GitHub repository and the local copy. The app stops accepting new participants while existing sessions and their exports finish.
+
+While the row is visible, check the message and use **Retry deletion** after the remaining sessions finish or after resolving the reported issue. The experiment stays available in **Results** during the wait. If GitHub permissions have expired, reconnect the account that owns the repository before retrying.
+
+When the row disappears, the repository and the experiment records in Firebase and ExpBuilder have been removed. Open Google Drive, Dropbox or OSF directly to access the CSVs and attachments already saved there. Each session's files stay in the folder it used, including when a later publication switched providers. Deleting a **Run Locally** experiment also removes its local results and attachments. Download any local files you want to keep before confirming.
+
+For deployments using a custom Firebase backend, update Cloud Functions before releasing the desktop app with this workflow. The new request shape makes earlier backends reject the deletion before they can remove any storage folders. [Deletion API](03-API.md#experiment-deletion)
 
 ## Part 4: Public vs Local Code Differences
 

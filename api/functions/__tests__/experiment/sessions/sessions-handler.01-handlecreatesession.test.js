@@ -164,7 +164,7 @@ describe("handleCreateSession", () => {
     );
 
     expect(res.statusCode).toBe(201);
-    expect(sessionRef.set).toHaveBeenCalledWith(expect.objectContaining({ participantNumber: 0, condition: 0, trialCount: 0 }), undefined);
+    expect(sessionRef.set).toHaveBeenCalledWith(expect.objectContaining({ participantNumber: 0, condition: 0, trialCount: 0 }));
     // experiment sessions counter still incremented
     expect(expRef.set).toHaveBeenCalled();
   });

@@ -67,7 +67,7 @@ async function canonical(file) {
 }
 export async function checkCosts(options, { run = runCommand, signal } = {}) {
   if (!options.output) throw new Error('Required --output NEW_DIRECTORY');
-  const output = await canonical(path.resolve(options.output)), baseline = await canonical(path.resolve(options.baseline || path.join(root, 'benchmarks/references/persistence-oauth-export-fix-2026-11-26')));
+  const output = await canonical(path.resolve(options.output)), baseline = await canonical(path.resolve(options.baseline || path.join(root, 'benchmarks/references/persistence-oauth-export-fix-shared-fixture-2026-12-03')));
   const candidate = options.candidate ? await canonical(path.resolve(options.candidate)) : path.join(output, 'capture');
   const policy = path.resolve(options.policy || path.join(root, 'benchmarks/policies/no-increases.json'));
   for (const input of [baseline, ...(options.candidate ? [candidate] : [])]) {

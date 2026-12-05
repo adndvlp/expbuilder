@@ -54,8 +54,7 @@ export async function uploadToOSF(token, uploadLink, filename, buffer, mimeType)
   });
 
   if (!uploadRes.ok) {
-    const errText = await uploadRes.text().catch(() => "");
-    throw new Error(errText || `OSF upload failed (${uploadRes.status})`);
+    throw Object.assign(new Error(`OSF upload failed (${uploadRes.status})`), { status: uploadRes.status });
   }
 
   const result = await uploadRes.json();
@@ -65,14 +64,6 @@ export async function uploadToOSF(token, uploadLink, filename, buffer, mimeType)
     : uploadLink.replace("files.osf.io/v1/resources", "osf.io").split("?")[0];
 }
 
-export async function uploadFile({ token, expData, filename, buffer, mimeType }) {
-  const uploadLink =
-    expData.osfUploadLink ||
-    (expData.osfComponentId
-      ? `https://files.osf.io/v1/resources/${expData.osfComponentId}/providers/osfstorage/`
-      : null);
-  if (!uploadLink) {
-    throw new Error("OSF upload link not configured for this experiment");
-  }
-  return uploadToOSF(token, uploadLink, filename, buffer, mimeType);
+export async function uploadFile({ token, folder, filename, buffer, mimeType }) {
+  return uploadToOSF(token, folder, filename, buffer, mimeType);
 }

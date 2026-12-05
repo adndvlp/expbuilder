@@ -34,6 +34,8 @@ export type SessionMeta = {
   presence?: SessionPresence;
   isOnline?: boolean;
   fileUrl?: string;
+  exportStatus?: string;
+  exportedCount?: number;
 };
 
 export type ParticipantFile = {

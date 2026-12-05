@@ -10,6 +10,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "url";
 import pkg from "electron-updater";
 import {
+  buildDesktopAuthorizationUrl,
   createOAuthCallbackServer,
   isPortAvailable,
   oauthPortInUseMessage,
@@ -108,7 +109,7 @@ ipcMain.handle("open-external", (event, url) => {
 
 ipcMain.handle(
   "start-oauth-flow",
-  async (_event, { provider, clientId, scope, state }) => {
+  async (_event, { provider, clientId, state }) => {
     try {
       const OAUTH_PORT = 8888;
       const portAvailable = await isPortAvailable(OAUTH_PORT);
@@ -116,38 +117,16 @@ ipcMain.handle(
         throw new Error(oauthPortInUseMessage(OAUTH_PORT));
       }
 
-      let authUrl;
       const redirectUri = `http://localhost:${OAUTH_PORT}/callback`;
-
-      if (provider === "google-drive") {
-        authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(
-          redirectUri,
-        )}&response_type=code&scope=${encodeURIComponent(
-          scope,
-        )}&access_type=offline&prompt=consent&state=${state}`;
-      } else if (provider === "dropbox") {
-        authUrl = `https://www.dropbox.com/oauth2/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(
-          redirectUri,
-        )}&response_type=code&token_access_type=offline&state=${state}&scope=${encodeURIComponent(
-          scope,
-        )}`;
-      } else if (provider === "github") {
-        authUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(
-          redirectUri,
-        )}&scope=${encodeURIComponent(scope)}&state=${state}`;
-      } else if (provider === "osf") {
-        authUrl = `https://accounts.osf.io/oauth2/authorize?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(
-          redirectUri,
-        )}&scope=${encodeURIComponent(
-          scope,
-        )}&access_type=offline&state=${state}`;
-      } else {
-        throw new Error(`Unsupported provider: ${provider}`);
-      }
+      const root = app.isPackaged ? process.resourcesPath : __dirname;
+      const manifestPath = path.join(root, "api", "functions", "oauth", "integrations.json");
+      const integrations = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      const authUrl = buildDesktopAuthorizationUrl(integrations, { provider, clientId, state }, redirectUri);
 
       await shell.openExternal(authUrl);
 
       const result = await createOAuthCallbackServer(OAUTH_PORT);
+      if (result.state !== state) throw new Error("OAuth callback state does not match this connection");
 
       return {
         success: true,

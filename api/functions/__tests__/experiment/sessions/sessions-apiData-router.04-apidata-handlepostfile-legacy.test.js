@@ -120,7 +120,7 @@ describe("apiData — handlePostFile (legacy)", () => {
   });
 
   test("400 when not active", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({ active: false }),
     });
@@ -135,7 +135,7 @@ describe("apiData — handlePostFile (legacy)", () => {
   });
 
   test("400 MAX_SESSIONS_REACHED when sessions >= maxSessions", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -155,7 +155,7 @@ describe("apiData — handlePostFile (legacy)", () => {
   });
 
   test("400 INVALID_DATA when useValidation rejects payload", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -180,7 +180,7 @@ describe("apiData — handlePostFile (legacy)", () => {
   });
 
   test("400 INVALID_GOOGLE_DRIVE_TOKEN when getValidToken fails on Drive", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -203,7 +203,7 @@ describe("apiData — handlePostFile (legacy)", () => {
   });
 
   test("409 FILE_ALREADY_EXISTS when postFile returns errorCode 409", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -226,7 +226,7 @@ describe("apiData — handlePostFile (legacy)", () => {
   });
 
   test("400 provider upload error when postFile returns failure with no 409", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,
@@ -249,7 +249,7 @@ describe("apiData — handlePostFile (legacy)", () => {
   });
 
   test("happy path → postFile called, sessions incremented, 201 SUCCESS", async () => {
-    fs.getRef("experiments/EID").get.mockResolvedValueOnce({
+    fs.getRef("experiments/EID").get.mockResolvedValue({
       exists: true,
       data: () => ({
         active: true,

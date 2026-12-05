@@ -31,6 +31,10 @@ beforeEach(() => {
   fs.db.collection.mockClear();
   fetchMock.__reset();
   mockGetValidToken.mockReset();
+  fs.getRef("experiments/EID/sessions/S1").get.mockResolvedValue({
+    exists: true,
+    data: () => ({ experimentID: "EID", sessionId: "S1" }),
+  });
 });
 
 // ─── HTTP envelope ─────────────────────────────────────────────────────────
@@ -88,7 +92,7 @@ describe("uploadParticipantFile — OSF upload", () => {
     expect(calls[1].url).toContain("pf-folder-id");
   });
 
-  test("OSF: throws when uploadLink missing AND osfComponentId missing", async () => {
+  test("OSF without an upload link or component ID returns a destination error", async () => {
     fs.getRef("experiments/EID").get.mockResolvedValueOnce({
       exists: true,
       data: () => ({
@@ -112,7 +116,7 @@ describe("uploadParticipantFile — OSF upload", () => {
       }),
       res,
     );
-    expect(res.statusCode).toBe(500);
-    expect(res.jsonBody.error).toMatch(/OSF upload link not configured/);
+    expect(res.statusCode).toBe(409);
+    expect(res.jsonBody.code).toBe("STORAGE_DESTINATION_UNAVAILABLE");
   });
 });
