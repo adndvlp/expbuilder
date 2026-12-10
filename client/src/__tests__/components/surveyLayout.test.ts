@@ -6,6 +6,31 @@ import {
   resolveSurveyThemeVariables,
 } from "../../../../shared/dynamic-layout/survey";
 import surveyMetadata from "../../../../server/components-metadata/survey-component.json";
+import {
+  ensureSurveySizingStyles,
+  SURVEY_HEIGHT_ATTRIBUTE,
+  SURVEY_HEIGHT_FIXED,
+} from "../../../../shared/dynamic-layout/surveyPresentation";
+
+describe("Survey sizing stylesheet", () => {
+  it("installs a single identifiable static stylesheet per document", () => {
+    ensureSurveySizingStyles(document);
+    ensureSurveySizingStyles(document);
+    const styles = document.head.querySelectorAll(
+      "#expbuilder-survey-sizing-styles",
+    );
+    expect(styles).toHaveLength(1);
+    const text = styles[0].textContent ?? "";
+    expect(text).toContain(
+      `${SURVEY_HEIGHT_ATTRIBUTE}="${SURVEY_HEIGHT_FIXED}"`,
+    );
+    expect(text).toContain("min-height: 100%");
+    expect(text).toContain("margin-block-start: auto");
+    // Sin !important y sin interpolación de datos de usuario.
+    expect(text).not.toContain("!important");
+    expect(text).not.toContain("${");
+  });
+});
 
 describe("Survey layout", () => {
   it("uses natural sizing and the metadata minimum width for a new survey", () => {
@@ -25,7 +50,10 @@ describe("Survey layout", () => {
       },
       hostStyle: {
         width: "",
+        height: "",
         minWidth: "min(100cqw, 800px)",
+        minHeight: "",
+        boxSizing: "",
         overflowX: "auto",
         overflowY: "auto",
       },
@@ -64,7 +92,10 @@ describe("Survey layout", () => {
       },
       hostStyle: {
         width: "100%",
+        height: "100%",
         minWidth: "0px",
+        minHeight: "0px",
+        boxSizing: "border-box",
         overflowX: "visible",
         overflowY: "visible",
       },
@@ -90,7 +121,22 @@ describe("Survey layout", () => {
     });
     expect(heightOnly.hostStyle).toMatchObject({
       width: "",
+      height: "100%",
+      minHeight: "0px",
+      boxSizing: "border-box",
       overflowY: "visible",
+    });
+    // El alto fijo no altera el contrato horizontal histórico del eje libre.
+    expect(heightOnly.hostStyle.minWidth).toBe("min(100cqw, 800px)");
+
+    const explicitWidthHost = resolveSurveyLayout({
+      survey_width: 760,
+    }).hostStyle;
+    expect(explicitWidthHost).toMatchObject({
+      width: "100%",
+      height: "",
+      minHeight: "",
+      boxSizing: "",
     });
 
     const container = document.createElement("div");
@@ -100,6 +146,57 @@ describe("Survey layout", () => {
     expect(container.style.height).toBe("");
     expect(container.style.maxHeight).toBe("90cqh");
     expect(container.style.overflowX).toBe("hidden");
+
+    const host = document.createElement("div");
+    Object.assign(host.style, explicit.hostStyle);
+    Object.assign(host.style, resolveSurveyLayout().hostStyle);
+    expect(host.style.width).toBe("");
+    expect(host.style.height).toBe("");
+    expect(host.style.minWidth).toBe("min(100cqw, 800px)");
+    expect(host.style.minHeight).toBe("");
+    expect(host.style.boxSizing).toBe("");
+    expect(host.style.overflowX).toBe("auto");
+    expect(host.style.overflowY).toBe("auto");
+  });
+
+  it("transmits an explicit height to the host and cleans every property back to Auto", () => {
+    const explicit = resolveSurveyLayout({
+      survey_width: 760,
+      survey_height: 520,
+    });
+    expect(explicit.hostStyle.height).toBe("100%");
+    expect(explicit.hostStyle.minHeight).toBe("0px");
+    expect(explicit.hostStyle.boxSizing).toBe("border-box");
+
+    const auto = resolveSurveyLayout();
+    expect(auto.hostStyle.height).toBe("");
+    expect(auto.hostStyle.minHeight).toBe("");
+    expect(auto.hostStyle.boxSizing).toBe("");
+
+    // Limpieza real de estilos en línea al volver a Auto.
+    const host = document.createElement("div");
+    Object.assign(host.style, explicit.hostStyle);
+    Object.assign(host.style, auto.hostStyle);
+    expect(host.style.height).toBe("");
+    expect(host.style.minHeight).toBe("");
+    expect(host.style.boxSizing).toBe("");
+  });
+
+  it("keeps width behavior intact when only the height is explicit", () => {
+    const layout = resolveSurveyLayout({
+      survey_height: 900,
+      min_width: "620px",
+    });
+    expect(layout).toMatchObject({ width: null, height: 900 });
+    expect(layout.hostStyle).toEqual({
+      width: "",
+      height: "100%",
+      minWidth: "620px",
+      minHeight: "0px",
+      boxSizing: "border-box",
+      overflowX: "visible",
+      overflowY: "visible",
+    });
   });
 
   it("clamps positive sizes to the scene on the corresponding axis", () => {

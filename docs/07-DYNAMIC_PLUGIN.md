@@ -105,9 +105,26 @@ Text input. Parameters: `placeholder`, `input_type` (text/number/email/password)
 ### 6. SurveyComponent
 Full interactive survey using SurveyJS (`survey-core` + `survey-js-ui`). Renders a complete survey form with support for 10 question types, multi-page navigation, validation, and theming.
 
-**Parameters:** `survey_json` (SurveyJS JSON object, NOT string), `survey_function` (optional JS function), `validation_function` (optional), `min_width`, `coordinates`, `zIndex`
+**Parameters:** `survey_json` (SurveyJS JSON object, NOT string), `survey_function` (optional JS function), `validation_function` (optional), `min_width`, `survey_width`, `survey_height`, `coordinates`, `zIndex`
 
 **Data output:** Each question response becomes a separate flat column: `SurveyComponent_1_{questionName}`
+
+#### Sizing contract (survey_width / survey_height / min_width)
+
+| Parameter | Type | Semantics |
+|-----------|------|-----------|
+| `survey_width` | number (design px) or absent | Explicit box width in design logical pixels. Normalized with shared rules: valid finite positive numbers (numeric strings are accepted as explicit) are clamped to 280–2560 px (scene limits); null/empty/non-finite/non-positive values mean **Auto**. |
+| `survey_height` | number (design px) or absent | Explicit box height in design logical pixels, clamped to 160–1450 px. Absence means **Auto**. **Auto is independent per axis.** |
+| `min_width` | string (CSS length) | Minimum width for Auto sizing (historical parameter, e.g. `"620px"`). |
+
+- With **Auto**, the Survey uses `min_width` and grows naturally with the questions.
+- A **fixed height** keeps the box at that size: the shared presentation CSS fills the visual surface, keeps the bottom navigation at the end when the questions fit, and enables scrolling inside the box when the content overflows (one scroll owner per axis, no duplicated scroll).
+- `survey_json.contentScale` accepts 80–120 (integers); values outside the range resolve to 100. It scales only the survey content (fonts and spacing); the explicit box and explicit image/video dimensions keep their declared size.
+- The presentation stylesheet is installed **once per document** and is scoped to hosts marked with the fixed-height attribute; each survey instance is isolated. The standalone `@jspsych/plugin-survey` is unaffected.
+
+#### Callbacks, responses and timing
+
+The SurveyComponent keeps the existing response contract: each question emits its flat column, validation is SurveyJS's own, and the response timing follows the approved RT contract (the Survey registers no pointer/keyboard targets; `rt` stays `null` unless another component of the trial records it). These contracts were not changed by the sizing work.
 
 #### Survey JSON Schema
 

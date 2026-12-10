@@ -40,21 +40,28 @@ export function useDesignerClipboard({
 }: Args) {
   const clipboardComponentsRef = useRef<TrialComponent[]>([]);
   const historyRef = useRef<TrialComponent[][]>([]);
+  const redoRef = useRef<TrialComponent[][]>([]);
   const pasteCountRef = useRef(0);
   const [clipboardCount, setClipboardCount] = useState(0);
   const [historyCount, setHistoryCount] = useState(0);
+  const [redoCount, setRedoCount] = useState(0);
 
   useEffect(() => {
     if (!isOpen) return;
     clipboardComponentsRef.current = [];
     historyRef.current = [];
+    redoRef.current = [];
     pasteCountRef.current = 0;
     setClipboardCount(0);
     setHistoryCount(0);
+    setRedoCount(0);
   }, [isOpen]);
 
   const pushHistory = useCallback(
-    (snapshot = componentsRef.current) => {
+    // H-02: el registro de una entrada y la invalidación de la rama de Redo
+    // son operaciones separadas. Una mutación nueva invalida Redo; una
+    // operación de Redo registra historia SIN destruir su propia pila.
+    (snapshot = componentsRef.current, invalidateRedo = true) => {
       historyRef.current = [
         ...historyRef.current,
         normalizeComponents(cloneTrialComponents(snapshot), {
@@ -62,6 +69,10 @@ export function useDesignerClipboard({
           height: canvasHeight,
         }),
       ].slice(-MAX_HISTORY_ENTRIES);
+      if (invalidateRedo) {
+        redoRef.current = [];
+        setRedoCount(0);
+      }
       setHistoryCount(historyRef.current.length);
     },
     [canvasWidth, canvasHeight],
@@ -177,6 +188,15 @@ export function useDesignerClipboard({
   const undoLastChange = useCallback(() => {
     const previous = historyRef.current.pop();
     if (!previous) return false;
+    // La rama de redo guarda el estado deshecho para recuperarlo después.
+    redoRef.current = [
+      ...redoRef.current,
+      normalizeComponents(cloneTrialComponents(componentsRef.current), {
+        width: canvasWidth,
+        height: canvasHeight,
+      }),
+    ].slice(-MAX_HISTORY_ENTRIES);
+    setRedoCount(redoRef.current.length);
     const restored = projectComponents(cloneTrialComponents(previous), {
       width: canvasWidth,
       height: canvasHeight,
@@ -194,6 +214,24 @@ export function useDesignerClipboard({
     return true;
   }, [autoSaveComponents, canvasWidth, canvasHeight, setComponents]);
 
+  const redoLastChange = useCallback(() => {
+    const next = redoRef.current.pop();
+    if (!next) return false;
+    // Registrar la entrada sin invalidar las acciones de Redo pendientes.
+    pushHistory(componentsRef.current, false);
+    const restored = projectComponents(cloneTrialComponents(next), {
+      width: canvasWidth,
+      height: canvasHeight,
+    });
+    redoRef.current = [...redoRef.current];
+    setRedoCount(redoRef.current.length);
+    componentsRef.current = restored;
+    setComponents(restored);
+    setEditingTextId(null);
+    autoSaveComponents(restored);
+    return true;
+  }, [autoSaveComponents, canvasWidth, canvasHeight, pushHistory, setComponents]);
+
   return {
     clipboardCount,
     copySelectedComponents,
@@ -202,6 +240,8 @@ export function useDesignerClipboard({
     historyCount,
     pasteClipboardComponents,
     pushHistory,
+    redoCount,
+    redoLastChange,
     selectAllComponents,
     setComponentsWithHistory,
     setComponentsWithHistoryAndAutoSave,

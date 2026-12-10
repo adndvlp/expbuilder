@@ -2,6 +2,7 @@ import type React from "react";
 import type { CanvasGuide } from "../editorGuides";
 import type { SnapHandlers } from "../snapKonvaNode";
 import type { HtmlSceneMetrics } from "../experimentalScene/sceneModel";
+import type { SurveyResizeOverlay } from "../experimentalScene/surveyResizeTransaction";
 import type { PreviewViewport, TrialComponent } from "../types";
 
 export type RenderComponentProps = {
@@ -26,4 +27,5 @@ export type RenderComponentProps = {
   shouldSkipMutation?: () => boolean;
   onSnap?: SnapHandlers["onSnap"];
   onGuidesChange?: (guides: CanvasGuide[]) => void;
+  onResizeOverlayChange?: (overlay: SurveyResizeOverlay | null) => void;
 };

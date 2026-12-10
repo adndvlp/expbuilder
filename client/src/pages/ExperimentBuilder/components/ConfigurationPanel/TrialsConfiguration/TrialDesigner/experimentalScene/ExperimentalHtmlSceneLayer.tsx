@@ -8,6 +8,7 @@ import {
 } from "./sceneModel";
 import RuntimeCopyNode from "./runtimeCopy/RuntimeCopyNode";
 import { RUNTIME_COPY_STYLES } from "./runtimeCopy/styles";
+import type { SurveyResizeOverlay } from "./surveyResizeTransaction";
 
 type Props = {
   components: TrialComponent[];
@@ -20,6 +21,7 @@ type Props = {
   selectedId?: string | null;
   activeDomId?: string | null;
   editingTextId?: string | null;
+  surveyResizeOverlay?: SurveyResizeOverlay | null;
 };
 
 export default function ExperimentalHtmlSceneLayer({
@@ -33,6 +35,7 @@ export default function ExperimentalHtmlSceneLayer({
   selectedId,
   activeDomId,
   editingTextId,
+  surveyResizeOverlay,
 }: Props) {
   const metricsRef = useRef(metrics);
   metricsRef.current = metrics;
@@ -100,6 +103,11 @@ export default function ExperimentalHtmlSceneLayer({
           isDomActive={activeDomId === node.id}
           isTextEditing={editingTextId === node.id}
           onMeasure={handleMeasure}
+          transientSurvey={
+            surveyResizeOverlay?.componentId === node.id
+              ? surveyResizeOverlay
+              : null
+          }
         />
       ))}
     </div>

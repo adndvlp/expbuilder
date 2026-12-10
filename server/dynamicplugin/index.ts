@@ -1,6 +1,6 @@
 import { JsPsych, JsPsychPlugin, ParameterType, TrialType } from "jspsych";
 
-const version = "1.2.0";
+const version = "1.3.0";
 
 // Import all component types
 import ImageComponent from "./components/ImageComponent";

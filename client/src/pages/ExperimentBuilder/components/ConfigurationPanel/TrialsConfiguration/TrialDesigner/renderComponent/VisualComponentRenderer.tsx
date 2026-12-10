@@ -26,6 +26,7 @@ type Props = Pick<
   | "onEditTextStart"
   | "onGuidesChange"
   | "onSnap"
+  | "onResizeOverlayChange"
   | "setActiveDomId"
   | "uploadedFiles"
 > & {
@@ -48,6 +49,7 @@ export default function VisualComponentRenderer(props: Props) {
     onGuidesChange,
     onSelect,
     onSnap,
+    onResizeOverlayChange,
     setActiveDomId,
     uploadedFiles = [],
   } = props;
@@ -83,6 +85,7 @@ export default function VisualComponentRenderer(props: Props) {
         metric={htmlSceneMetrics[comp.id]}
         onActivateDom={() => setActiveDomId?.(comp.id)}
         onEditText={() => onEditTextStart?.(comp.id)}
+        onResizeOverlayChange={onResizeOverlayChange}
       />
     );
   }

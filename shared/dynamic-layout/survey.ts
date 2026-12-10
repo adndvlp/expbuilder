@@ -61,7 +61,14 @@ export function resolveSurveyLayout(
     },
     hostStyle: {
       width: width === null ? "" : "100%",
+      // El host transmite la altura fija de la caja a la raíz de SurveyJS:
+      // la cadena de alturas debe ser resoluble en el DOM (ver §5.1 del SDD
+      // trialdesigner-survey-sizing). Al volver a Auto se limpian las tres
+      // propiedades para recuperar el comportamiento natural/histórico.
+      height: height === null ? "" : "100%",
       minWidth: width === null ? legacyMinWidth : "0px",
+      minHeight: height === null ? "" : "0px",
+      boxSizing: height === null ? "" : "border-box",
       overflowX: hasExplicitSize ? "visible" : "auto",
       overflowY: hasExplicitSize ? "visible" : "auto",
     },

@@ -14,6 +14,7 @@ import "../../src/index.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 const usesImageCsv = new URLSearchParams(window.location.search).has("csv");
+const scenario = new URLSearchParams(window.location.search).get("scenario");
 const csvRows = [
   { photo: "face-a.png", left_photo: "face-b.png", right_photo: "" },
   { photo: "face-b.png", left_photo: "face-a.png", right_photo: "face-b.png" },
@@ -52,6 +53,164 @@ const imageQuestions = [
   },
 ];
 
+/**
+ * Fixtures deterministas por escenario para la matriz de verificación §7 del
+ * SDD trialdesigner-survey-sizing-sdd (V1–V5, V8, V9 aplicables a canvas).
+ */
+const textQuestions = (count: number, required = false) =>
+  Array.from({ length: count }, (_value, index) => ({
+    type: "text",
+    name: `q${index + 1}`,
+    title: `Question ${index + 1}`,
+    ...(required && index === 0 ? { isRequired: true } : {}),
+  }));
+
+const scenarioSurveys: Record<string, Record<string, unknown>> = {
+  v3: {
+    elements: textQuestions(6),
+  },
+  v4: {
+    pages: [
+      { name: "page1", elements: textQuestions(3, true) },
+      { name: "page2", elements: [{ type: "text", name: "short", title: "Last question" }] },
+    ],
+  },
+  v5: {
+    elements: [
+      {
+        type: "rating",
+        name: "rating",
+        title: "Rate it",
+        rateValues: ["1", "2", "3", "4", "5"],
+      },
+      {
+        type: "radiogroup",
+        name: "radio",
+        title: "Pick one",
+        choices: ["Alpha", "Beta", "Gamma"],
+      },
+      {
+        type: "checkbox",
+        name: "check",
+        title: "Pick many",
+        choices: ["One", "Two", "Three"],
+      },
+      { type: "dropdown", name: "drop", title: "Drop it", choices: ["A", "B", "C"] },
+      { type: "comment", name: "comment", title: "Comment" },
+      {
+        type: "matrix",
+        name: "matrix",
+        title: "Wide matrix",
+        columns: Array.from({ length: 8 }, (_value, index) => ({
+          value: `col${index + 1}`,
+          text: `Column ${index + 1}`,
+          cellType: "text",
+          width: "180px",
+        })),
+        rows: ["Row one", "Row two"],
+      },
+    ],
+    questionsOrder: "default",
+  },
+  v9: {
+    themeVariables: {
+      "--sjs-general-backcolor-dim": "#e8edf5",
+      "--sjs-primary-backcolor": "#334155",
+    },
+    showNavigationButtons: "top",
+    showProgressBar: "top",
+    elements: [{ type: "text", name: "themed", title: "Themed question" }],
+  },
+  v9f: {
+    themeVariables: {
+      "--sjs-general-backcolor-dim": "#e8edf5",
+      "--sjs-primary-backcolor": "#334155",
+    },
+    fitToContainer: false,
+    elements: [{ type: "text", name: "noFit", title: "No fitToContainer" }],
+  },
+  v9h: {
+    showNavigationButtons: "none",
+    elements: [{ type: "text", name: "noNav", title: "No navigation" }],
+  },
+  v9fl: {
+    fitToContainer: false,
+    elements: textQuestions(8),
+  },
+  v5row: {
+    elements: [
+      { type: "text", name: "rowLeft", title: "Left" },
+      {
+        type: "text",
+        name: "rowRight",
+        title: "Right",
+        startWithNewLine: false,
+      },
+    ],
+  },
+  parity: {
+    elements: [
+      { type: "text", name: "only", title: "Only question", placeholder: "Answer" },
+    ],
+  },
+};
+
+const surveyJsonForScenario = () => {
+  const base = {
+    elements: [
+      { type: "text", name: "answer", title: "Your answer" },
+      ...(usesImageCsv ? imageQuestions : []),
+    ],
+  };
+  return scenario && scenarioSurveys[scenario] ? scenarioSurveys[scenario] : base;
+};
+
+/**
+ * Fixtures multi-componente para AC-09 (aislamiento entre instancias, H-02):
+ * Survey A con alto explícito y Survey B en Auto con tema propio, sin
+ * solaparse en la escena (coordinates -33 / +33 sobre la escena 2560×1450).
+ */
+const scenarioComponents: Record<string, () => unknown[]> = {
+  two: () => [
+    {
+      type: "SurveyComponent",
+      component_id: "survey-a",
+      coordinates: { x: -33, y: 0 },
+      min_width: typed("620px"),
+      survey_width: typed(760),
+      survey_height: typed(520),
+      survey_json: typed({
+        elements: [{ type: "text", name: "answerA", title: "A: Your answer" }],
+      }),
+    },
+    {
+      type: "SurveyComponent",
+      component_id: "survey-b",
+      coordinates: { x: 33, y: 0 },
+      min_width: typed("620px"),
+      survey_json: typed({
+        themeVariables: {
+          "--sjs-primary-backcolor": "#7c3aed",
+        },
+        elements: [{ type: "text", name: "answerB", title: "B: Your answer" }],
+      }),
+    },
+  ],
+};
+
+const responseComponents = () =>
+  scenario && scenarioComponents[scenario]
+    ? scenarioComponents[scenario]()
+    : [
+        {
+          type: "SurveyComponent",
+          component_id: "survey-1",
+          coordinates: { x: 0, y: 0 },
+          min_width: typed("620px"),
+          survey_json: typed(surveyJsonForScenario()),
+        },
+      ];
+
 const initialTrial: Trial = {
   id: 1,
   name: "Survey trial",
@@ -63,20 +222,7 @@ const initialTrial: Trial = {
   csvColumns,
   csvJson: usesImageCsv ? csvRows : [],
   columnMapping: {
-    response_components: typed([
-      {
-        type: "SurveyComponent",
-        component_id: "survey-1",
-        coordinates: { x: 0, y: 0 },
-        min_width: typed("620px"),
-        survey_json: typed({
-          elements: [
-            { type: "text", name: "answer", title: "Your answer" },
-            ...(usesImageCsv ? imageQuestions : []),
-          ],
-        }),
-      },
-    ]),
+    response_components: typed(responseComponents()),
   },
 };
 
@@ -92,6 +238,8 @@ function Harness() {
     });
     if (!response.ok) return false;
     persisted.current = { ...initialTrial, columnMapping };
+    (window as unknown as { __harnessPersisted?: unknown }).__harnessPersisted =
+      persisted.current;
     return true;
   };
   return (

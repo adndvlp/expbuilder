@@ -1,140 +1,287 @@
-# SDD de tamaño y escala del Survey en Visual Designer
+# SDD — Corrección del tamaño y redimensionamiento de SurveyComponent
 
-Estado propuesto para revisión. Base técnica `48d9afa`.
+**Proyecto:** ExpBuilder 2.6.1  
+**Estado:** especificación implementativa; pendiente de implementación y auditoría por fase.  
+**Base:** snapshot `expbuilder-2.6.1(1).zip`, recibido el 6 de diciembre de 2026.  
+**Destino:** sustituye `docs/trialdesigner-survey-sizing-sdd.md`.  
+**Alcance:** Visual Designer, Survey Builder (Live Preview), Run Demo, ejecución local y publicación.
 
-## 1. Objetivo y alcance
+## 1. Protocolo de trabajo obligatorio
 
-El autor puede ajustar el ancho y el alto del Survey directamente en el canvas y elegir el tamaño de su contenido desde **Design Survey → Theme Customization → Content Scale**. Una encuesta al lado de una imagen puede ocupar una columna estrecha. Una encuesta con varias preguntas puede ocupar una caja más baja con desplazamiento interno. En ambos casos, el autor elige por separado cuánto espacio ocupa el bloque y qué tan grande se ve el texto.
+Este SDD es un plan secuencial, no una orden de implementar todo de una vez. Codex implementará **únicamente la fase autorizada por el usuario**. La primera autorización deberá ser F1. Al terminar una fase, detenerse; no iniciar otra ni realizar refactorizaciones ajenas. Codex generará un ZIP (snapshot) completo del proyecto al finalizar cada fase y cada ciclo de corrección, sin dependencias, cachés ni artefactos pesados. El usuario únicamente compartirá ese ZIP con ChatGPT para la auditoría. ChatGPT comparará el nuevo snapshot contra la última base aceptada, revisará el código, los tests, las evidencias y el cumplimiento del SDD, y emitirá un dictamen. Solo el usuario autoriza avanzar después de aprobar la auditoría.
 
-El diseño cubre `SurveyComponent` de DynamicPlugin en el canvas, el **Live Preview** del Survey Builder, **Run Demo**, la ejecución local y las publicaciones que incluyan la versión actualizada de DynamicPlugin. La redistribución de las preguntas dentro de la caja usa el layout de SurveyJS y admite las filas y columnas que ya estén definidas en el JSON. [Ancho en SurveyJS](https://surveyjs.io/form-library/documentation/api-reference/survey-data-model#widthMode) · [Preguntas en una fila](https://surveyjs.io/form-library/examples/arrange-multiple-questions-in-single-line/documentation)
+Cada fase termina con estos entregables:
 
-## 2. Comportamiento actual
+- Lista de archivos modificados y explicación breve de cada cambio; identificar también modificaciones indirectas de configuración y dependencias.
+- Comandos exactos de pruebas ejecutados, entorno, resultado y cualquier prueba no ejecutada con su causa. No sustituir una ejecución por una afirmación de que el código debería funcionar.
+- Evidencias de navegador para criterios visuales: capturas pequeñas y mediciones DOM estructuradas, indicando fixture, dimensiones solicitadas, viewport y escala de escena. Conservar evidencias ligeras en `docs/verification/survey-sizing/` (por ejemplo, `F1.md` y capturas PNG); no incluir datos de participantes, credenciales ni grandes reportes generados.
+- Snapshot ZIP completo generado por Codex, con manifiestos, lockfiles, tests, documentación y evidencias ligeras. Excluir `node_modules`, directorios `dist`, `.git`, cachés, bases de datos, credenciales y binarios; verificar la integridad del ZIP antes de entregarlo.
 
-| Área | Comportamiento actual |
+Un criterio incumplido, una regresión o una prueba indispensable no ejecutada bloquea la aprobación. Las correcciones pertenecen a la misma fase; Codex genera un nuevo snapshot ZIP y se repite la auditoría. Una prueba verde del contenedor exterior no demuestra por sí sola la corrección visual. Las decisiones que alteren este contrato requieren autorización del usuario y una revisión de este SDD.
+
+## 2. Problema y objetivo
+
+La implementación presente guarda `survey_width` y `survey_height`, pero el formulario puede conservar su altura natural dentro de una caja mayor. Al arrastrar un tirador, Konva transforma la selección antes de que el DOM reciba las dimensiones definitivas. El resultado es un marco que cambia sin una actualización equivalente del formulario visible. El objetivo es que el Survey sea un objeto redimensionable de la escena: sus límites visibles y su área de selección deben corresponder a las dimensiones asignadas durante la interacción y después de guardar, en todos los entornos pertinentes.
+
+### 2.1 Decisión funcional de referencia
+
+Se adopta el layout adaptable recomendado en el análisis previo: ancho responsivo, alto ocupado por la superficie del formulario, preguntas en flujo natural, navegación al final del espacio disponible cuando está configurada abajo, y escala del contenido independiente. No se adopta el estiramiento geométrico de texto e imágenes por eje. Si el producto requiere ese otro modo, será una ampliación de alcance independiente. La referencia visual no exige que cada tarjeta de pregunta crezca artificialmente.
+
+| Caso | Resultado exigido |
 | --- | --- |
-| Canvas | Los tiradores izquierdo y derecho guardan `min_width` en píxeles. La selección usa las dimensiones del DOM para dibujar la caja. [EditorHitBox](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/experimentalScene/EditorHitBox.tsx) |
-| Survey Builder | **Theme Customization** expone colores. **Image/Video Display** ya ofrece ajustes de ancho, alto y encuadre para el elemento multimedia. [Tema](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Builder/ThemeCustomization.tsx) · [Imagen y video](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Builder/QuestionEditor/ImageSettings.tsx) |
-| Vista del participante | El contenedor mide su altura según el contenido hasta `90cqh` y usa scroll vertical cuando rebasa ese límite. El ancho mínimo predeterminado del runtime es `min(100cqw, 800px)`. Los metadatos todavía declaran `min(100vw, 800px)`. [SurveyComponent](../server/dynamicplugin/response_components/SurveyComponent.ts) · [Metadatos](../server/components-metadata/survey-component.json) |
-| Escena | El canvas y DynamicPlugin usan la misma escena lógica de `2560 × 1450`. Cada vista ajusta esa escena al espacio disponible con una escala proporcional. [Geometría compartida](../shared/dynamic-layout/scene.ts) · [Viewport del runtime](../server/dynamicplugin/layout/RuntimeViewport.ts) |
+| Aumentar Width | El formulario responde al ancho y redistribuye filas/preguntas según SurveyJS; el fondo y los límites coinciden con la caja. |
+| Aumentar Height con una pregunta corta | La superficie del formulario ocupa toda la altura; el contenido conserva tamaño natural. El espacio sobrante está dentro de la superficie, entre contenido y navegación inferior, si existe. No queda un área externa transparente atribuible a un host más corto. |
+| Reducir Height por debajo del contenido | El contenido no se deforma ni se recorta de manera inaccesible. Un área de scroll principal permite llegar a la última pregunta, errores y botones. |
+| Navegación superior, oculta o personalizada | Respetar la configuración nativa. No crear ni mover botones que SurveyJS no haya dispuesto abajo. |
+| Aumentar Content Scale | Ajustar tipografía y espaciado base dentro de la caja sin cambiar sus dimensiones explícitas. |
+| Reset a Auto | Quitar las restricciones propias del eje; recuperar comportamiento natural/histórico. No alterar el otro eje ni el tema. |
 
-## 3. Flujo del autor
+La superficie puede conservar un fondo transparente si así lo solicita expresamente el tema. El criterio es la geometría real y la continuidad del fondo definido, no imponer gris o blanco ni rellenar a la fuerza las tarjetas internas.
 
-1. El autor agrega **Survey**, abre **Design Survey**, configura las preguntas y pulsa **Save Survey**. Un componente nuevo empieza con **Width** y **Height** en **Auto** y **Content Scale** al `100%`.
-2. Selecciona el Survey en el canvas. Arrastra un lateral para ajustar el ancho, el borde superior o inferior para ajustar el alto, o una esquina para ajustar ambos. Al poner un alto explícito, la caja ocupa ese alto y muestra scroll interno si las preguntas requieren más espacio.
-3. Puede introducir las mismas dimensiones con el teclado en el panel del Survey mediante **Width** y **Height**. Cada campo permite volver a **Auto** de forma independiente.
-4. Abre **Design Survey → Theme Customization → Content Scale** y elige un porcentaje. El **Live Preview** actualiza el texto y los espacios mientras ajusta el valor. **Save Survey** aplica la escala al Survey del canvas. El control ofrece un valor visible, flechas del teclado y un botón **Reset** que vuelve a `100%`.
-5. Pulsa **Run Demo** y responde el trial. El demo usa el último ancho, alto y porcentaje guardados para la pantalla seleccionada en la barra de previsualización.
+### 2.2 Fuera de alcance
 
-Ejemplo. El autor coloca una imagen de la escena a la izquierda y ajusta el Survey de la derecha a `760 × 520 px` con **Content Scale** al `85%`. Puede aumentar la letra al `110%` y conservar esa caja. Si el texto ocupa más líneas, el participante recorre las preguntas con scroll hasta el botón **Complete**.
+No reescribir SurveyJS, Konva, el sistema de escenas, la serialización, la generación de trials o el editor de preguntas. No incorporar un modo `scaleX/scaleY` del formulario, dependencias nuevas, un editor CSS libre, redimensionamiento por pregunta, una nueva opción de configuración persistente ni cambios en la precisión experimental. No rediseñar el estilo general del producto. No actualizar SurveyJS salvo aprobación específica sustentada por un defecto reproducible que impida la solución.
 
-## 4. Reglas de tamaño e interacción
+## 3. Diagnóstico y fuentes
 
-| Control | Valor inicial | Efecto al editar |
+### 3.1 Código existente (AS-IS)
+
+| Ruta o símbolo | Evidencia y responsabilidad |
+| --- | --- |
+| `shared/dynamic-layout/survey.ts` | `resolveSurveyLayout` calcula dimensiones opcionales, estilos de caja y host. `containerStyle.height` tiene longitud explícita, pero `hostStyle` no transmite height. `resolveSurveyDefinition` separa tema y escala del JSON de SurveyJS. |
+| `experimentalScene/runtimePreviewForm.ts` | `renderPreviewSurveyContainer` crea el exterior y `.jspsych-survey-container`, aplica ambos objetos de estilos y ofrece `updateLayout`. Traduce límites de viewport cuando procede. |
+| `experimentalScene/runtimeCopy.tsx` | Crea `Model` y raíz React; conserva `autoWidthMode`, ejecuta `survey_function`, detecta override de widthMode y expone `updateSurveyLayout`. |
+| `experimentalScene/runtimeCopy/RuntimeCopyNode.tsx` | Excluye las dimensiones de la identidad de contenido; aplica actualización mediante `useLayoutEffect`; mide el DOM para selección. |
+| `experimentalScene/EditorHitBox.tsx` y `EditorHitBox/useSurveyResize.ts` | Ocho tiradores, cálculo de ancla, clamping, snapping, cancelación y commit final. Survey se redimensiona mediante `onTransformEnd`; el movimiento ya dispone de actualizaciones `__transient`. |
+| `components/SurveySizeFields.tsx` | Width/Height, entrada numérica, Auto; confirmar por Enter o blur. |
+| `SurveyEditor/Preview.tsx` y `SurveyEditor/Builder/ThemeCustomization.tsx` | Live Preview con ancho del panel propio, tema y escala; no representa la caja lógica exacta de la escena. |
+| `useConfigFromComponents.ts` | La geometría genérica width/height no es el contrato persistido del Survey. |
+| `server/dynamicplugin/response_components/SurveyComponent.ts` | Crea host, renderiza modelo con survey-js-ui, usa reglas compartidas, ejecuta callbacks, aplica tema, registra respuesta y RT. |
+| `server/components-metadata/survey-component.json` | Parámetros y metadatos del componente. |
+| `server/routes/experiments/publish.js`, `server/utils/plugin-scripts.js` | Publicación con versión CDN de DynamicPlugin y stylesheet de @jspsych/plugin-survey 4.0.0. |
+
+Las rutas relativas de `experimentalScene`, `components` y `SurveyEditor` en esta tabla parten de `client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/`.
+
+### 3.2 Dependencias y documentación externa
+
+El lockfile del cliente fija `survey-core`/`survey-react-ui` 2.3.16; el de DynamicPlugin fija `survey-core`/`survey-js-ui` 2.3.15. Mantener esas versiones. No asumir que las variables de CSS de versiones nuevas de la biblioteca están disponibles. El CSS público de jsPsych puede diferir del instalado en el cliente: comprobar estilos computados en los dos entornos, no solamente los números de versión del modelo.
+
+SurveyJS documenta `width` y `widthMode`; el alto total no se configura mediante una propiedad pública equivalente a width. Desde 1.9.130 `fitToContainer` vale true por defecto. Las clases relevantes del tema moderno existen en las versiones 2.3.15 y 2.3.16. El CSS de la familia 2.3 contiene una regla de raíz full-container con ancho/alto al 100%. Por ello, la primera corrección debe establecer una cadena de alturas resolubles en el DOM; no comenzar creando un nuevo motor de layout. El hecho de que exista la clase no demuestra por sí mismo que todos los wrappers se estiren ni que la navegación quede abajo.
+
+Referencias:
+
+- [Survey Data Model: widthMode](https://surveyjs.io/form-library/documentation/api-reference/survey-data-model#widthMode).
+- [SurveyJS 1.9.130: fitToContainer por defecto](https://surveyjs.io/stay-updated/release-notes/v1.9.130).
+- [Clases CSS exactas v2.3.16](https://github.com/surveyjs/survey-library/blob/v2.3.16/packages/survey-core/src/defaultCss/defaultCss.ts) y [v2.3.15](https://github.com/surveyjs/survey-library/blob/v2.3.15/packages/survey-core/src/defaultCss/defaultCss.ts).
+- [CSS publicado 2.3.0 (referencia de la familia, no sustituto de verificar los estilos instalados)](https://app.unpkg.com/survey-core@2.3.0/files/survey-core.css).
+- [Personalización CSS](https://surveyjs.io/form-library/examples/customize-survey-with-css/documentation), [temas](https://surveyjs.io/documentation/themes-and-custom-styles) y [preguntas en una fila](https://surveyjs.io/form-library/examples/arrange-multiple-questions-in-single-line/documentation).
+
+La auditoría de base es estática: no ejecutó un navegador ni el proyecto. La corrección de height propuesta es una hipótesis técnica fundada, cuya validación forma parte de F1, no una garantía de funcionamiento ya demostrada. No se necesita una investigación abierta adicional: seguir el orden de intervención indicado y detenerse si el resultado observable no coincide.
+
+## 4. Contrato de datos y unidades (se conserva)
+
+| Parámetro | Auto/default | Explícito |
 | --- | --- | --- |
-| **Width** | **Auto**, con el ancho mínimo de la configuración existente o el predeterminado de `800 px` lógicos. | Caja de ancho explícito. Rango de `280` a `2560 px` lógicos. SurveyJS usa modo responsivo y distribuye su contenido dentro del ancho asignado. |
-| **Height** | **Auto**, con altura natural hasta el `90%` del alto de la escena. | Caja de alto explícito. Rango de `160` a `1450 px` lógicos. Si el contenido supera el alto, el contenedor exterior ofrece scroll vertical. |
-| **Content Scale** | `100%`. | Porcentaje entero de `80%` a `120%`. Ajusta la tipografía base y el espaciado del tema. Las dimensiones de la caja y las medidas explícitas de las imágenes siguen proviniendo de sus campos respectivos. |
+| `survey_width` | ausente o inválido; `min_width` histórico o `min(100cqw, 800px)` | entero 280–2560 px lógicos de escena |
+| `survey_height` | ausente o inválido; altura natural con límite de 90% de escena | entero 160–1450 px lógicos de escena |
+| `survey_json.contentScale` | 100; Reset elimina propiedad | entero 80–120 |
+| `survey_json.themeVariables` | tema existente | conservar variables explícitas; derivar escalas en render |
 
-- Los tiradores trabajan en unidades de la escena. Se calcula el cambio desde la caja medida antes del gesto. Para un lateral se ancla el borde opuesto y para una esquina se ancla la esquina opuesta. Se usa el snapping del canvas sobre el rectángulo resultante.
-- Al soltar, el editor guarda los ejes que se ajustaron y el centro resultante en una sola operación de historial. El ajuste con teclado modifica el eje elegido alrededor del centro. Un gesto cancelado restaura la geometría inicial. **Undo** restaura las dimensiones y coordenadas del gesto anterior.
-- En **Auto** la caja se vuelve a medir cuando cambia el contenido. La medición actualiza la selección y las guías. Los valores en píxeles del panel corresponden a la escena de diseño. Cambiar el preset de pantalla solo modifica cómo se presenta la escena.
-- Los campos numéricos admiten valores enteros en el rango indicado. Una entrada inválida conserva el último valor válido y el campo indica el rango. **Auto** se selecciona explícitamente para borrar la dimensión fijada. El scroll debe funcionar con ratón, toque y teclado, con foco visible en los controles del Survey.
-- Cuando una tabla o una imagen con ancho propio supera el espacio asignado, la caja explícita permite desplazarse horizontalmente hasta ese contenido. Las preguntas flexibles se adaptan con las reglas de SurveyJS. [Dimensiones de Image Picker](https://surveyjs.io/form-library/documentation/api-reference/image-picker-question-model#imageWidth) · [Tamaño de imágenes y video](https://surveyjs.io/form-library/examples/add-image-and-video-to-survey/documentation)
-
-## 5. Contrato de configuración
-
-Los tamaños se guardan por componente dentro de `columnMapping.response_components.value`. Se usan parámetros específicos para el Survey porque la geometría genérica `width` y `height` tiene otro contrato de unidades y se excluye del guardado del Survey. `contentScale` se guarda junto al tema en `survey_json` para que viaje con el contenido al copiar la encuesta. [Serialización del diseñador](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/useConfigFromComponents.ts)
-
-| Campo | Formato guardado | Resolución |
-| --- | --- | --- |
-| `survey_width` | `{ "source": "typed", "value": 760 }` | Entero positivo en píxeles lógicos. Una ausencia o un valor inválido activan **Auto**. En **Auto** se utiliza `min_width` si existe y, en otro caso, el ancho mínimo predeterminado. |
-| `survey_height` | `{ "source": "typed", "value": 520 }` | Entero positivo en píxeles lógicos. Una ausencia o un valor inválido activan **Auto** con el límite `90cqh`. |
-| `survey_json.contentScale` | `85` | Entero de `80` a `120`. Un valor ausente o inválido equivale a `100`. **Reset** elimina la propiedad. |
-| `survey_json.themeVariables` | Objeto de variables de tema | Las claves de colores y las personalizaciones existentes se conservan. Los valores derivados de **Content Scale** se calculan al renderizar. |
-
-Las dimensiones positivas que llegan por código o por un valor resuelto de CSV se redondean y acotan al rango del eje. Una cadena numérica equivalente también se admite al resolver el valor. `null`, una cadena vacía, un valor no numérico y los valores no positivos activan **Auto**. En el Visual Designer, las ediciones nuevas se guardan con `source: "typed"`.
-
-Ejemplo de un componente en `response_components.value`.
+Se conserva la resolución del módulo existente: números/cadenas numéricas positivos se redondean y acotan; nulos, vacíos, no finitos o no positivos activan Auto. La UI solo acepta entradas válidas según sus reglas actuales. La escena lógica es 2560 × 1450; respetar `sceneSize`/`previewViewport` cuando el código los suministra. No confundir píxeles de pantalla con lógicos. El preset cambia la escala de presentación, no la configuración guardada.
 
 ```json
 {
   "type": "SurveyComponent",
   "component_id": "survey-1",
-  "coordinates": { "x": 39, "y": 0 },
-  "survey_width": { "source": "typed", "value": 760 },
-  "survey_height": { "source": "typed", "value": 520 },
-  "survey_json": {
-    "source": "typed",
-    "value": {
-      "title": "About the image",
-      "contentScale": 85,
-      "themeVariables": { "--sjs-primary-backcolor": "#334155" },
-      "elements": [
-        { "type": "text", "name": "impression", "title": "What did you notice?" }
-      ]
-    }
-  }
+  "coordinates": {"x": 39, "y": 0},
+  "survey_width": {"source": "typed", "value": 760},
+  "survey_height": {"source": "typed", "value": 520},
+  "survey_json": {"source": "typed", "value": {
+    "contentScale": 85,
+    "elements": [{"type": "text", "name": "impression", "title": "What did you notice?"}]
+  }}
 }
 ```
 
-### Tamaño de la tipografía y el espaciado
+No migrar experimentos ni introducir flags persistentes. Los Surveys con Auto mantienen la apariencia histórica. Los Surveys con alto explícito reciben la corrección de superficie y navegación; es el único cambio intencional en su layout. Los HTML ya publicados que apuntan a un plugin anterior no se modifican automáticamente.
 
-La versión 2.x de SurveyJS usada en este proyecto consume `--sjs-font-size` y `--sjs-base-unit`. Si el porcentaje es `100`, se aplican solo las variables escritas en el tema como hasta ahora. Para otro porcentaje, se multiplica la fuente base por el porcentaje dividido entre 100 y se hace lo mismo con la unidad base de espaciado. Se usan `16px` y `8px` como bases cuando el tema carece de valores propios. Un tema que defina alguna de esas bases puede conservarla como longitud CSS dentro del cálculo. [Aplicación de temas](https://surveyjs.io/documentation/themes-and-custom-styles#apply-a-custom-theme) · [Dependencias del cliente](../client/package-lock.json) · [Estilos del runtime](../server/jspsych-bundle/index.css)
+Mantener los valores de CSV y código resueltos por los mecanismos existentes. No reemplazar la configuración completa de un componente para cambiar un único campo. Mantener tema, preguntas, posiciones, z-index, assets, callbacks y nombre de respuesta. A 100% preservar los valores del tema; a otra escala conservar la lógica existente de `--sjs-font-size` y `--sjs-base-unit` (bases por defecto 16px/8px). No escalar medidas explícitas de multimedia de forma adicional.
 
-Con las bases predeterminadas, `85%` produce `13.6px` de fuente base y `6.8px` de unidad base. Las excepciones de tipografía que el tema haya definido para elementos concretos conservan su precedencia habitual. El renderer pasa el resultado a `applyTheme()` y conserva las bases y los colores originales en el JSON. Así, aplicar `85%`, luego `110%` y finalmente `100%` siempre vuelve a partir de las mismas bases.
+## 5. Diseño objetivo
 
-## 6. Diseño técnico
+### 5.1 Árbol y política de estilo
 
-| Punto del código | Responsabilidad |
-| --- | --- |
-| `EditorHitBox.tsx` y panel de parámetros | Habilitar los ocho tiradores para Survey. Convertir el gesto o la entrada numérica al cambio de `survey_width`, `survey_height` y coordenadas aplicables. Leer y actualizar los valores mediante la configuración del componente y reutilizar selección, historial y guardado del diseñador. |
-| `ThemeCustomization.tsx` y `SurveyEditor/Preview.tsx` | Agregar **Content Scale** y usar el modelo de SurveyJS para previsualizar el resultado. Guardar el porcentaje desde **Save Survey** con el flujo de la encuesta. El Live Preview usa el ancho de su propio panel. |
-| Módulo compartido bajo `shared/dynamic-layout/` | Resolver los tamaños opcionales, producir los estilos del contenedor y calcular las variables del tema. Recibe datos y dimensiones lógicas. Se puede probar sin montar un canvas ni un formulario. |
-| `runtimePreviewForm.ts`, `runtimeCopy.tsx` y `RuntimeCopyNode.tsx` | Usar las reglas compartidas en la copia DOM del canvas. Aplicar los cambios de caja al elemento montado y volver a medir sus dimensiones lógicas para selección y guías. Reutilizar la instancia durante los cambios de tamaño de caja. |
-| `SurveyComponent.ts` y `survey-component.json` | Declarar los dos parámetros opcionales, usar las mismas reglas de contenedor y tema, y alinear el valor predeterminado de `min_width` en los metadatos con el del runtime. |
-| Generación del trial y **Run Demo** | Transportar los dos parámetros mediante las entradas existentes de `response_components`. Entregar el último guardado al generador antes de montar el iframe. |
+```text
+Escena lógica (escala externa existente)
+└── caja SurveyComponent (width / height / maxHeight / posición)
+    └── host .jspsych-survey-container (transmite dimensiones)
+        └── raíz SurveyJS .sd-root-modern (fitToContainer)
+            └── wrapper / container / body / page / navigation
+```
 
-### Contenedor y modelo
+`resolveSurveyLayout` seguirá siendo una función pura compartida. No introducir acceso a `document` en ella. Para cambios adicionales de DOM/CSS, si son necesarios, crear un pequeño módulo hermano, p. ej. `shared/dynamic-layout/surveyPresentation.ts`, con funciones de instalación/aplicación invocadas por ambos renderizadores. No duplicar lógica entre React y DynamicPlugin. Conservar el modelo montado en las actualizaciones de tamaño.
 
-La caja exterior conserva el posicionamiento por el centro del componente y recibe `width` y `height` cuando son explícitos. El host interior ocupa el ancho disponible, con `min-width: 0` para un ancho explícito. En ese modo, el valor histórico de `min_width` queda disponible para cuando el autor vuelva a **Auto**. Para una caja explícita se asigna el scroll al contenedor exterior y se usa `box-sizing: border-box`. En altura **Auto** el contenedor conserva la medición natural y el límite de escena.
+**Paso inicial concreto:** añadir a `hostStyle` valores que se limpien al volver a Auto, no omitir las propiedades de limpieza:
 
-El canvas y DynamicPlugin usan el mismo modelo de tamaño antes de aplicar la escala proporcional de la escena. Por ejemplo, una caja de `760 × 520` ocupa `380 × 260 px` visibles si la escena completa se muestra a `0.5`. La escala del contenido se aplica en el tema de SurveyJS, donde el navegador vuelve a calcular el layout del texto.
+```ts
+height: height === null ? "" : "100%",
+minHeight: height === null ? "" : "0px",
+boxSizing: height === null ? "" : "border-box",
+```
 
-Antes de crear el modelo se leen `contentScale` y `themeVariables` como propiedades de ExpBuilder. El modo inicial del `Model` es responsivo cuando hay ancho explícito. En **Auto**, se usa el modo descrito por el JSON o el predeterminado de SurveyJS. `survey_function`, si se definió, se ejecuta sobre ese modelo y puede ajustar su layout. Luego se aplica el tema de ExpBuilder con el orden de ejecución actual. Los panels, las páginas y las dimensiones propias de las preguntas salen del JSON original. [Modelo de SurveyJS](https://surveyjs.io/form-library/documentation/api-reference/survey-data-model) · [Renderizado en el runtime](../server/dynamicplugin/response_components/SurveyComponent.ts)
+Estos valores deben alcanzar el host real mediante los `Object.assign` existentes. Comprobar la clase full-container y la altura computada de la raíz. No cambiar `widthMode` ni los callbacks para resolver un problema vertical. Si un JSON o `survey_function` desactiva expresamente `fitToContainer`, preservar la intención en Auto; para alto explícito, asegurar la superficie mediante CSS encapsulado sin sobrescribir el valor del modelo ni mutar el JSON. Documentar la precedencia de la caja explícita frente a esa decisión de presentación. Si no puede cumplirse con cambios pequeños y compatibles, detener F1 y reportar evidencia para revisión, no inventar otro modo.
 
-Un cambio de viewport durante el trial actualiza el ajuste de la escena existente. La página del Survey, el scroll, el foco y las respuestas en curso pertenecen a la misma instancia del formulario. El callback de finalización se ejecuta una vez y conserva el formato vigente de respuesta y tiempo de reacción.
+### 5.2 CSS adicional acotado (solo si la propagación inicial resulta insuficiente)
 
-### Guardado y ejecución
+Marcar únicamente el host de SurveyComponent con clase/atributo propio, por ejemplo `data-expbuilder-survey-height="fixed"`; retirarlo al volver a Auto. Ninguna regla nueva se aplica al plugin-survey independiente, a Survey Builder fuera de este contrato ni a Surveys sin alto fijo. No usar ID global para localizar una instancia; hay potencialmente varias cajas con los IDs históricos. Usar referencias al elemento y selectores acotados al host.
 
-Las ediciones del canvas y del inspector pasan por el mismo guardado del trial. El arrastre publica su resultado al soltar. **Run Demo** espera el último guardado en curso y genera el trial con ese resultado. Si el guardado falla, la interfaz conserva la edición, muestra el error y permite reintentar desde el canvas. Cambiar el preset, medir un nodo o desplazar el survey son operaciones de presentación.
+Identificar la raíz y wrappers reales en ambas versiones mediante DOM. Las clases candidatas son `.sd-root-modern`, `.sd-root-modern--full-container`, `.sd-root-modern__wrapper`, `.sd-container-modern`, `.sd-body`, `.sd-page` y `.sd-body__navigation`. No aplicar `height:100%` indiscriminadamente a todos los descendientes ni `flex:1` a las tarjetas de preguntas. Ese enfoque puede romper alturas intrínsecas y scroll. La solución debe usar el menor conjunto de reglas que cumpla estos principios:
 
-El ciclo de carga, guardado, copia y reapertura utiliza los campos del componente y el JSON de la encuesta. El generador desenvuelve las entradas de configuración con la lógica actual y coloca los valores dentro del componente en el HTML del trial. La vista de participante resuelve los tamaños después de que se hayan aplicado los parámetros del trial. [Generador de componentes](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialCode/services/processDynamicComponents.ts) · [Código de Run Demo](../client/src/pages/ExperimentBuilder/components/experiment-preview/selectedPreviewPersistence.ts)
+1. Caja y host tienen alturas resolubles; la raíz llena la caja y conserva el fondo configurado. En Auto se limpia cualquier restricción específica.
+2. Con contenido corto, wrappers necesarios crecen hasta el espacio disponible mediante min-height/flex de columna, sin estirar preguntas. El bloque de navegación inferior, cuando realmente existe, utiliza el espacio sobrante (p. ej. `margin-block-start: auto` en el hijo flex adecuado). Mantener el header y progress bar en orden nativo. La navegación inferior no es sticky ni se superpone a preguntas.
+3. Con contenido largo, dejar que el contenido crezca y disponer de un scroll principal para cada eje que lo necesite. Preferir la caja exterior como propietaria del scroll porque es el contrato actual; si la raíz nativa fija su altura y crea otro scroll, ajustar su overflow/min-height de forma acotada para que no haya dos scrolls principales anidados. Los controles que traen scroll propio (textarea, dropdown, matrices) conservan su comportamiento nativo. No ocultar contenido ni botones mediante `overflow:hidden` sin una vía accesible alternativa.
+4. Si hay scroll horizontal por una matriz/imagen ancha, permitir alcanzarla; evitar scroll horizontal artificial en texto flexible. No introducir un `min-width` fijo en wrappers nuevos. Mantener el foco visible, las validaciones y el funcionamiento de popup/dropdown.
 
-## 7. Compatibilidad y publicación
+Como referencia de intervención, la siguiente es una regla inicial **condicional a la comprobación real**, no un bloque para copiar completo sin validar:
 
-- Los trials anteriores y las importaciones ZIP que solo traigan `min_width` recuperan su ancho a través de **Auto**. Se respeta el valor CSS guardado, incluidas las unidades históricas. Volver a **Auto** después de ajustar el ancho restaura esa resolución de `min_width`. La compatibilidad se resuelve durante la lectura del componente y el renderizado.
-- Los surveys con `widthMode`, `width`, páginas, paneles, reglas de visibilidad, temas o archivos previos conservan esos datos en la configuración. Un ancho explícito del componente establece el modo inicial responsivo para esa presentación. Volver a **Auto** recupera el modo guardado. La prueba de regresión de imágenes faltantes verifica que el Survey se pueda completar y que las opciones válidas de un **Image Picker** obligatorio sigan participando en la validación. [Pruebas de imágenes](../client/runtime-e2e/scenarios/survey-media-runtime.spec.ts)
-- Una publicación utiliza el paquete versionado de DynamicPlugin desde el CDN. Validar el HTML público con el JavaScript y la hoja de estilos que llevará la publicación. Para distribuir la función, el paquete actualizado debe estar disponible en el CDN con la versión que inserta el servidor. Un experimento publicado con anterioridad incorpora los ajustes cuando se vuelve a publicar con esa versión. [Construcción de la publicación](../server/routes/experiments/publish.js) · [Hojas de estilo de plugins públicos](../server/utils/plugin-scripts.js)
+```css
+.jspsych-survey-container[data-expbuilder-survey-height="fixed"] > .sd-root-modern {
+  min-height: 100%;
+  box-sizing: border-box;
+}
+```
 
-## 8. Criterios de aceptación y pruebas
+Si los renderizadores interponen wrappers, ajustar el selector a la estructura comprobada; conservar el scope. Si para un scroll exterior único es necesario que la raíz tenga `height:auto` y `min-height:100%`, probar y medir ese camino en lugar de obligar a `height:100%` en todas las capas. Las reglas finales deben explicar qué wrapper exige cada declaración, incluir comentarios breves y cubrir cambios a Auto. No recurrir a `!important` salvo conflicto demostrado y autorización en la auditoría.
 
-| Criterio | Resultado observable | Verificación propuesta |
+Si se necesitan reglas CSS adicionales, distribuirlas mediante módulo compartido que inserte una única hoja identificable en `ownerDocument` (id estable y comprobación de existencia), antes de renderizar la primera instancia. El contenido será estático, sin interpolar datos de usuarios. Esto permite que el CSS viaje en el bundle JS de DynamicPlugin. Si se detecta CSP que bloquee estilos inline en algún target, no debilitar la política: reportar y usar la estrategia de assets autorizada para ese entorno. El stylesheet no es una dependencia externa nueva. No insertar una etiqueta style por render ni por componente. El código de Auto no debe activar reglas de alto fijo.
+
+### 5.3 Redimensionamiento interactivo
+
+Mantener la separación entre selección Konva y copia DOM. Usar `onTransformStart`, `onTransform` y `onTransformEnd` para Survey sin alterar las demás figuras. La operación toma un snapshot al inicio: geometría lógica medida, centro, rotación, configuración original de ambos ejes (incluido Auto), ancla activa y referencias necesarias. Calcular cada frame a partir de esa base, nunca del DOM ya redimensionado. Esto evita acumulación de escalas y deriva de anclas.
+
+Durante el gesto, usar una actualización transitoria coordinada con la infraestructura existente y `requestAnimationFrame` como máximo una vez por frame; si la infraestructura de historial no admite configuración transitoria, mantener un overlay de estado efímero y pasarlo a la copia DOM, sin contaminar persistencia. No enviar al store persistente, backend o historial cada frame. No llamar a `root.render` ni `new Model` como consecuencia de cada tamaño.
+
+Calcular dimensiones de los ejes activos, clamping y snapping en unidades lógicas; los tiradores laterales no fijan el alto Auto ni los superiores el ancho Auto. Si el cambio de ancho provoca reflow de un alto Auto, medirlo y mantener el centro vertical, salvo comportamiento de ancla ya establecido en el diseñador. El cálculo debe conservar el borde/esquina opuesto en el espacio lógico (salvo desplazamiento justificado por snapping). Si aplica rotación, utilizar la corrección angular existente; no añadir soporte de rotación nuevo. Evitar que las re-mediciones del DOM reinicien el transformer mientras el gesto está activo. La previsualización debe corresponder al rectángulo transitorio, incluido al alcanzar límites; la escala de Konva es interna al gesto, no CSS de la encuesta.
+
+Al terminar: aplicar el último cálculo, cancelar RAF pendiente, normalizar escala del grupo, guardar ambos ejes afectados y centro en **una sola** operación de historial. Un gesto sin cambio efectivo no crea entrada ni convierte Auto en explícito. Undo recupera los valores originales, incluidos ausencia/Auto y centro; Redo recupera el resultado. Escape, blur o touchcancel restauran config/geometría inicial, invalidan callbacks pendientes, limpian guías y no crean historial. Al desmontar/deseleccionar, limpiar listeners y RAF. El inspector debe reflejar el valor confirmado; durante el gesto puede mostrar transitorio sin persistirlo. Mantener Enter/blur, validación y reset por eje.
+
+## 6. Fases autorizables y criterios de cierre
+
+### F1 — Reparación de la superficie del Survey en Visual Designer
+
+**Objetivo:** que el cambio de Width/Height confirmado en el inspector se vea en el formulario real del canvas. Todavía no implementar drag continuo, cambios de publicación ni cambios del historial.
+
+Archivos esperados: `shared/dynamic-layout/survey.ts`, `runtimePreviewForm.ts`, eventualmente módulo de presentación compartido y su uso desde `runtimeCopy.tsx`; tests y evidencia F1. No alterar DynamicPlugin todavía excepto si una modificación puramente compartida lo alcanza automáticamente: su validación específica pertenece a F2.
+
+1. Añadir pruebas de regresión de caja/host en `client/src/__tests__/components/surveyLayout.test.ts`, incluyendo explícito→Auto y ambos ejes independientes. Agregar/verificar la limpieza de estilos en `runtimeCopyRenderer/surveySizing.test.tsx`; este mock no demuestra resultados visuales.
+2. En `client/e2e/tests/survey-designer.spec.ts` (o fixture dedicado en el mismo conjunto) reproducir con SurveyJS real el caso corto. Antes de corregir, registrar el fallo del criterio interior. Implementar propagación de altura de §5.1. Medir la raíz y el host; añadir solamente las reglas de §5.2 necesarias. Verificar alto explícito grande, pequeño, Width y Auto. No crear un sistema genérico de layout.
+3. Comprobar los casos V1–V5, V8 y V9 de §7 aplicables a canvas mediante inspector. Verificar que la identidad del modelo montado no cambia y que la selección se actualiza con la medición. Capturar antes/después del mismo Survey corto; registrar propietarios de scroll y dimensiones reales de caja, host, raíz y navegación.
+
+**Gate F1:** aprobar AC-01–04, AC-06, AC-09 aplicables al canvas (ver §8). Si las reglas adicionales son necesarias pero no cumplen el layout en navegador, detenerse y entregar el diagnóstico DOM. No iniciar F2.
+
+### F2 — Paridad del runtime y aislamiento
+
+**Objetivo:** integrar exactamente la misma política visual en DynamicPlugin 2.3.15 y comprobarla en ejecución local y Run Demo. No implementar drag continuo ni publicar en CDN.
+
+Archivos esperados: `server/dynamicplugin/response_components/SurveyComponent.ts`, módulo compartido y pruebas de runtime; `client/runtime-e2e/scenarios/survey-sizing-runtime.spec.ts`. Si F1 incorporó reglas inline compartidas, invocar el mismo aplicador en la creación del host del runtime; no crear otra copia CSS. Si solo se necesitaron estilos de `resolveSurveyLayout`, no duplicarlos. Mantener `survey_function`, tema y validación en orden actual; no sobrescribir opciones ajenas al tamaño. Respetar el fallback existente de widthMode/override del callback en ambos renderizadores; una restricción deliberada por callback debe conservar acceso horizontal a contenido ancho.
+
+Compilar DynamicPlugin y el bundle local que lo consume según scripts del repositorio; asegurar que el demo y pruebas no cargan un bundle viejo. Usar el compilador real y `ScenarioAuthor`/`RuntimeObserver`. Extender la prueba existente para una página larga y otra corta, midiendo también el DOM interior en la segunda página. Comprobar V1–V9; responder, avanzar, regresar y completar. Mantener los datos de respuesta y RT, incluyendo validación por imagen no disponible. Verificar paridad en un preset normal y uno angosto con medidas lógicas, sin comparar capturas a escala de pantalla sin normalizar.
+
+**Gate F2:** AC-01–04, AC-06, AC-09, AC-10 y AC-11 en runtime local; ninguna regresión de navegación, callbacks, tema, respuestas o foco. Publicación real queda para F4. Detenerse para auditoría.
+
+### F3 — Redimensionamiento en vivo y transacción de historial
+
+**Objetivo:** actualizar visualmente caja, formulario y selección mientras el usuario arrastra cualquiera de los ocho tiradores, sin pérdida de estado ni cambios intermedios persistentes.
+
+Archivos esperados: `EditorHitBox.tsx`, `EditorHitBox/useSurveyResize.ts`, mecanismos existentes de interacción transitoria/estado del diseñador, `RuntimeCopyNode.tsx`/`runtimeCopy.tsx` si es necesario; tests. Antes de modificar, localizar quién procesa `__transient`, captura historial y serializa. Reutilizar esa infraestructura solamente si conserva la configuración original. Mantener las reglas de F1/F2. No volver a escribir los campos de tamaño si ya cumplen su función.
+
+Implementar §5.3. Añadir pruebas que mantengan el puntero presionado durante la medición: `mouse.down`, varios `mouse.move`, esperar condición DOM y comprobar crecimiento/disminución del formulario **antes de `mouse.up`**. Incluir lateral, vertical y esquina; luego probar las ocho anclas, ambos límites, Auto de eje no tocado, snapping, cancelar a mitad, soltar fuera del canvas y no-op. Capturar los valores inicial/final y verificar persistencia/Undo/Redo, sin registros durante el drag. Usar un solo SurveyModel durante el gesto. Si un cambio de pregunta provoca reflow, no confundirlo con un cambio manual de tamaño. Probar que Run Demo inmediatamente después del commit usa el valor nuevo.
+
+**Gate F3:** AC-05, AC-07, AC-08 y AC-09; regresión F1/F2 verde. Entregar evidencia de mediciones durante el gesto, no solo después. Detenerse para auditoría.
+
+### F4 — Artefacto público, versión y paridad de distribución
+
+**Objetivo:** que el HTML público use la misma implementación validada, sin depender de recursos privados del diseñador.
+
+Revisar `server/routes/experiments/publish.js:getDynamicPluginCdn`, `server/utils/plugin-scripts.js`, `server/dynamicplugin/package.json`, `vite.config.ts`, lockfiles y empaquetado del servidor. Actualmente el resolver usa `path.resolve(__dirname, "dynamicplugin/package.json")` con `__dirname` importado de utilidades y fallback hardcodeado a 1.2.0. Verificar la ruta efectiva en desarrollo y aplicación empaquetada; no asumir que el fallback se usa siempre ni ignorar el riesgo de versión obsoleta. Si falla, corregir la resolución utilizando la ubicación canónica real y testearla. No basta cambiar la versión del fallback.
+
+Preparar versión de DynamicPlugin superior a la publicada, siguiendo el proceso existente; 1.2.0 es la versión del snapshot, no una garantía de la última disponible. No publicar en npm, GitHub ni otro servicio sin autorización expresa. Usar el servidor de publicación de pruebas y verificar qué fichero JS/CSS se entrega. Si se incorporó un módulo de CSS, comprobar su presencia efectiva en el IIFE/ES compilado y su instalación única al renderizar dos Surveys. Si no se incorporó, comprobar que los estilos en línea viajan en el bundle. No añadir CSS dependiente de rutas del cliente. Verificar que el CSS de `@jspsych/plugin-survey@4.0.0` funciona con la presentación resultante; si necesita cambios, justificarlos y limitar el impacto sobre el plugin independiente.
+
+Extender el escenario existente de publicación mediante `publishScenarioWithPersistence`; comprobar URL/version del recurso y renderizado real con el recurso generado. Si se intercepta CDN en pruebas, documentar la sustitución y comprobar que el fichero servido es el build de esta fase; no declarar verificación del CDN real. Preparar instrucciones de release y verificación posterior al despliegue. El usuario autoriza publicar por separado. Los experimentos previamente publicados mantienen su referencia histórica salvo republicación.
+
+**Gate F4:** AC-12, AC-13 y regresión de AC-01–11. El artefacto de pruebas debe funcionar. Si no hay autorización o credenciales para desplegar, distinguir 'preparado para publicación' de 'publicado y verificado en CDN'; no confundir estos estados. Detenerse para auditoría.
+
+### F5 — Cierre integral y documentación
+
+**Objetivo:** consolidar documentación y ejecutar regresión de todos los flujos, sin rediseñar ni refactorizar fuera de alcance.
+
+Actualizar `client/src/pages/Docs/content/07-survey-component.ts`, `docs/07-DYNAMIC_PLUGIN.md`, `server/dynamicplugin/README.md` y `docs/INDEX.md`, según corresponda. Explicar Width/Height/Auto, escala independiente, navegación y overflow, e incluir la distinción entre dimensiones de escena y ancho del Live Preview. Mantener Live Preview como vista del contenido y tema en su panel; no forzar allí la caja del canvas, salvo que otro requisito explícito lo solicite. Validar que el porcentaje de escala siga reflejándose y guardándose con Save Survey.
+
+Ejecutar pruebas unitarias, E2E del diseñador, runtime local/público, checks de tipos, lint y compilación pertinentes. Verificar que los tests de componentes distintos no se modificaron para acomodar el nuevo Survey. Resolver cualquier regresión dentro de la fase autorizada; si afecta una fase previa, auditar el delta con sus criterios originales. Actualizar evidencia acumulada, marcar el estado de documentación implementada solo después de comprobar los criterios. No declarar desplegado el plugin si solo se preparó su build. Entregar snapshot final y detenerse.
+
+## 7. Matriz de fixtures y método de medida
+
+Usar preguntas reales, no `Survey: () => null` para criterios de apariencia. Preferir fixtures pequeños y deterministas, con tema claro por defecto y otro tema personalizado; imágenes locales pequeñas. Reutilizar infraestructura Playwright existente. Evitar sleeps arbitrarios: esperar montaje, estilos, fuente y medidas estables mediante `expect.poll` o equivalentes.
+
+| ID | Fixture / operación | Comprobación |
 | --- | --- | --- |
-| AC-01 · Survey nuevo y anterior | Un Survey nuevo abre en **Auto** y `100%`. Un Survey previo con `min_width: "620px"` mantiene ese mínimo al abrirlo y ejecutarlo. | Prueba de lectura y renderizado en el cliente y el runtime. |
-| AC-02 · Tiradores | Los laterales ajustan ancho, los tiradores arriba y abajo ajustan alto y las esquinas ajustan los dos. El gesto conserva el ancla opuesta dentro de la tolerancia del snapping. | Playwright del diseñador. Verificar geometría y configuración guardada. |
-| AC-03 · Inspector y accesibilidad | El autor ajusta ambos ejes por teclado y puede volver a **Auto** por separado. Los valores inválidos muestran un mensaje y conservan el último ajuste válido. | Pruebas de UI con teclado y casos de entrada inválida. |
-| AC-04 · Escala del contenido | A `85%` se reducen la fuente y el espaciado base. A `110%` crecen. **Reset** restaura el tema inicial. Un segundo Survey en el mismo trial conserva su propia escala. | Prueba del cálculo, estilos computados en Chromium y prueba con dos componentes. |
-| AC-05 · Redistribución y scroll | El ancho explícito llega al formulario. Un survey largo permite avanzar, volver y completar usando scroll. Un alto explícito mayor que el contenido conserva la altura elegida. | Medir DOM y probar navegación en un survey paginado, incluyendo teclado y táctil. |
-| AC-06 · Persistencia | Guardar, reabrir, copiar y pegar recuperan los valores. **Undo** revierte un gesto completo. Pulsar **Run Demo** inmediatamente después de ajustar el Survey ejecuta la última edición guardada. | Playwright del diseñador y comprobación del preview seleccionado. |
-| AC-07 · Paridad | Con la misma configuración, el canvas y el trial muestran una caja equivalente al normalizar por la escala de la escena. El resultado es equivalente en los distintos presets y la ejecución en un host angosto. | Comparar dimensiones lógicas, estilo base y flujo de respuestas en viewport normal y angosto. |
-| AC-08 · Estado del participante | Al cambiar el viewport en la segunda página se conservan la página, los valores ingresados y el foco. **Complete** guarda una única respuesta, con o sin una imagen faltante recuperable. | Extender la prueba de estado del runtime y ejecutar la regresión de imágenes. |
-| AC-09 · Artefacto público | El HTML generado incluye la versión prevista del plugin. La caja, la escala, el scroll y el envío funcionan con los recursos del artefacto público. | Ejecutar el artefacto con el servidor de publicación de pruebas y verificar los recursos al preparar la distribución. |
+| V1 | Una pregunta de texto, 760×520 y 760×900 | Host y raíz llenan el alto, superficie continua, navegación inferior al final y sin scroll innecesario. Misma altura de input y fuente. |
+| V2 | Survey corto, ancho 760→420 y alto fijo | Reflow horizontal, mismo alto, sin scroll horizontal artificial. |
+| V3 | Seis preguntas, 760×320 | Scroll principal vertical, llegar a última pregunta y Next/Complete; sin scroll principal duplicado. |
+| V4 | Dos páginas: larga y corta; required y error | Navegar y volver, acceder a errores y botones, raíz de página corta ocupa alto, conservar respuestas. |
+| V5 | Rating, radiogroup, checkbox, dropdown, comment, matriz, filas con varias preguntas | No deformar controles; popup y teclado accesibles; matriz ancha alcanzable horizontalmente. |
+| V6 | Image/Video Display e Image Picker con medidas explícitas, asset faltante recuperable | Conservar dimensiones declaradas y comportamiento de validación/continuación. |
+| V7 | Dos Surveys en un trial, escala 85% y 110%, uno Auto | Sin contaminación de temas ni reglas entre instancias, hoja de estilos única si existe. |
+| V8 | Explícito→Auto por eje, combinación ancho Auto/alto fijo y viceversa; `min_width:620px` histórico | Limpieza de propiedades y scope, medir comportamiento histórico; conservar otro eje. |
+| V9 | Tema personalizado, navegación superior/oculta, progress bar, fitToContainer false | Sin recolor forzado, respetar opciones de navegación; contrato de alto fijo intacto. |
+| V10 | Cambio de viewport/preset y drag durante gesto, Undo/Redo/Escape | Geometría en unidades lógicas, sin persistencia transitoria ni pérdida de modelo. |
 
-Las pruebas unitarias deben cubrir límites de ambos ejes, valores históricos, escala `100%`, escalas sucesivas y aislamiento de temas. Las pruebas del diseñador se agregan al conjunto `client/e2e`. Las de ejecución usan `ScenarioAuthor`, el compilador real y el registro de escenarios de `client/runtime-e2e`. [Pruebas de ejecución de ExpBuilder](../client/runtime-e2e/README.md)
+**Medidas.** En cada comprobación de tamaño, localizar por referencia o locator acotado al componente: caja exterior, host, `.sd-root-modern`, wrapper relevante, página y navegación (si visible). Registrar `offsetWidth/Height`, `clientWidth/Height`, `scrollWidth/Height`, rectángulos y estilos computados (`height`, `minHeight`, `overflowX/Y`, fondo, fuentes y espaciado base). Para una caja fija, su tamaño lógico coincide con el valor resuelto con tolerancia ±1 px lógico (redondeo/layout); comparar tamaños exteriores y área útil descontando scrollbar, padding y bordes legítimos. La raíz debe cubrir el área útil completa cuando el contenido cabe. Para contenido largo, puede tener mayor altura si la caja exterior es el scroll principal. Nunca exigir que la raíz mida exactamente el alto de la caja en ese caso. El borde inferior de la navegación inferior visible queda al final de la superficie útil en fixture corto, descontando su padding/margen legítimo y tolerancia de 2 px lógicos. No confundir un wrapper transparente con la superficie que realmente pinta el fondo; registrar cuál pinta. Comparar tamaños de controles y fuente entre dos altos con mismo ancho/escala; no deben cambiar por el alto salvo comportamiento intrínseco documentado del control.
 
-## 9. Secuencia de implementación
+Para medir rectángulos de pantalla, normalizar con la escala real de la escena (o usar offset cuando corresponda); no utilizar constantes de zoom arbitrarias. Confirmar que no hay un segmento de caja fuera de la superficie visual en fixture V1. En overflow, comprobar la capacidad real de desplazamiento por rueda/teclado y acceso al botón, y cuál elemento modifica scrollTop/Left. Cuando el navegador use scrollbar overlay, no exigir una anchura fija de scrollbar.
 
-1. Definir los parámetros y las reglas compartidas de tamaño y tema. Cubrir valores predeterminados, datos históricos y conversiones con pruebas unitarias.
-2. Aplicar las reglas en el Survey de DynamicPlugin, la copia DOM y el **Live Preview**. Verificar dimensiones, scroll y envío antes de conectar los tiradores.
-3. Implementar los tiradores, los campos **Width** y **Height**, y **Content Scale**. Verificar historial, guardado y apertura inmediata de **Run Demo**.
-4. Validar el artefacto local y el artefacto público de pruebas. Actualizar la guía de **Survey Component** con el flujo y preparar una versión de DynamicPlugin que incluya los parámetros.
+## 8. Criterios de aceptación trazables
+
+| ID | Criterio verificable | Fase principal |
+| --- | --- | --- |
+| AC-01 | Un Survey nuevo usa Auto/Auto y escala 100%; los históricos conservan min_width, tema y comportamiento Auto. | F1, F2 |
+| AC-02 | El ancho fijo llega al formulario real y permite reflow; sin overflow espurio en fixture flexible. | F1, F2 |
+| AC-03 | Un Survey corto llena la caja alta en host, raíz y superficie visible; navegación inferior al final cuando existe. Prueba con dos alturas distintas. | F1, F2 |
+| AC-04 | Con caja pequeña, todas las preguntas y botones son alcanzables; un scroll principal por eje necesario. Sin clipping ni deformación. | F1, F2 |
+| AC-05 | Los ocho tiradores actualizan en vivo el DOM y la selección antes de soltar; dimensiones y anclas coherentes con snapping. | F3 |
+| AC-06 | Inspector, Auto por eje, valores inválidos y limpieza de estilos; escala 85/110/Reset independiente. | F1, F2 |
+| AC-07 | Commit único, no-op sin entrada, Undo/Redo y cancelación restauran valores y centro originales; no escritura persistente por frame. | F3 |
+| AC-08 | Guardar/reabrir/copiar/pegar mantiene configuración; Run Demo tras el gesto usa última edición. | F3 |
+| AC-09 | Identidad del modelo y aislamiento; no reconstrucción por cambio de tamaño ni impacto sobre otros Surveys o plugin-survey. | F1–F3 |
+| AC-10 | Paridad entre canvas, Run Demo y ejecución local: medidas lógicas y comportamiento equivalente en distintos viewports. | F2 |
+| AC-11 | Respuestas, validación, página y foco preservados en cambios de viewport; Complete emite una sola respuesta; conservar contrato RT y callbacks. | F2 |
+| AC-12 | Artefacto público de pruebas usa bundle/version previstos, estilos efectivos y flujo de respuestas correcto. | F4 |
+| AC-13 | Versión y empaquetado verificados, sin rutas obsoletas/fallback inadvertido ni necesidad de CSS del editor. Release preparado; despliegue real separado si no autorizado. | F4 |
+| AC-14 | Documentación coincide con comportamiento, pruebas pertinentes pasan y no hay regresión fuera de Survey. | F5 |
+
+En AC-11, comprobar los datos y que RT mantiene su semántica actual, no imponer igualdad exacta entre dos ejecuciones ni cambiar el mecanismo de timing. El foco se conserva cuando el control sigue presente y no se solicita navegación. Las pruebas de copia DOM en modo display no sustituyen las de participante interactivo.
+
+## 9. Pruebas y comandos
+
+Usar los scripts existentes del repositorio; no instalar actualizaciones masivas para hacer pasar tests. Revisar `client/scripts/run-unit-tests.mjs`, configuración Playwright y `client/runtime-e2e/README.md` para prerrequisitos y selección de escenarios. Comandos de referencia (ejecutar desde raíz, adaptar solo argumentos a los scripts reales y reportar los efectivamente ejecutados):
+
+```sh
+npm run test:unit --prefix client
+npm run test:e2e --prefix client -- e2e/tests/survey-designer.spec.ts
+npm run test:runtime --prefix client -- runtime-e2e/scenarios/survey-sizing-runtime.spec.ts
+npm run build --workspace=jspsych-expbuilder-plugin-dynamic
+npm run lint --prefix client
+npm run build --prefix client
+```
+
+La cobertura de runtime se valida mediante `npm run check:runtime-coverage --prefix client` y el runner ya la incluye. Si se agregan escenarios, respetar el registro requerido. Usar los scripts de compilación del jspsych-bundler/root según el entorno de prueba y demostrar que se reconstruyó el artefacto local. Ejecutar pruebas server/publish existentes o nuevas por el runner del proyecto. Si existen fallos de base ajenos, reproducirlos sobre el snapshot anterior y documentarlos, sin eliminar aserciones ni ampliar tolerancias para ocultarlos. No declarar completo un criterio afectado por un fallo no resuelto.
+
+## 10. Definition of Done y auditoría
+
+La funcionalidad se considera terminada en código cuando F1–F5 están autorizadas, implementadas y auditadas, AC-01–14 se verifican en sus entornos previstos, y la documentación describe el resultado real. La disponibilidad en producción requiere autorización y verificación posterior de la release si se decidió publicarla.
+
+ChatGPT emitirá por fase un dictamen **APROBADA**, **REQUIERE CORRECCIÓN** o **BLOQUEADA POR EVIDENCIA**. El dictamen incluirá cambios frente a la última base aceptada, hallazgos con rutas/símbolos, gravedad, criterios satisfechos/no satisfechos, evidencia de pruebas y, cuando corresponda, un prompt de corrección focalizado para Codex. La auditoría estática no se presentará como ejecución propia de pruebas. El usuario decide avanzar únicamente después de la aprobación.
+
+### Prompt de arranque para Codex (únicamente F1)
+
+> Lee `docs/trialdesigner-survey-sizing-sdd.md` completo. Implementa exclusivamente F1 y sus criterios de cierre. No avances a F2 ni modifiques dependencias o publicación. Reproduce primero con SurveyJS real el caso de una pregunta y Height grande, demuestra la altura insuficiente del host/raíz, aplica la propagación de altura indicada y añade solo el CSS encapsulado que las mediciones justifiquen. Conserva Auto, Content Scale, modelo y datos existentes. Ejecuta las pruebas unitarias y de navegador aplicables; registra mediciones DOM reales, capturas antes/después, resultados y archivos cambiados en `docs/verification/survey-sizing/F1.md`. Si algún criterio no se cumple, informa el fallo y detente. No declares terminado por medir solo el marco exterior. Al finalizar, entrega el estado para auditoría externa y espera una nueva autorización del usuario.

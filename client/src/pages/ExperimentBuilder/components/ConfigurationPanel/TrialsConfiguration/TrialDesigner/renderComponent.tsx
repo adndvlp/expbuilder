@@ -22,6 +22,7 @@ const RenderComponent = ({
   shouldSkipMutation,
   onSnap,
   onGuidesChange,
+  onResizeOverlayChange,
 }: Props) => {
   const isSelected = comp.id === selectedId || selectedIds.includes(comp.id);
   const { handleComponentChange, handleDragEnd } = useComponentMutations({
@@ -47,6 +48,7 @@ const RenderComponent = ({
       onDragEnd={handleDragEnd}
       onEditTextStart={onEditTextStart}
       onGuidesChange={onGuidesChange}
+      onResizeOverlayChange={onResizeOverlayChange}
       onSelect={() => setSelectedId(comp.id)}
       onSnap={onSnap}
       setActiveDomId={setActiveDomId}

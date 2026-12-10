@@ -50,12 +50,34 @@ The build outputs:
 - `dist/index.es.js`
 - `dist/index.iife.js`
 
-## Release 1.2.0
+## Survey sizing contract
+
+`SurveyComponent` accepts `survey_width` and `survey_height` in design logical
+pixels (clamped to 280–2560 × 160–1450), independent **Auto** per axis,
+historical `min_width`, and `survey_json.contentScale` (80–120) for text and
+spacing. The shared presentation stylesheet is installed once per document and
+is scoped to hosts marked with the fixed-height attribute; each survey instance
+is isolated and the standalone `@jspsych/plugin-survey` is unaffected. With
+Auto, the survey grows naturally; with a fixed height, the visual surface
+fills the box, the bottom navigation sits at the end when the content fits and
+the participant scrolls inside when it overflows. Callbacks, responses and
+timing follow the existing contracts (unchanged by the sizing work).
+
+## Release 1.2.0 (published)
 
 SurveyComponent supports explicit `survey_width` and `survey_height` in design
 pixels and `survey_json.contentScale` for text and spacing. Existing surveys
 keep automatic dimensions and the default content scale when these values are
 absent. The release also includes the Survey fix for missing images.
+
+## Release 1.3.0 (PREPARED — NOT published)
+
+Composable survey sizing and content scale parity across the visual designer,
+the local runtime and the public artifact: live resize transaction, per-axis
+Auto, shared presentation, single-install stylesheet, manifest-based CDN
+version resolution and the versioned public test fixture. The release is
+built, packed dry-run and verified in hermetic tests; it has **not** been
+published to npm.
 
 Build the workspace from the repository root before packing the release:
 
@@ -64,6 +86,7 @@ npm run build --workspace=jspsych-expbuilder-plugin-dynamic
 npm pack --workspace=jspsych-expbuilder-plugin-dynamic
 ```
 
-Publish the package and confirm that its versioned browser bundle is available
-on unpkg before distributing an ExpBuilder build that publishes with 1.2.0.
-Republish existing experiments to apply the new version to their public HTML.
+After an authorized `npm publish`, confirm that the versioned browser bundle is
+available on unpkg before distributing an ExpBuilder build that publishes with
+1.3.0. Existing published experiments keep their historical reference; republish
+them to apply the new version to their public HTML.

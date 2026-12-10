@@ -1,0 +1,35 @@
+{
+  "preparedAt": "2026-12-09",
+  "purpose": "F4: recursos públicos versionados y verificables para la modalidad de pruebas f4-public. Se descargaron UNA vez desde unpkg (CDN autorizado); las pruebas no realizan descargas externas.",
+  "resources": [
+    {
+      "name": "jspsych-8.2.2.umd.js",
+      "url": "https://unpkg.com/jspsych@8.2.2",
+      "origin": "unpkg (CDN de npm), paquete jspsych@8.2.2",
+      "version": "8.2.2",
+      "sha256": "2862cd25d432e3d50ae403a00615ce8d49e48db090930997234f33cb9cd91e6d"
+    },
+    {
+      "name": "jspsych-8.2.2.css",
+      "url": "https://unpkg.com/jspsych@8.2.2/css/jspsych.css",
+      "origin": "unpkg (CDN de npm), paquete jspsych@8.2.2",
+      "version": "8.2.2",
+      "sha256": "80708cec0e2573cb00ca5db6760812183e75fb04f4718ce507e9295a58d2b13a"
+    },
+    {
+      "name": "plugin-survey-4.0.0.css",
+      "url": "https://unpkg.com/@jspsych/plugin-survey@4.0.0/css/survey.css",
+      "origin": "unpkg (CDN de npm), paquete @jspsych/plugin-survey@4.0.0",
+      "version": "4.0.0",
+      "sha256": "df11df1dd8988bcd8e9dcec162d7aba74419e5ef5be9146db1f815cb443f4237"
+    },
+    {
+      "name": "plugin-survey-4.0.0.umd.js",
+      "url": "https://unpkg.com/@jspsych/plugin-survey@4.0.0",
+      "origin": "unpkg (CDN de npm), paquete @jspsych/plugin-survey@4.0.0",
+      "version": "4.0.0",
+      "sha256": "3031c322a0ccbc5cbcd927ffd691c05a084d8e3391b059cf260923b874246383"
+    }
+  ],
+  "note": "Los recursos son sustituciones LOCALES del CDN dentro de las pruebas herméticas. NO declaran una verificación de una release real en unpkg (la release aún no está publicada)."
+}

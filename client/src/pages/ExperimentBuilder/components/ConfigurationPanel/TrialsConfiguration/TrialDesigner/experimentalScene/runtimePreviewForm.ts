@@ -13,6 +13,11 @@ import {
   resolveSurveyLayout,
   type SurveyLayoutConfig,
 } from "../../../../../../../../../shared/dynamic-layout/survey";
+import {
+  ensureSurveySizingStyles,
+  SURVEY_HEIGHT_ATTRIBUTE,
+  SURVEY_HEIGHT_FIXED,
+} from "../../../../../../../../../shared/dynamic-layout/surveyPresentation";
 
 export function renderPreviewInputComponent(
   container: HTMLElement,
@@ -186,6 +191,9 @@ export function renderPreviewSurveyContainer(
   config: any,
   context: RenderContext = {},
 ) {
+  // Una única hoja compartida por documento, antes de la primera instancia
+  // (§5.2 del SDD). Sin el atributo de alto fijo no aplica ninguna regla.
+  ensureSurveySizingStyles(container.ownerDocument);
   const surveyContainer = document.createElement("div");
   surveyContainer.id = "jspsych-survey-surveyjs-container";
   applyPreviewPosition(surveyContainer, config, context);
@@ -216,6 +224,13 @@ export function renderPreviewSurveyContainer(
     }
     Object.assign(surveyContainer.style, layout.containerStyle);
     Object.assign(innerContainer.style, layout.hostStyle);
+    // La hoja compartida solo actúa mientras el alto es explícito; al volver
+    // a Auto el atributo se retira y el comportamiento natural se recupera.
+    if (layout.height === null) {
+      innerContainer.removeAttribute(SURVEY_HEIGHT_ATTRIBUTE);
+    } else {
+      innerContainer.setAttribute(SURVEY_HEIGHT_ATTRIBUTE, SURVEY_HEIGHT_FIXED);
+    }
     return layout;
   };
   updateLayout(config);

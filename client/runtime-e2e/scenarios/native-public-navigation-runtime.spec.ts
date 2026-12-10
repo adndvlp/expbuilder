@@ -9,7 +9,10 @@ import type { PublicExperimentCodeOptions } from "../../src/pages/ExperimentBuil
 import { publicEventTransportCode } from "../../src/pages/ExperimentBuilder/components/Timeline/ExperimentCode/services/publicEventTransportCode";
 import { publicEventStorageCode } from "../../src/pages/ExperimentBuilder/components/Timeline/ExperimentCode/services/publicEventStorageCode";
 import { publicResponsePersistenceCode } from "../../src/pages/ExperimentBuilder/components/Timeline/ExperimentCode/services/publicResponsePersistenceCode";
-import type { JsPsych, TimelineArray, initJsPsych } from "jspsych";
+import type { JsPsych, initJsPsych } from "jspsych";
+
+/** Tipo estructural local (TimelineArray no se exporta desde jspsych). */
+type TimelineArray = Array<Record<string, unknown>>;
 
 type Row = Record<string, unknown>;
 type BrowserRuntime = {
@@ -101,7 +104,7 @@ for (const indexedDB of [true, false]) {
           on_finish(data: Row) { events.push(id); onFinish(data); },
         });
       }
-      const timeline: TimelineArray = [];
+      const timeline = [] as never[];
       navigation.attach(jsPsych, timeline);
       await jsPsych.run(timeline);
       await Promise.all(pending);

@@ -8,6 +8,7 @@ import { getApiBaseUrl } from "../../../../../../../../lib/apiBaseUrl";
 import type { UploadedFile } from "../../../../../../utils/mapFileToUrl";
 import type { CsvRow } from "../../../Csv/useCsvData";
 import { isLikertEnabled } from "../../sliderLikertConfig";
+import type { SurveyResizeOverlay } from "../surveyResizeTransaction";
 
 const API_URL = getApiBaseUrl();
 
@@ -19,6 +20,8 @@ interface Props {
   onMeasure: (id: string, metric: HtmlSceneNodeMetric) => void;
   uploadedFiles: UploadedFile[];
   csvPreviewRow?: CsvRow;
+  /** Overlay efímero del gesto F3 para este nodo (null si no hay gesto). */
+  transientSurvey?: SurveyResizeOverlay | null;
 }
 
 export default function RuntimeCopyNode({
@@ -29,6 +32,7 @@ export default function RuntimeCopyNode({
   isDomActive,
   isTextEditing,
   onMeasure,
+  transientSurvey,
 }: Props) {
   const experimentID = useExperimentID();
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -36,6 +40,10 @@ export default function RuntimeCopyNode({
     useRef<ReturnType<typeof renderRuntimeCopy>["updateSurveyLayout"]>(
       undefined,
     );
+  const transientRef = useRef(transientSurvey);
+  useLayoutEffect(() => {
+    transientRef.current = transientSurvey;
+  }, [transientSurvey]);
   const { survey_width, survey_height, min_width } =
     node.component.config ?? {};
   const isSurvey = node.type === "SurveyComponent";
@@ -48,6 +56,9 @@ export default function RuntimeCopyNode({
     () => getRuntimeRenderSignature(node),
     [node],
   );
+  // Durante el gesto la posición del centro es transitoria (snapping incluido).
+  const displayX = transientSurvey ? transientSurvey.x : node.x;
+  const displayY = transientSurvey ? transientSurvey.y : node.y;
 
   useLayoutEffect(() => {
     const host = hostRef.current!;
@@ -93,12 +104,32 @@ export default function RuntimeCopyNode({
   ]);
 
   useLayoutEffect(() => {
-    surveyLayoutRef.current?.({ survey_width, survey_height, min_width });
-  }, [survey_width, survey_height, min_width]);
+    // F3: durante el gesto, los tamaños transitorios del overlay reemplazan la
+    // configuración persistida solo para la representación; el modelo y el
+    // estado persistido no se tocan (misma instancia de SurveyModel).
+    surveyLayoutRef.current?.({
+      survey_width: transientSurvey ? transientSurvey.survey_width : survey_width,
+      survey_height: transientSurvey
+        ? transientSurvey.survey_height
+        : survey_height,
+      min_width,
+    });
+  }, [survey_width, survey_height, min_width, transientSurvey]);
 
   useEffect(() => {
     const host = hostRef.current!;
     const measure = () => {
+      const transient = transientRef.current;
+      // Con ambos ejes controlados por el gesto no se informa la medición
+      // (evita el ciclo ResizeObserver ↔ transformer). Con un eje Auto se
+      // permite: el reflow natural alimenta la selección en vivo (SDD §5.3).
+      if (
+        transient &&
+        transient.survey_width !== null &&
+        transient.survey_height !== null
+      ) {
+        return;
+      }
       const content = host.firstElementChild as HTMLElement | null;
       if (!content) return;
       const rect = content.getBoundingClientRect();
@@ -121,6 +152,24 @@ export default function RuntimeCopyNode({
     };
   }, [node.id, onMeasure, renderSignature, previewRow, uploadedFiles]);
 
+  // Al terminar el gesto, medir una vez para sincronizar métricas y selección.
+  useEffect(() => {
+    if (transientSurvey) return;
+    const host = hostRef.current;
+    const content = host?.firstElementChild as HTMLElement | null;
+    if (!content) return;
+    const frame = requestAnimationFrame(() => {
+      const rect = content.getBoundingClientRect();
+      const width = Math.ceil(
+        content.offsetWidth || content.scrollWidth || rect.width,
+      );
+      const height = Math.ceil(
+        content.offsetHeight || content.scrollHeight || rect.height,
+      );
+      if (width > 0 && height > 0) onMeasure(node.id, { width, height });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [transientSurvey, node.id, onMeasure]);
   const hideRuntimeText =
     node.type === "TextComponent" && (isSelected || isTextEditing);
   return (
@@ -128,8 +177,8 @@ export default function RuntimeCopyNode({
       data-scene-node-id={node.id}
       style={{
         position: "absolute",
-        left: node.x,
-        top: node.y,
+        left: displayX,
+        top: displayY,
         width: "max-content",
         height: "max-content",
         transform: `translate(-50%, -50%) rotate(${node.rotation}deg)`,

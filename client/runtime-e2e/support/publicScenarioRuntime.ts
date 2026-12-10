@@ -19,6 +19,7 @@ export async function publishScenarioWithPersistence(
   { apiBaseUrl, client, experimentId }: ScenarioAuthor,
   localUrl: string,
   uploadedFiles?: UploadedFile[],
+  options?: { mode?: "local-bundle" | "f4-public" },
 ) {
   const baseCode = await generateExperimentBaseCode({
     apiBaseUrl,
@@ -57,6 +58,7 @@ export async function publishScenarioWithPersistence(
     baseCode,
   });
 
+  const publishOptions = options ?? {};
   const uploads: Upload[] = [];
   await page.addInitScript(() => {
     const database = Object.assign(
@@ -118,11 +120,14 @@ export async function publishScenarioWithPersistence(
     }
     await route.fulfill({ json: receipt(body) });
   });
-  const url = await publishScenarioArtifact(
+  const { url, servedHashes } = await publishScenarioArtifact(
     page,
     experimentId,
     localUrl,
-    publicCode,
+    {
+      generatedPublicCode: publicCode,
+      mode: publishOptions.mode,
+    },
   );
-  return { url, uploads };
+  return { url, uploads, servedHashes };
 }

@@ -12,6 +12,7 @@ interface Args {
   isOpen: boolean;
   onClose: () => void;
   paste: () => boolean;
+  redo: () => boolean;
   selectAll: () => boolean;
   setContextMenu: (menu: CanvasContextMenuState | null) => void;
   setEditingTextId: (id: string | null) => void;
@@ -57,6 +58,7 @@ export function useDesignerKeyboard({
   isOpen,
   onClose,
   paste,
+  redo,
   selectAll,
   setContextMenu,
   setEditingTextId,
@@ -101,6 +103,12 @@ export function useDesignerKeyboard({
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       if (isEditorModalOpen()) return;
       if (isEditableShortcutTarget(event.target)) return;
+      const key = event.key.toLowerCase();
+      // Redo: Ctrl/Cmd+Shift+Z o Ctrl/Cmd+Y.
+      if ((key === "z" && event.shiftKey) || key === "y") {
+        if (redo()) event.preventDefault();
+        return;
+      }
       const commands: Record<string, () => boolean> = {
         a: selectAll,
         c: copy,
@@ -108,11 +116,21 @@ export function useDesignerKeyboard({
         x: cut,
         z: undo,
       };
-      if (commands[event.key.toLowerCase()]?.()) event.preventDefault();
+      if (commands[key]?.()) event.preventDefault();
     };
     document.addEventListener("keydown", handleCommand);
     return () => document.removeEventListener("keydown", handleCommand);
-  }, [copy, cut, editingTextId, isDemoRunning, isOpen, paste, selectAll, undo]);
+  }, [
+    copy,
+    cut,
+    editingTextId,
+    isDemoRunning,
+    isOpen,
+    paste,
+    redo,
+    selectAll,
+    undo,
+  ]);
 
   useEffect(() => {
     if (!isOpen || isDemoRunning || editingTextId) return;

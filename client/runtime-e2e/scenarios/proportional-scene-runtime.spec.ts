@@ -148,7 +148,7 @@ test("the real publication route produces a proportional artifact with the new p
   page,
 }) => {
   const { author, artifact, runtime } = await createWelcome(page);
-  const url = await publishScenarioArtifact(
+  const { url } = await publishScenarioArtifact(
     page,
     author.experimentId,
     artifact.experimentUrl,

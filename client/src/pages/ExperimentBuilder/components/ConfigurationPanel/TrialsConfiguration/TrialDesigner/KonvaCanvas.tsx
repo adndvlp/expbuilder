@@ -17,6 +17,7 @@ import {
   DESIGN_SIZE,
   fitScene,
 } from "../../../../../../../../shared/dynamic-layout/scene";
+import type { SurveyResizeOverlay } from "./experimentalScene/surveyResizeTransaction";
 
 // Extra canvas space (in stage coords) so Transformer handles at node edges
 // are never clipped by the canvas boundary.
@@ -65,6 +66,7 @@ type Props = {
     comp: TrialComponent,
     metrics: HtmlSceneMetrics,
     setActiveDomId: React.Dispatch<React.SetStateAction<string | null>>,
+    onResizeOverlayChange?: (overlay: SurveyResizeOverlay | null) => void,
   ) => React.ReactNode;
   previewViewport: PreviewViewport;
   appearance: ExperimentAppearance;
@@ -104,6 +106,16 @@ function KonvaCanvas({
   const [htmlSceneMetrics, setHtmlSceneMetrics] =
     React.useState<HtmlSceneMetrics>({});
   const [activeDomId, setActiveDomId] = React.useState<string | null>(null);
+  // Overlay efímero del gesto de redimensionamiento en vivo (F3): actualiza la
+  // copia DOM y la geometría sin tocar la configuración persistida ni el
+  // historial. Identidad estable para no re-renderizar por cada fotograma más
+  // allá del subárbol del canvas.
+  const [surveyResizeOverlay, setSurveyResizeOverlay] =
+    React.useState<SurveyResizeOverlay | null>(null);
+  const handleResizeOverlay = React.useCallback(
+    (overlay: SurveyResizeOverlay | null) => setSurveyResizeOverlay(overlay),
+    [],
+  );
   const editingTextComponent =
     components.find((component) => component.id === editingTextId) ?? null;
 
@@ -206,6 +218,7 @@ function KonvaCanvas({
             selectedId={selectedId}
             activeDomId={activeDomId}
             editingTextId={editingTextId}
+            surveyResizeOverlay={surveyResizeOverlay}
           />
 
           <TextEditingOverlay
@@ -268,7 +281,12 @@ function KonvaCanvas({
                   {[...components]
                     .sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0))
                     .map((comp) =>
-                      onRenderComponent(comp, htmlSceneMetrics, setActiveDomId),
+                      onRenderComponent(
+                        comp,
+                        htmlSceneMetrics,
+                        setActiveDomId,
+                        handleResizeOverlay,
+                      ),
                     )}
                   <AlignmentGuidesLayer
                     guides={activeGuides}

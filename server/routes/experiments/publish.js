@@ -20,20 +20,40 @@ import { withDbMutation } from "../../modules/session-persistence/dbQueue.js";
 
 const router = Router();
 
-function getDynamicPluginCdn() {
-  let dynamicName = "jspsych-expbuilder-plugin-dynamic";
-  let dynamicVersion = "1.2.0";
+export function getDynamicPluginCdn() {
+  const fallbackName = "jspsych-expbuilder-plugin-dynamic";
+  const fallbackVersion = "1.3.0";
+  let dynamicName = fallbackName;
+  let dynamicVersion = fallbackVersion;
   try {
     const dynamicPkgPath = path.resolve(
       __dirname,
       "dynamicplugin/package.json",
     );
     const dynamicPkg = JSON.parse(fs.readFileSync(dynamicPkgPath, "utf8"));
+    // H-01/H-07 (F4-r2/r3): validación SEMÁNTICA completa del manifiesto.
+    // La versión se valida con la política del proyecto: releases ESTABLES
+    // major.minor.patch, CADENA COMPLETA, sin ceros iniciales, espacios,
+    // saltos de línea, sufijos ni caracteres adicionales. Un manifiesto
+    // inválido conserva el fallback completo con aviso; nunca se construye
+    // una URL parcial.
+    const STABLE_RELEASE_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+    const isSemanticManifest =
+      dynamicPkg !== null &&
+      typeof dynamicPkg === "object" &&
+      !Array.isArray(dynamicPkg) &&
+      typeof dynamicPkg.name === "string" &&
+      dynamicPkg.name === fallbackName &&
+      typeof dynamicPkg.version === "string" &&
+      STABLE_RELEASE_RE.test(dynamicPkg.version);
+    if (!isSemanticManifest) {
+      throw new Error("invalid dynamicplugin manifest");
+    }
     dynamicName = dynamicPkg.name;
     dynamicVersion = dynamicPkg.version;
   } catch {
     console.warn(
-      "dynamicplugin/package.json not found, using hardcoded CDN fallback",
+      "dynamicplugin/package.json missing or invalid, using hardcoded CDN fallback",
     );
   }
   return `https://unpkg.com/${dynamicName}@${dynamicVersion}/dist/index.iife.js`;

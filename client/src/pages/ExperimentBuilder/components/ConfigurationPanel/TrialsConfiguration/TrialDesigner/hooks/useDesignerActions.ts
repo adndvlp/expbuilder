@@ -12,6 +12,7 @@ import type { CanvasGuide, SnapBox } from "../editorGuides";
 import type { SnapNodeContext } from "../snapKonvaNode";
 import { useDesignerSnapping } from "./useDesignerSnapping";
 import type { HtmlSceneMetrics } from "../experimentalScene/sceneModel";
+import type { SurveyResizeOverlay } from "../experimentalScene/surveyResizeTransaction";
 import { getDefaultConfig } from "../utils/getDefaultConfig";
 import renderComponent from "../renderComponent";
 import handleDrop from "../useHandleDrop";
@@ -107,6 +108,7 @@ export function useDesignerActions(args: Args) {
     component: TrialComponent,
     htmlSceneMetrics: HtmlSceneMetrics,
     setActiveDomId?: React.Dispatch<React.SetStateAction<string | null>>,
+    onResizeOverlayChange?: (overlay: SurveyResizeOverlay | null) => void,
   ) =>
     renderComponent({
       comp: component,
@@ -126,6 +128,7 @@ export function useDesignerActions(args: Args) {
       onEditTextStart: args.setEditingTextId,
       onRecordHistory: snapping.recordHistory,
       shouldSkipMutation: snapping.shouldSkipMutation,
+      onResizeOverlayChange,
       onSnap: (box: SnapBox, context?: SnapNodeContext) =>
         snapping.snap(box, context, htmlSceneMetrics),
       onGuidesChange: args.setActiveGuides,

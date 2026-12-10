@@ -12,6 +12,11 @@ import {
   resolveSurveyDefinition,
   resolveSurveyLayout,
 } from "../../../shared/dynamic-layout/survey";
+import {
+  ensureSurveySizingStyles,
+  SURVEY_HEIGHT_ATTRIBUTE,
+  SURVEY_HEIGHT_FIXED,
+} from "../../../shared/dynamic-layout/surveyPresentation";
 
 var version = "4.0.0";
 
@@ -201,6 +206,14 @@ class SurveyjsComponent {
     surveyHost.classList.add("jspsych-survey-container");
     surveyHost.style.textAlign = "initial";
     Object.assign(surveyHost.style, layout.hostStyle);
+    // F2: misma política visual validada en F1 para el diseñador (§5.2 del SDD).
+    // Una única hoja compartida por documento, instalada antes del primer
+    // render de SurveyJS; el atributo activa las reglas de alto fijo
+    // exclusivamente cuando Height es explícito (Auto no lo asigna).
+    ensureSurveySizingStyles(surveyHost.ownerDocument);
+    if (layout.height !== null) {
+      surveyHost.setAttribute(SURVEY_HEIGHT_ATTRIBUTE, SURVEY_HEIGHT_FIXED);
+    }
     surveyContainer.appendChild(surveyHost);
     this.survey.render(surveyHost);
     if (this.timing) {

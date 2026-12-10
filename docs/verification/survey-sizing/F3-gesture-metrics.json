@@ -1,0 +1,948 @@
+{
+  "limits": {
+    "fixture": "survey-1 single question, scene 2560x1450",
+    "sceneScale": 0.296875,
+    "sceneRotationUnits": "Grados (Group.rotation); radianes (boxes de Konva)",
+    "saveCountDuringGesture": 0,
+    "minWidthDuring": {
+      "box": {
+        "offsetW": 280,
+        "offsetH": 256,
+        "clientW": 280,
+        "clientH": 256,
+        "scrollW": 280,
+        "scrollH": 256,
+        "scrollTop": 0
+      },
+      "host": {
+        "offsetW": 280,
+        "offsetH": 256,
+        "height": "",
+        "minHeight": "",
+        "boxSizing": "",
+        "minWidth": "0px",
+        "attribute": null
+      },
+      "root": {
+        "offsetW": 280,
+        "offsetH": 256,
+        "classes": [
+          "sd-root-modern",
+          "sd-progress--pages",
+          "sd-root-modern--mobile",
+          "sd-root-modern--full-container"
+        ],
+        "background": "rgb(243, 243, 243)",
+        "overflowY": "auto",
+        "scrollW": 280,
+        "scrollH": 256
+      },
+      "selection": {
+        "logicalWidth": 280,
+        "logicalHeight": 256,
+        "x": 1270,
+        "y": 725
+      },
+      "persistedConfig": {
+        "width": "300",
+        "height": ""
+      }
+    },
+    "minWidthCommitted": {
+      "box": {
+        "offsetW": 280,
+        "offsetH": 256,
+        "clientW": 280,
+        "clientH": 256,
+        "scrollW": 280,
+        "scrollH": 256,
+        "scrollTop": 0
+      },
+      "host": {
+        "offsetW": 280,
+        "offsetH": 256,
+        "height": "",
+        "minHeight": "",
+        "boxSizing": "",
+        "minWidth": "0px",
+        "attribute": null
+      },
+      "root": {
+        "offsetW": 280,
+        "offsetH": 256,
+        "classes": [
+          "sd-root-modern",
+          "sd-progress--pages",
+          "sd-root-modern--mobile",
+          "sd-root-modern--full-container"
+        ],
+        "background": "rgb(243, 243, 243)",
+        "overflowY": "auto",
+        "scrollW": 280,
+        "scrollH": 256
+      },
+      "selection": {
+        "logicalWidth": 280,
+        "logicalHeight": 256,
+        "x": 1280,
+        "y": 725
+      },
+      "persistedConfig": {
+        "width": "280",
+        "height": ""
+      }
+    },
+    "maxWidthDuring": {
+      "box": {
+        "offsetW": 2560,
+        "offsetH": 328,
+        "clientW": 2560,
+        "clientH": 328,
+        "scrollW": 2560,
+        "scrollH": 328,
+        "scrollTop": 0
+      },
+      "host": {
+        "offsetW": 2560,
+        "offsetH": 328,
+        "height": "",
+        "minHeight": "",
+        "boxSizing": "",
+        "minWidth": "0px",
+        "attribute": null
+      },
+      "root": {
+        "offsetW": 2560,
+        "offsetH": 328,
+        "classes": [
+          "sd-root-modern",
+          "sd-progress--pages",
+          "sd-root-modern--full-container"
+        ],
+        "background": "rgb(243, 243, 243)",
+        "overflowY": "auto",
+        "scrollW": 2560,
+        "scrollH": 328
+      },
+      "selection": {
+        "logicalWidth": 2560,
+        "logicalHeight": 328,
+        "x": 718,
+        "y": 725
+      },
+      "persistedConfig": {
+        "width": "2000",
+        "height": ""
+      }
+    },
+    "maxWidthCommitted": {
+      "box": {
+        "offsetW": 2560,
+        "offsetH": 328,
+        "clientW": 2560,
+        "clientH": 328,
+        "scrollW": 2560,
+        "scrollH": 328,
+        "scrollTop": 0
+      },
+      "host": {
+        "offsetW": 2560,
+        "offsetH": 328,
+        "height": "",
+        "minHeight": "",
+        "boxSizing": "",
+        "minWidth": "0px",
+        "attribute": null
+      },
+      "root": {
+        "offsetW": 2560,
+        "offsetH": 328,
+        "classes": [
+          "sd-root-modern",
+          "sd-progress--pages",
+          "sd-root-modern--full-container"
+        ],
+        "background": "rgb(243, 243, 243)",
+        "overflowY": "auto",
+        "scrollW": 2560,
+        "scrollH": 328
+      },
+      "selection": {
+        "logicalWidth": 2560,
+        "logicalHeight": 328,
+        "x": 718,
+        "y": 725
+      },
+      "persistedConfig": {
+        "width": "2560",
+        "height": ""
+      }
+    },
+    "minHeightDuring": {
+      "box": {
+        "offsetW": 760,
+        "offsetH": 160,
+        "clientW": 760,
+        "clientH": 160,
+        "scrollW": 760,
+        "scrollH": 160,
+        "scrollTop": 0
+      },
+      "host": {
+        "offsetW": 760,
+        "offsetH": 160,
+        "height": "100%",
+        "minHeight": "0px",
+        "boxSizing": "border-box",
+        "minWidth": "0px",
+        "attribute": "fixed"
+      },
+      "root": {
+        "offsetW": 760,
+        "offsetH": 160,
+        "classes": [
+          "sd-root-modern",
+          "sd-progress--pages",
+          "sd-root-modern--full-container"
+        ],
+        "background": "rgb(243, 243, 243)",
+        "overflowY": "auto",
+        "scrollW": 760,
+        "scrollH": 160
+      },
+      "selection": {
+        "logicalWidth": 760,
+        "logicalHeight": 160,
+        "x": 438,
+        "y": 655
+      },
+      "persistedConfig": {
+        "width": "760",
+        "height": "300"
+      }
+    },
+    "minHeightCommitted": {
+      "box": {
+        "offsetW": 760,
+        "offsetH": 160,
+        "clientW": 760,
+        "clientH": 160,
+        "scrollW": 760,
+        "scrollH": 160,
+        "scrollTop": 0
+      },
+      "host": {
+        "offsetW": 760,
+        "offsetH": 160,
+        "height": "100%",
+        "minHeight": "0px",
+        "boxSizing": "border-box",
+        "minWidth": "0px",
+        "attribute": "fixed"
+      },
+      "root": {
+        "offsetW": 760,
+        "offsetH": 160,
+        "classes": [
+          "sd-root-modern",
+          "sd-progress--pages",
+          "sd-root-modern--full-container"
+        ],
+        "background": "rgb(243, 243, 243)",
+        "overflowY": "auto",
+        "scrollW": 760,
+        "scrollH": 160
+      },
+      "selection": {
+        "logicalWidth": 760,
+        "logicalHeight": 160,
+        "x": 438,
+        "y": 645
+      },
+      "persistedConfig": {
+        "width": "760",
+        "height": "160"
+      }
+    },
+    "maxHeightDuring": {
+      "box": {
+        "offsetW": 760,
+        "offsetH": 1450,
+        "clientW": 760,
+        "clientH": 1450,
+        "scrollW": 760,
+        "scrollH": 1450,
+        "scrollTop": 0
+      },
+      "host": {
+        "offsetW": 760,
+        "offsetH": 1450,
+        "height": "100%",
+        "minHeight": "0px",
+        "boxSizing": "border-box",
+        "minWidth": "0px",
+        "attribute": "fixed"
+      },
+      "root": {
+        "offsetW": 760,
+        "offsetH": 1450,
+        "classes": [
+          "sd-root-modern",
+          "sd-progress--pages",
+          "sd-root-modern--full-container"
+        ],
+        "background": "rgb(243, 243, 243)",
+        "overflowY": "auto",
+        "scrollW": 760,
+        "scrollH": 1450
+      },
+      "selection": {
+        "logicalWidth": 760,
+        "logicalHeight": 1450,
+        "x": 438,
+        "y": 750
+      },
+      "persistedConfig": {
+        "width": "760",
+        "height": "1400"
+      }
+    },
+    "maxHeightCommitted": {
+      "box": {
+        "offsetW": 760,
+        "offsetH": 1450,
+        "clientW": 760,
+        "clientH": 1450,
+        "scrollW": 760,
+        "scrollH": 1450,
+        "scrollTop": 0
+      },
+      "host": {
+        "offsetW": 760,
+        "offsetH": 1450,
+        "height": "100%",
+        "minHeight": "0px",
+        "boxSizing": "border-box",
+        "minWidth": "0px",
+        "attribute": "fixed"
+      },
+      "root": {
+        "offsetW": 760,
+        "offsetH": 1450,
+        "classes": [
+          "sd-root-modern",
+          "sd-progress--pages",
+          "sd-root-modern--full-container"
+        ],
+        "background": "rgb(243, 243, 243)",
+        "overflowY": "auto",
+        "scrollW": 760,
+        "scrollH": 1450
+      },
+      "selection": {
+        "logicalWidth": 760,
+        "logicalHeight": 1450,
+        "x": 438,
+        "y": 750
+      },
+      "persistedConfig": {
+        "width": "760",
+        "height": "1450"
+      }
+    },
+    "history": {
+      "undoRestoresHeightTo": 1400,
+      "redoRestoresHeightTo": 1450
+    },
+    "saveCountAfterCommits": 7,
+    "rotationDegrees": 0
+  },
+  "updatedAt": "2026-12-10T04:17:32.626Z",
+  "rotated": {
+    "middle-right": {
+      "before": {
+        "offsetW": 760,
+        "offsetH": 520,
+        "clientW": 760,
+        "clientH": 520,
+        "scrollW": 760,
+        "scrollH": 520,
+        "scrollTop": 0
+      },
+      "committed": {
+        "offsetW": 911,
+        "offsetH": 520,
+        "clientW": 911,
+        "clientH": 520,
+        "scrollW": 911,
+        "scrollH": 520,
+        "scrollTop": 0
+      },
+      "beforePoint": {
+        "x": 448.5850730994661,
+        "y": 154.0508782286669
+      },
+      "duringPoint": {
+        "x": 448.5850730994662,
+        "y": 154.05087822866707
+      },
+      "afterPoint": {
+        "x": 448.58507309946623,
+        "y": 154.05087822866707
+      },
+      "rotation": 90.31032899015838
+    },
+    "middle-left": {
+      "before": {
+        "offsetW": 911,
+        "offsetH": 520,
+        "clientW": 911,
+        "clientH": 520,
+        "scrollW": 911,
+        "scrollH": 520,
+        "scrollTop": 0
+      },
+      "committed": {
+        "offsetW": 760,
+        "offsetH": 520,
+        "clientW": 760,
+        "clientH": 520,
+        "scrollW": 760,
+        "scrollH": 520,
+        "scrollTop": 0
+      },
+      "beforePoint": {
+        "x": 447.1202351040216,
+        "y": 424.500036245313
+      },
+      "duringPoint": {
+        "x": 447.12023510402184,
+        "y": 424.5000362453127
+      },
+      "afterPoint": {
+        "x": 447.12023510402184,
+        "y": 424.50003624531274
+      },
+      "rotation": 90.31032899015838
+    },
+    "top-center": {
+      "before": {
+        "offsetW": 760,
+        "offsetH": 520,
+        "clientW": 760,
+        "clientH": 520,
+        "scrollW": 760,
+        "scrollH": 520,
+        "scrollTop": 0
+      },
+      "committed": {
+        "offsetW": 760,
+        "offsetH": 372,
+        "clientW": 760,
+        "clientH": 372,
+        "scrollW": 760,
+        "scrollH": 372,
+        "scrollTop": 0
+      },
+      "beforePoint": {
+        "x": 370.5448864255817,
+        "y": 311.2711252407671
+      },
+      "duringPoint": {
+        "x": 370.5448864255814,
+        "y": 311.271125240767
+      },
+      "afterPoint": {
+        "x": 370.5448864255813,
+        "y": 311.271125240767
+      },
+      "rotation": 90.31032899015838
+    },
+    "bottom-right": {
+      "before": {
+        "offsetW": 760,
+        "offsetH": 372,
+        "clientW": 760,
+        "clientH": 372,
+        "scrollW": 760,
+        "scrollH": 372,
+        "scrollTop": 0
+      },
+      "committed": {
+        "offsetW": 858,
+        "offsetH": 469,
+        "clientW": 858,
+        "clientH": 469,
+        "scrollW": 858,
+        "scrollH": 469,
+        "scrollTop": 0
+      },
+      "beforePoint": {
+        "x": 481.5917856796551,
+        "y": 199.05843554590408
+      },
+      "duringPoint": {
+        "x": 481.5917856796551,
+        "y": 199.0584355459041
+      },
+      "afterPoint": {
+        "x": 481.59178567965523,
+        "y": 199.05843554590408
+      },
+      "rotation": 90.31032899015838
+    }
+  },
+  "reflow": {
+    "before": {
+      "offsetW": 900,
+      "offsetH": 1208,
+      "clientW": 900,
+      "clientH": 1208,
+      "scrollW": 900,
+      "scrollH": 1208,
+      "scrollTop": 0
+    },
+    "during": {
+      "offsetW": 563,
+      "offsetH": 936,
+      "clientW": 563,
+      "clientH": 936,
+      "scrollW": 563,
+      "scrollH": 936,
+      "scrollTop": 0
+    },
+    "committed": {
+      "offsetW": 563,
+      "offsetH": 936,
+      "clientW": 563,
+      "clientH": 936,
+      "scrollW": 563,
+      "scrollH": 936,
+      "scrollTop": 0
+    },
+    "beforeCenterY": 725,
+    "duringCenterY": 724.9999999999998,
+    "afterCenterY": 725,
+    "domCenterBefore": 462,
+    "domCenterDuring": 462,
+    "diagonal": {
+      "before": {
+        "offsetW": 900,
+        "offsetH": 1208,
+        "clientW": 900,
+        "clientH": 1208,
+        "scrollW": 900,
+        "scrollH": 1208,
+        "scrollTop": 0
+      },
+      "during": {
+        "offsetW": 563,
+        "offsetH": 936,
+        "clientW": 563,
+        "clientH": 936,
+        "scrollW": 563,
+        "scrollH": 936,
+        "scrollTop": 0
+      },
+      "committed": {
+        "offsetW": 479,
+        "offsetH": 936,
+        "clientW": 479,
+        "clientH": 936,
+        "scrollW": 479,
+        "scrollH": 936,
+        "scrollTop": 0
+      },
+      "heightAuto": true,
+      "framesDuringGesture": [
+        {
+          "step": 1,
+          "box": {
+            "offsetW": 833,
+            "offsetH": 1208,
+            "clientW": 833,
+            "clientH": 1208,
+            "scrollW": 833,
+            "scrollH": 1208,
+            "scrollTop": 0
+          },
+          "host": {
+            "offsetW": 833,
+            "offsetH": 1208,
+            "height": "",
+            "minHeight": "",
+            "boxSizing": "",
+            "minWidth": "0px",
+            "attribute": null
+          },
+          "root": {
+            "offsetW": 833,
+            "offsetH": 1208,
+            "classes": [
+              "sd-root-modern",
+              "sd-progress--pages",
+              "sd-root-modern--full-container"
+            ],
+            "background": "rgb(243, 243, 243)",
+            "overflowY": "auto",
+            "scrollW": 833,
+            "scrollH": 1208
+          },
+          "selection": {
+            "logicalWidth": 833,
+            "logicalHeight": 1208,
+            "x": 1246,
+            "y": 725
+          },
+          "rootCoversHost": true,
+          "centerY": 724.9999999999999,
+          "domCenterY": 462,
+          "persistedWidth": "900",
+          "persistedHeight": ""
+        },
+        {
+          "step": 2,
+          "box": {
+            "offsetW": 765,
+            "offsetH": 1208,
+            "clientW": 765,
+            "clientH": 1208,
+            "scrollW": 765,
+            "scrollH": 1208,
+            "scrollTop": 0
+          },
+          "host": {
+            "offsetW": 765,
+            "offsetH": 1208,
+            "height": "",
+            "minHeight": "",
+            "boxSizing": "",
+            "minWidth": "0px",
+            "attribute": null
+          },
+          "root": {
+            "offsetW": 765,
+            "offsetH": 1208,
+            "classes": [
+              "sd-root-modern",
+              "sd-progress--pages",
+              "sd-root-modern--full-container"
+            ],
+            "background": "rgb(243, 243, 243)",
+            "overflowY": "auto",
+            "scrollW": 765,
+            "scrollH": 1208
+          },
+          "selection": {
+            "logicalWidth": 765,
+            "logicalHeight": 1208,
+            "x": 1213,
+            "y": 725
+          },
+          "rootCoversHost": true,
+          "centerY": 725,
+          "domCenterY": 462,
+          "persistedWidth": "900",
+          "persistedHeight": ""
+        },
+        {
+          "step": 3,
+          "box": {
+            "offsetW": 698,
+            "offsetH": 1208,
+            "clientW": 698,
+            "clientH": 1208,
+            "scrollW": 698,
+            "scrollH": 1208,
+            "scrollTop": 0
+          },
+          "host": {
+            "offsetW": 698,
+            "offsetH": 1208,
+            "height": "",
+            "minHeight": "",
+            "boxSizing": "",
+            "minWidth": "0px",
+            "attribute": null
+          },
+          "root": {
+            "offsetW": 698,
+            "offsetH": 1208,
+            "classes": [
+              "sd-root-modern",
+              "sd-progress--pages",
+              "sd-root-modern--full-container"
+            ],
+            "background": "rgb(243, 243, 243)",
+            "overflowY": "auto",
+            "scrollW": 698,
+            "scrollH": 1208
+          },
+          "selection": {
+            "logicalWidth": 698,
+            "logicalHeight": 1208,
+            "x": 1179,
+            "y": 725
+          },
+          "rootCoversHost": true,
+          "centerY": 724.9999999999999,
+          "domCenterY": 462,
+          "persistedWidth": "900",
+          "persistedHeight": ""
+        },
+        {
+          "step": 4,
+          "box": {
+            "offsetW": 631,
+            "offsetH": 1208,
+            "clientW": 631,
+            "clientH": 1208,
+            "scrollW": 631,
+            "scrollH": 1208,
+            "scrollTop": 0
+          },
+          "host": {
+            "offsetW": 631,
+            "offsetH": 1208,
+            "height": "",
+            "minHeight": "",
+            "boxSizing": "",
+            "minWidth": "0px",
+            "attribute": null
+          },
+          "root": {
+            "offsetW": 631,
+            "offsetH": 1208,
+            "classes": [
+              "sd-root-modern",
+              "sd-progress--pages",
+              "sd-root-modern--full-container"
+            ],
+            "background": "rgb(243, 243, 243)",
+            "overflowY": "auto",
+            "scrollW": 631,
+            "scrollH": 1208
+          },
+          "selection": {
+            "logicalWidth": 631,
+            "logicalHeight": 1208,
+            "x": 1145,
+            "y": 725
+          },
+          "rootCoversHost": true,
+          "centerY": 724.9999999999999,
+          "domCenterY": 462,
+          "persistedWidth": "900",
+          "persistedHeight": ""
+        },
+        {
+          "step": 5,
+          "box": {
+            "offsetW": 563,
+            "offsetH": 936,
+            "clientW": 563,
+            "clientH": 936,
+            "scrollW": 563,
+            "scrollH": 936,
+            "scrollTop": 0
+          },
+          "host": {
+            "offsetW": 563,
+            "offsetH": 936,
+            "height": "",
+            "minHeight": "",
+            "boxSizing": "",
+            "minWidth": "0px",
+            "attribute": null
+          },
+          "root": {
+            "offsetW": 563,
+            "offsetH": 936,
+            "classes": [
+              "sd-root-modern",
+              "sd-progress--pages",
+              "sd-root-modern--mobile",
+              "sd-root-modern--full-container"
+            ],
+            "background": "rgb(243, 243, 243)",
+            "overflowY": "auto",
+            "scrollW": 563,
+            "scrollH": 936
+          },
+          "selection": {
+            "logicalWidth": 563,
+            "logicalHeight": 936,
+            "x": 1112,
+            "y": 725
+          },
+          "rootCoversHost": true,
+          "centerY": 724.9999999999999,
+          "domCenterY": 462,
+          "persistedWidth": "900",
+          "persistedHeight": ""
+        }
+      ],
+      "framesAfterReflow": [
+        {
+          "move": 1,
+          "box": {
+            "offsetW": 479,
+            "offsetH": 936,
+            "clientW": 479,
+            "clientH": 936,
+            "scrollW": 479,
+            "scrollH": 936,
+            "scrollTop": 0
+          },
+          "host": {
+            "offsetW": 479,
+            "offsetH": 936,
+            "height": "",
+            "minHeight": "",
+            "boxSizing": "",
+            "minWidth": "0px",
+            "attribute": null
+          },
+          "root": {
+            "offsetW": 479,
+            "offsetH": 936,
+            "classes": [
+              "sd-root-modern",
+              "sd-progress--pages",
+              "sd-root-modern--mobile",
+              "sd-root-modern--full-container"
+            ],
+            "background": "rgb(243, 243, 243)",
+            "overflowY": "auto",
+            "scrollW": 479,
+            "scrollH": 936
+          },
+          "selection": {
+            "logicalWidth": 479,
+            "logicalHeight": 936,
+            "x": 1069,
+            "y": 725
+          },
+          "rootCoversHost": true,
+          "centerY": 724.9999999999997,
+          "domCenterY": 462,
+          "persistedWidth": "900",
+          "persistedHeight": ""
+        },
+        {
+          "move": 2,
+          "box": {
+            "offsetW": 395,
+            "offsetH": 936,
+            "clientW": 395,
+            "clientH": 936,
+            "scrollW": 395,
+            "scrollH": 936,
+            "scrollTop": 0
+          },
+          "host": {
+            "offsetW": 395,
+            "offsetH": 936,
+            "height": "",
+            "minHeight": "",
+            "boxSizing": "",
+            "minWidth": "0px",
+            "attribute": null
+          },
+          "root": {
+            "offsetW": 395,
+            "offsetH": 936,
+            "classes": [
+              "sd-root-modern",
+              "sd-progress--pages",
+              "sd-root-modern--mobile",
+              "sd-root-modern--full-container"
+            ],
+            "background": "rgb(243, 243, 243)",
+            "overflowY": "auto",
+            "scrollW": 395,
+            "scrollH": 936
+          },
+          "selection": {
+            "logicalWidth": 395,
+            "logicalHeight": 936,
+            "x": 1027,
+            "y": 725
+          },
+          "rootCoversHost": true,
+          "centerY": 724.9999999999998,
+          "domCenterY": 462,
+          "persistedWidth": "900",
+          "persistedHeight": ""
+        },
+        {
+          "move": 3,
+          "box": {
+            "offsetW": 310,
+            "offsetH": 936,
+            "clientW": 310,
+            "clientH": 936,
+            "scrollW": 310,
+            "scrollH": 936,
+            "scrollTop": 0
+          },
+          "host": {
+            "offsetW": 310,
+            "offsetH": 936,
+            "height": "",
+            "minHeight": "",
+            "boxSizing": "",
+            "minWidth": "0px",
+            "attribute": null
+          },
+          "root": {
+            "offsetW": 310,
+            "offsetH": 936,
+            "classes": [
+              "sd-root-modern",
+              "sd-progress--pages",
+              "sd-root-modern--mobile",
+              "sd-root-modern--full-container"
+            ],
+            "background": "rgb(243, 243, 243)",
+            "overflowY": "auto",
+            "scrollW": 310,
+            "scrollH": 936
+          },
+          "selection": {
+            "logicalWidth": 310,
+            "logicalHeight": 936,
+            "x": 985,
+            "y": 725
+          },
+          "rootCoversHost": true,
+          "centerY": 724.9999999999997,
+          "domCenterY": 462,
+          "persistedWidth": "900",
+          "persistedHeight": ""
+        }
+      ],
+      "centers": {
+        "before": 725,
+        "during": [
+          724.9999999999999,
+          725,
+          724.9999999999999,
+          724.9999999999999,
+          724.9999999999999
+        ],
+        "after": 725,
+        "undo": 725,
+        "redo": 725
+      }
+    }
+  },
+  "rotation": {
+    "rot90": 90.3737177388259,
+    "rot180": -169.3616879458485,
+    "resizedWidth": 619,
+    "persistedRotationAfterRedo": -169.3616879458485,
+    "domRotationAfterReopen": -169,
+    "saveCountDelta": 4
+  }
+}

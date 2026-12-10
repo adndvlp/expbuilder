@@ -10,12 +10,14 @@ type Props = {
   state: CanvasContextMenuState | null;
   canCopy: boolean;
   canPaste: boolean;
+  canRedo: boolean;
   canUndo: boolean;
   hasComponents: boolean;
   onCopy: () => void;
   onCut: () => void;
   onPaste: () => void;
   onDelete: () => void;
+  onRedo: () => void;
   onSelectAll: () => void;
   onUndo: () => void;
   onClose: () => void;
@@ -85,12 +87,14 @@ export default function CanvasContextMenu({
   state,
   canCopy,
   canPaste,
+  canRedo,
   canUndo,
   hasComponents,
   onCopy,
   onCut,
   onPaste,
   onDelete,
+  onRedo,
   onSelectAll,
   onUndo,
   onClose,
@@ -157,6 +161,12 @@ export default function CanvasContextMenu({
         shortcut="Ctrl+Z"
         disabled={!canUndo}
         onClick={() => runAction(onUndo)}
+      />
+      <MenuItem
+        label="Redo"
+        shortcut="Ctrl+Shift+Z"
+        disabled={!canRedo}
+        onClick={() => runAction(onRedo)}
       />
       <div
         style={{

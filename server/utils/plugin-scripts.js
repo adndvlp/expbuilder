@@ -142,7 +142,11 @@ export function getPluginScripts(pluginNames) {
     scriptUrls.unshift(WEBGAZER_JS_URL);
   }
 
-  return { scriptUrls, styleUrls };
+  // Un experimento puede combinar plugin-dynamic y plugin-survey: ambos piden
+  // la MISMA hoja de estilos de survey; debe inyectarse UNA sola vez (F4).
+  const uniqueStyleUrls = [...new Set(styleUrls)];
+
+  return { scriptUrls, styleUrls: uniqueStyleUrls };
 }
 
 /**

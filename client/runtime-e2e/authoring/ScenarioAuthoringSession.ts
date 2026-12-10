@@ -7,7 +7,12 @@ import type { ExperimentGraphSnapshot } from "../../src/pages/ExperimentBuilder/
 function emptyGraph(): ExperimentGraphSnapshot {
   return {
     revision: "not-persisted",
-    root: { scopeId: null, parentScopeId: null, items: [] },
+    root: {
+      scopeId: null,
+      parentScopeId: null,
+      entryItemId: null,
+      items: [],
+    },
     scopes: {},
     edges: [],
     diagnostics: [],
