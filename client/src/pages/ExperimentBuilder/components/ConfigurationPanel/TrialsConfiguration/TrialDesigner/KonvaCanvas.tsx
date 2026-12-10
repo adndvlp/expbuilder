@@ -19,17 +19,11 @@ import {
 } from "../../../../../../../../shared/dynamic-layout/scene";
 import type { SurveyResizeOverlay } from "./experimentalScene/surveyResizeTransaction";
 
-// Extra canvas space (in stage coords) so Transformer handles at node edges
-// are never clipped by the canvas boundary.
-export const HANDLE_PAD = 10;
-
-export type CanvasContextMenuRequest = {
-  clientX: number;
-  clientY: number;
-  canvasX: number;
-  canvasY: number;
-  componentId: string | null;
-};
+import {
+  HANDLE_PAD,
+  type CanvasContextMenuRequest,
+} from "./KonvaCanvas/constants";
+export { HANDLE_PAD, type CanvasContextMenuRequest } from "./KonvaCanvas/constants";
 
 type Props = {
   onCanvasPointerDown?: (

@@ -354,10 +354,10 @@
       "undoRestoresHeightTo": 1400,
       "redoRestoresHeightTo": 1450
     },
-    "saveCountAfterCommits": 7,
+    "saveCountAfterCommits": 6,
     "rotationDegrees": 0
   },
-  "updatedAt": "2026-12-10T04:17:32.626Z",
+  "updatedAt": "2026-12-10T07:51:19.104Z",
   "rotated": {
     "middle-right": {
       "before": {

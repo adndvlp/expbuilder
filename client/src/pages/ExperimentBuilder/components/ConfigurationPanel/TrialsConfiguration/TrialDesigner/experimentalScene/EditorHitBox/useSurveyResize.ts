@@ -6,12 +6,12 @@ import { snapKonvaNode } from "../../snapKonvaNode";
 import type { HtmlSceneNode, HtmlSceneNodeMetric } from "../sceneModel";
 import {
   captureGestureSnapshot,
-  computeGestureFrame,
   rawAxisChanged,
   resolveAxisValue,
   resolveGestureAxes,
   type GestureSnapshot,
 } from "../surveyResizeTransaction";
+import { publishResizeFrame } from "./useSurveyResize/publishFrame";
 import type { EditorHitBoxProps } from "./types";
 
 /**
@@ -149,57 +149,23 @@ export function useSurveyResize(
     if (!isSurvey) return;
     if (rafRef.current !== null) return;
     rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = null;
-      const snapshot = snapshotRef.current;
-      const group = groupRef.current;
-      if (!snapshot || !group || cancelled.current || closedRef.current) return;
-      const frame = computeGestureFrame(
-        snapshot,
-        group.scaleX(),
-        group.scaleY(),
-        previewViewport ?? { width: 2560, height: 1450 },
-      );
-      // Guías de snapping en vivo sin mover el nodo: aplicar la corrección de
-      // posición en cada fotograma pelearía con el transformador de Konva y
-      // acumularía deriva. La posición transitoria es la de Konva (el borde
-      // opuesto lo fija boundBoxFunc) y el snap se aplica al confirmar.
-      const snapResult = onSnap?.(
-        {
-          id: shapeProps.id,
-          x: group.x(),
-          y: group.y(),
-          width: frame.width ?? snapshot.startWidth,
-          height: frame.height ?? snapshot.startHeight,
-          rotation: group.rotation(),
-        },
-        { node: group, interaction: "transform" },
-      );
-      onGuidesChange?.(snapResult?.guides ?? []);
-      ownsOverlayRef.current = true;
-      // H-15: publicar los ejes EFECTIVAMENTE modificados (no los habilitados
-      // por el tirador): un tirador diagonal que solo cambia el ancho deja el
-      // alto Auto libre para refluir y medirse.
-      const effective = {
-        horizontal: frame.width !== null,
-        vertical: frame.height !== null,
-      };
-      if (
-        effective.horizontal !== lastEffectiveRef.current.horizontal ||
-        effective.vertical !== lastEffectiveRef.current.vertical
-      ) {
-        lastEffectiveRef.current = effective;
-        onEffectiveAxesChange?.(effective);
-      }
-      onResizeOverlayChange?.({
-        componentId: shapeProps.id,
-        x: group.x(),
-        y: group.y(),
-        survey_width: frame.overlayWidth,
-        survey_height: frame.overlayHeight,
+      publishResizeFrame({
+        rafRef,
+        snapshotRef,
+        groupRef,
+        shapeProps,
+        previewViewport,
+        onSnap,
+        onGuidesChange,
+        onResizeOverlayChange,
+        ownsOverlayRef,
+        cancelled,
+        closedRef,
+        lastEffectiveRef,
+        onEffectiveAxesChange,
       });
     });
   };
-
   /** Confirmación final: el último cálculo válido, en una sola operación. */
   const end = (box: HtmlSceneNodeMetric) => {
     if (!isSurvey) return;

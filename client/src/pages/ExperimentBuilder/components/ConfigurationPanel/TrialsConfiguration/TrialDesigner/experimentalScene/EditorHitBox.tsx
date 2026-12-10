@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Group, Rect, Transformer } from "react-konva";
 import Konva from "konva";
-import { snapKonvaNode } from "../snapKonvaNode";
-import { getConfigValue, getHtmlSceneNode } from "./sceneModel";
+import { getHtmlSceneNode } from "./sceneModel";
 import type { EditorHitBoxProps as Props } from "./EditorHitBox/types";
 import { useSurveyResize } from "./EditorHitBox/useSurveyResize";
-import { clampSurveyTransformBox } from "./surveyResizeTransaction";
-
-function numberOr(value: any, fallback: number): number {
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : fallback;
-}
+import { commitGenericTransform } from "./EditorHitBox/genericTransformEnd";
+import { createDragHandlers } from "./EditorHitBox/dragHandlers";
+import { surveyBoundBox } from "./EditorHitBox/surveyBoundBox";
 
 export default function EditorHitBox({
   shapeProps,
@@ -132,60 +128,18 @@ export default function EditorHitBox({
 
   if (!node) return null;
 
-  const flushDragMove = () => {
-    dragFrameRef.current = null;
-    const pending = pendingDragRef.current;
-    if (!pending) return;
-    pendingDragRef.current = null;
-    onChange({
-      x: pending.x,
-      y: pending.y,
-      __transient: true,
-    });
-  };
-
-  const handleDragMove = (event: Konva.KonvaEventObject<DragEvent>) => {
-    const snapped = snapKonvaNode({
-      node: event.target,
-      id: shapeProps.id,
-      width: node.width,
-      height: node.height,
-      onSnap,
-      onGuidesChange,
-    });
-
-    pendingDragRef.current = {
-      x: snapped.x,
-      y: snapped.y,
-    };
-
-    if (dragFrameRef.current === null) {
-      dragFrameRef.current = requestAnimationFrame(flushDragMove);
-    }
-  };
-
-  const handleDragEnd = (event: Konva.KonvaEventObject<DragEvent>) => {
-    if (dragFrameRef.current !== null) {
-      cancelAnimationFrame(dragFrameRef.current);
-      dragFrameRef.current = null;
-    }
-    pendingDragRef.current = null;
-
-    const snapped = snapKonvaNode({
-      node: event.target,
-      id: shapeProps.id,
-      width: node.width,
-      height: node.height,
-      onSnap,
-      onGuidesChange,
-    });
-    onGuidesChange?.([]);
-
-    onChange({
-      x: snapped.x,
-      y: snapped.y,
-    });
-  };
+  const {
+    handleDragMove,
+    handleDragEnd,
+  } = createDragHandlers({
+    shapeProps,
+    node,
+    onSnap,
+    onGuidesChange,
+    onChange,
+    pendingDragRef,
+    dragFrameRef,
+  });
 
   const handleDblClick = (event: Konva.KonvaEventObject<MouseEvent>) => {
     event.cancelBubble = true;
@@ -248,113 +202,14 @@ export default function EditorHitBox({
       setGestureNode(null);
       return resizeSurvey.end(node);
     }
-    const group = groupRef.current;
-    if (!group) return;
-
-    const scaleX = group.scaleX();
-    const scaleY = group.scaleY();
-    group.scaleX(1);
-    group.scaleY(1);
-
-    const update: Record<string, any> = {
-      ...shapeProps,
-      x: group.x(),
-      y: group.y(),
-      rotation: group.rotation(),
-    };
-
-    if (shapeProps.type === "SketchpadComponent") {
-      const isCircle =
-        String(getConfigValue(shapeProps, "canvas_shape", "rectangle")) ===
-        "circle";
-      const nextWidth = Math.max(50, node.width * scaleX);
-      const nextHeight = Math.max(50, node.height * scaleY);
-      update.width = 0;
-      update.height = 0;
-      update.config = {
-        ...shapeProps.config,
-        ...(isCircle
-          ? {
-              canvas_diameter: {
-                source: "typed",
-                value: Math.round(Math.max(nextWidth, nextHeight)),
-              },
-            }
-          : {
-              canvas_width: {
-                source: "typed",
-                value: Math.round(nextWidth),
-              },
-              canvas_height: {
-                source: "typed",
-                value: Math.round(nextHeight),
-              },
-            }),
-      };
-    } else if (shapeProps.type === "HtmlComponent") {
-      // Keep the manual box size: the runtime honors explicit width/height
-      // and otherwise caps content to the canvas, so resizing must persist.
-      update.width = Math.max(40, node.width * scaleX);
-      update.height = Math.max(20, node.height * scaleY);
-    } else if (shapeProps.type === "FileUploadResponseComponent") {
-      update.width = 0;
-      update.height = 0;
-    } else if (shapeProps.type === "InputResponseComponent") {
-      // Resizing the box resizes the input only: the font size stays as
-      // configured and the box grows/shrinks with the drag.
-      update.inputWidth = Math.max(40, node.width * scaleX);
-      update.inputHeight = Math.max(20, node.height * scaleY);
-    } else {
-      update.width = Math.max(40, node.width * scaleX);
-      update.height = Math.max(20, node.height * scaleY);
-    }
-
-    if (shapeProps.type === "TextComponent") {
-      const fontSize = numberOr(
-        shapeProps.textFontSize ?? getConfigValue(shapeProps, "font_size", 16),
-        16,
-      );
-      update.textFontSize = Math.max(1, Math.round(fontSize * scaleY));
-    }
-
-    if (shapeProps.type === "ButtonResponseComponent") {
-      const fontSize = numberOr(
-        shapeProps.buttonFontSize ??
-          getConfigValue(shapeProps, "button_font_size", 14),
-        14,
-      );
-      update.buttonFontSize = Math.max(6, Math.round(fontSize * scaleY));
-      update.width = Math.max(50, node.width * scaleX);
-      update.height = Math.max(20, node.height * scaleY);
-    }
-
-    if (shapeProps.type === "SliderResponseComponent") {
-      update.width = Math.max(150, node.width * scaleX);
-      update.height = Math.max(80, node.height * scaleY);
-    }
-
-    const snapWidth =
-      typeof update.width === "number" && update.width > 0
-        ? update.width
-        : Math.max(20, node.width * scaleX);
-    const snapHeight =
-      typeof update.height === "number" && update.height > 0
-        ? update.height
-        : Math.max(20, node.height * scaleY);
-    const snapped = snapKonvaNode({
-      interaction: "transform",
-      node: group,
-      id: shapeProps.id,
-      width: snapWidth,
-      height: snapHeight,
+    commitGenericTransform({
+      shapeProps,
+      node,
+      groupRef,
+      onChange,
       onSnap,
       onGuidesChange,
     });
-    update.x = snapped.x;
-    update.y = snapped.y;
-    onGuidesChange?.([]);
-
-    onChange(update);
   };
 
   return (
@@ -413,45 +268,17 @@ export default function EditorHitBox({
             // Los boxes de Konva viven en px de stage; los límites lógicos se
             // convierten con el factor estable capturado al inicio del gesto
             // (H-01), nunca derivado del oldBox ya transformado.
-            // Referencia estable del inicio del gesto: el oldBox de la PRIMERA
-            // llamada del boundBoxFunc (antes de aplicar transformación alguna).
-            if (startBoxRef.current === null) {
-              startBoxRef.current = oldBox;
-            }
-            // F3-r6: movimiento efectivo = proyección del desplazamiento real
-            // del puntero (desde el inicio del gesto) sobre los ejes locales
-            // originales. Inmune al reflow que contamina newBox.
-            const minMove = 0.5 * boxScaleRef.current;
-            const pointer =
-              groupRef.current?.getStage?.()?.getPointerPosition() ?? null;
-            const startPointer = startPointerRef.current;
-            let horizontalMoved = false;
-            let verticalMoved = false;
-            if (pointer && startPointer && startBoxRef.current) {
-              const radians = startBoxRef.current.rotation; // radianes (box)
-              const cos = Math.cos(radians);
-              const sin = Math.sin(radians);
-              const dx = pointer.x - startPointer.x;
-              const dy = pointer.y - startPointer.y;
-              // Proyecciones sobre los ejes locales del marco inicial.
-              const du = dx * cos + dy * sin;
-              const dv = -dx * sin + dy * cos;
-              horizontalMoved = Math.abs(du) >= minMove;
-              verticalMoved = Math.abs(dv) >= minMove;
-            }
-            if (horizontalMoved) everMovedRef.current.horizontal = true;
-            if (verticalMoved) everMovedRef.current.vertical = true;
-            return clampSurveyTransformBox(
-              startBoxRef.current,
+            return surveyBoundBox({
               oldBox,
               newBox,
-              trRef.current?.getActiveAnchor() ?? "",
-              previewViewport ?? { width: 2560, height: 1450 },
-              boxScaleRef.current,
-              { horizontal: horizontalMoved, vertical: verticalMoved },
-              everMovedRef.current,
-            );
-          }}
+              startBoxRef,
+              startPointerRef,
+              everMovedRef,
+              boxScaleRef,
+              groupRef,
+              trRef,
+              previewViewport,
+            });          }}
         />
       )}
     </>

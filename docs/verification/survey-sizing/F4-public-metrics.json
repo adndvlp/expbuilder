@@ -502,7 +502,7 @@
       "fixedHostCount": 1
     },
     "tallNarrow": {
-      "scale": 0.5,
+      "scale": 0.28125,
       "viewport": {
         "width": 720,
         "height": 800
@@ -1167,16 +1167,16 @@
         "type": "number",
         "finite": true,
         "nonNegative": true,
-        "value": 248.702
+        "value": 165.102
       },
       "independent": {
         "type": "number",
         "finite": true,
         "nonNegative": true,
-        "value": 57
+        "value": 60
       }
     },
     "singleCompletion": 1
   },
-  "updatedAt": "2026-12-10T04:22:49.033Z"
+  "updatedAt": "2026-12-10T08:17:23.562Z"
 }
