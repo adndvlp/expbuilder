@@ -30,7 +30,7 @@ export const runtimeScenarios = {
   "RUNTIME-BUTTON-IMAGE-LOCAL": "button-image-runtime.spec.ts",
   "RUNTIME-BUTTON-IMAGE-PUBLIC": "button-image-runtime.spec.ts",
   "RUNTIME-HTML-IMAGE-ARTIFACTS": "html-image-runtime.spec.ts",
-  "RUNTIME-HTML-IMAGE-EDITOR": "html-image-runtime.spec.ts",
+  "RUNTIME-HTML-IMAGE-EDITOR": "html-code-runtime.spec.ts",
   "RUNTIME-MEDIA-CATALOG-ACCEPTANCE": "media-catalog-runtime.spec.ts",
   "RUNTIME-LOOP-SIBLING-ENTRY": "loop-trial-routing-runtime.spec.ts",
   "RUNTIME-LOOP-CSV-REPETITIONS": "loop-iteration-runtime.spec.ts",

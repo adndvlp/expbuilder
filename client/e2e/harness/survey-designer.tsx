@@ -26,10 +26,10 @@ const csvRows = [
 ];
 const csvColumns = usesImageCsv ? Object.keys(csvRows[0]) : [];
 const uploadedFiles = usesImageCsv || usesHtmlImages
-  ? ["fixed.png", "face-a.png", "face-b.png"].map((name) => ({
+  ? ["fixed.png", "face-a.png", usesHtmlImages ? "face #2.png" : "face-b.png"].map((name) => ({
       name,
       type: "img",
-      url: `img/${name}`,
+      url: `img/${encodeURIComponent(name)}`,
     }))
   : [];
 const imageQuestions = [
@@ -67,13 +67,7 @@ const textQuestions = (count: number, required = false) =>
   }));
 
 const scenarioSurveys: Record<string, Record<string, unknown>> = {
-  "html-images": {
-    locale: "es",
-    elements: htmlImageSurvey.elements.map((element) => ({
-      ...element,
-      html: { default: "<p>Default illustration</p>", es: element.html },
-    })),
-  },
+  "html-images": htmlImageSurvey,
   overflow: surveyOverflowFixture(true),
   "overflow-no-fit": surveyOverflowFixture(false),
   v3: {
@@ -210,8 +204,8 @@ const responseComponents = () =>
         {
           type: "SurveyComponent",
           component_id: "survey-1",
-          coordinates: { x: 0, y: 0 },
-          min_width: typed("620px"),
+          coordinates: { x: usesHtmlImages ? 23 : 0, y: 0 },
+          min_width: typed(usesHtmlImages ? "320px" : "620px"),
           survey_json: typed(surveyJsonForScenario()),
         },
       ];

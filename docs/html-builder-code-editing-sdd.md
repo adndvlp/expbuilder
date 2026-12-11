@@ -1,6 +1,6 @@
 # SDD de edición de HTML y CSS en HTML Builder
 
-**Estado** · Puntos 1 a 3 implementados y verificados en `bug-fix`. Queda pendiente la matriz completa de verificación del punto 4.
+**Estado** · Puntos 1 a 4 implementados y verificados localmente en `bug-fix`. Queda pendiente la ejecución remota de **Builder contracts** sobre los cambios del punto 4.
 
 ## Objetivo
 
@@ -55,11 +55,11 @@ En Survey, **Save HTML** confirma el contenido en la pregunta. La encuesta conse
 
 ### Verificación del punto 3
 
-Pasaron 128 pruebas dirigidas del cliente y tres escenarios en Chromium 159 con un worker. Los casos comprueban que cerrar el editor cancela el guardado pendiente, que **Save HTML** evita un guardado duplicado y que puede reintentar un autoguardado fallido. En el navegador se comprobó el autoguardado del componente HTML y el CSS aplicado a la variante española en el lienzo y en la vista previa de Survey. El valor guardado conserva la variante predeterminada y la referencia original de la imagen. [Escenario de navegador](../client/runtime-e2e/scenarios/html-image-runtime.spec.ts)
+Pasaron 128 pruebas dirigidas del cliente y tres escenarios en Chromium 159 con un worker. Los casos comprueban que cerrar el editor cancela el guardado pendiente, que **Save HTML** evita un guardado duplicado y que puede reintentar un autoguardado fallido. En el navegador se comprobó el autoguardado del componente HTML y el CSS aplicado a la variante española en el lienzo y en la vista previa de Survey. El valor guardado conserva la variante predeterminada y la referencia original de la imagen. [Escenario de navegador](../client/runtime-e2e/scenarios/html-code-runtime.spec.ts)
 
 ## 4. Verificar el recorrido completo
 
-Reutilizar el escenario de navegador que ya abre ambos editores y genera los artefactos. Agregar un fragmento de prueba con estilos inline, selectores de clase e ID, una variable, `:hover`, `@media`, `@supports`, una imagen de la biblioteca y una expresión de Survey. Comparar las propiedades computadas en Chromium y probar al menos dos anchos de viewport. Comprobar el contenido persistido y la interacción visible además de revisar el código generado. [Escenarios existentes](../client/runtime-e2e/scenarios/html-image-runtime.spec.ts)
+Reutilizar el escenario de navegador que ya abre ambos editores y genera los artefactos. Agregar un fragmento de prueba con estilos inline, selectores de clase e ID, una variable, `:hover`, `@media`, `@supports`, una imagen de la biblioteca y una expresión de Survey. Comparar las propiedades computadas en Chromium y probar al menos dos anchos de viewport. Comprobar el contenido persistido y la interacción visible además de revisar el código generado. [Edición y ejecución](../client/runtime-e2e/scenarios/html-code-runtime.spec.ts) · [HTML en CSV](../client/runtime-e2e/scenarios/html-image-runtime.spec.ts)
 
 | Criterio | Verificación |
 | --- | --- |
@@ -73,3 +73,10 @@ Reutilizar el escenario de navegador que ya abre ambos editores y genera los art
 | AC-08 | El código activo y las construcciones fuera del contrato se diagnostican al aplicar, el borrador se conserva y el contenido anterior sigue utilizable. |
 
 Ejecutar las pruebas unitarias del formato, las colisiones y la proyección, los casos dirigidos de navegador con un worker y el workflow **Builder contracts**. Registrar el navegador y los viewports usados. Esta entrega se verifica con el bundle local y la publicación simulada.
+
+### Verificación del punto 4
+
+- **AC-01 a AC-04 y AC-08.** Chromium comprobó la edición visual de HTML antiguo, la inserción y edición de código, y la aparición en el código de un cambio hecho con el panel de estilos de GrapesJS. También comprobó Undo y Redo, los diagnósticos de IDs duplicados, conflictos de selectores, CSS inválido y contenido activo, y cero escrituras al cerrar los borradores rechazados. Guardar y reabrir conservó la precedencia de los estilos inline y el comportamiento al pasar el puntero. [Pruebas del editor](../client/runtime-e2e/support/checkHtmlCodeEditor.ts)
+- **AC-05 a AC-07.** El escenario persiste en el servidor de pruebas los cambios de ambos editores y genera los artefactos a partir de ese mismo ensayo. Run Demo se ejecutó con viewports internos de 1440 × 950 y 900 × 950 px. La ejecución local usó 1440 × 950 px y la publicación simulada usó 900 × 950 px. En ambos fragmentos el borde superior midió 5 px en el ancho mayor y 0 px en el menor. El borde inferior de `@supports` se mantuvo en 3 px. Survey interpoló y registró la respuesta al completar el ensayo. Los estilos de la pregunta vecina y la navegación se conservaron, y el navegador eligió la imagen esperada de `srcset`. El caso de reemplazo declarativo se verificó en el compilador. [Escenario completo](../client/runtime-e2e/scenarios/html-code-runtime.spec.ts) · [Reemplazo declarativo](../client/src/__tests__/components/codegenComposition/htmlImageReferences.test.ts)
+
+Pasaron 135 pruebas dirigidas, 21 comprobaciones de configuración de workflows y seis escenarios con Chromium 159.0.8154.6 y un worker. El escenario adjunta capturas y mediciones JSON como `demo-1440`, `demo-900`, `local-1440` y `public-900`.
