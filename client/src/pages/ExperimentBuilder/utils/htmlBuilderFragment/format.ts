@@ -10,7 +10,7 @@ const stylesheetAttribute = "data-expbuilder-html-styles";
 const scopeAttribute = "data-expbuilder-html-scope";
 const version = "1";
 
-type Source = { html: string; css: string };
+export type HtmlBuilderSource = { html: string; css: string };
 export type HtmlFragmentIdentity = readonly (string | number)[];
 type HtmlNode = DefaultTreeAdapterTypes.ChildNode;
 
@@ -75,7 +75,7 @@ function assertFragmentBody(node: HtmlNode) {
   children.forEach(assertFragmentBody);
 }
 
-export function readHtmlBuilderFragment(value: string): Source | undefined {
+export function readHtmlBuilderFragment(value: string): HtmlBuilderSource | undefined {
   const roots = findRoots(value);
   const root = roots.find(
     (node) =>
@@ -118,7 +118,7 @@ export function readHtmlBuilderFragment(value: string): Source | undefined {
   };
 }
 
-export function writeHtmlBuilderFragment({ html, css }: Source): string {
+export function writeHtmlBuilderFragment({ html, css }: HtmlBuilderSource): string {
   if (/<\/style(?=[\t\n\f\r />])/i.test(css)) {
     throw new Error(
       "HTML Builder CSS: the stylesheet contains an HTML closing tag",

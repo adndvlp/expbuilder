@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import juice from "juice";
 import grapesjs from "grapesjs";
 import "grapesjs/dist/css/grapes.min.css";
 import "./grapesjs-theme.css";
+import "./GrapesHtmlEditor/htmlEditor.css";
 import Modal from "../../ParameterMapper/Modal";
 import { makeGrapesHtmlPortable } from "./portableHtml";
 import { HTML_EDITOR_STYLE_MANAGER } from "./GrapesHtmlEditor/editorConfig";
@@ -13,16 +14,25 @@ import { useExperimentID } from "../../../../../hooks/useExperimentID";
 import { createHtmlImageResolver } from "../../../../../utils/htmlImageReferences";
 import { resolveMediaPreviewUrl } from "../../../../../utils/resolveMediaPreviewUrl";
 import type { UploadedFile } from "../../../../../utils/codegen/types";
-import { readHtmlBuilderFragment, writeHtmlBuilderFragment } from "../../../../../utils/htmlBuilderFragment/format";
+import {
+  readHtmlBuilderFragment,
+  writeHtmlBuilderFragment,
+  type HtmlBuilderSource,
+} from "../../../../../utils/htmlBuilderFragment/format";
+
+import {
+  applyCode,
+  canvasSource,
+  getAcceptedCode,
+  htmlParserOptions,
+  readCode,
+  trackCode,
+  type CodeMode,
+} from "./GrapesHtmlEditor/codeTransaction";
 
 const EMPTY_FILES: UploadedFile[] = [];
-
-function canvasSource(editor: ReturnType<typeof grapesjs.init>, marked: boolean) {
-  return {
-    html: editor.getHtml().replace(/^<body(?:\s[^>]*)?>|<\/body>$/gi, ""),
-    css: editor.getCss(marked ? { avoidProtected: true, keepUnusedStyles: true } : {}) ?? "",
-  };
-}
+const CodePanel = lazy(() => import("./GrapesHtmlEditor/CodePanel"));
+const emptySource: HtmlBuilderSource = { html: "", css: "" };
 
 interface GrapesHtmlEditorProps {
   isOpen: boolean;
@@ -44,17 +54,18 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
   uploadedFiles = EMPTY_FILES,
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
+  const codeButton = useRef<HTMLButtonElement>(null);
   const grapesInstance = useRef<ReturnType<typeof grapesjs.init> | null>(null);
   const opened = useRef<{
     value: string;
     source: ReturnType<typeof canvasSource>;
-    authored: ReturnType<typeof readHtmlBuilderFragment>;
     lastSaved: string;
   } | null>(null);
   const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const saveIndicatorTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [saveIndicator, setSaveIndicator] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [codeSource, setCodeSource] = useState<HtmlBuilderSource>();
   const experimentID = useExperimentID();
   const resolveImage = useRef(createHtmlImageResolver([]));
   const canvasImages = useRef<ReturnType<
@@ -74,6 +85,7 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
     if (!isOpen) return;
     setSaveError(null);
     setSaveIndicator(false);
+    setCodeSource(undefined);
     try {
       initGrapes();
     } catch (error) {
@@ -84,7 +96,8 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
       if (autoSaveTimeoutRef.current) {
         clearTimeout(autoSaveTimeoutRef.current);
       }
-      if (saveIndicatorTimeoutRef.current) clearTimeout(saveIndicatorTimeoutRef.current);
+      if (saveIndicatorTimeoutRef.current)
+        clearTimeout(saveIndicatorTimeoutRef.current);
       canvasImages.current?.dispose();
       canvasImages.current = null;
       grapesInstance.current?.destroy();
@@ -98,14 +111,15 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
     const editor = grapesInstance.current;
     const session = opened.current;
     if (!editor || !session) return undefined;
-    const source = canvasSource(editor, !!session.authored);
-    if (source.html === session.source.html && source.css === session.source.css) return session.value;
-    return session.authored
-      ? writeHtmlBuilderFragment({
-          html: source.html === session.source.html ? session.authored.html : source.html,
-          css: source.css === session.source.css ? session.authored.css : source.css,
-        })
-      : makeGrapesHtmlPortable(juice.inlineContent(source.html, source.css));
+    const accepted = getAcceptedCode(editor);
+    if (accepted) return writeHtmlBuilderFragment(readCode(editor, accepted));
+    const source = canvasSource(editor, false);
+    if (
+      source.html === session.source.html &&
+      source.css === session.source.css
+    )
+      return session.value;
+    return makeGrapesHtmlPortable(juice.inlineContent(source.html, source.css));
   };
 
   const triggerAutoSave = () => {
@@ -124,8 +138,12 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
         onAutoSave(html);
         session.lastSaved = html;
         setSaveIndicator(true);
-        if (saveIndicatorTimeoutRef.current) clearTimeout(saveIndicatorTimeoutRef.current);
-        saveIndicatorTimeoutRef.current = setTimeout(() => setSaveIndicator(false), 1500);
+        if (saveIndicatorTimeoutRef.current)
+          clearTimeout(saveIndicatorTimeoutRef.current);
+        saveIndicatorTimeoutRef.current = setTimeout(
+          () => setSaveIndicator(false),
+          1500,
+        );
       } catch (error) {
         setSaveError(error instanceof Error ? error.message : String(error));
       }
@@ -134,21 +152,27 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
 
   const initGrapes = () => {
     const source = readHtmlBuilderFragment(value);
-    // Usar grapesjs importado por npm
     grapesInstance.current = grapesjs.init({
       container: editorRef.current!,
       fromElement: false,
       height: "100%",
       width: "100%",
       storageManager: false,
-      plugins: [], // Si tienes plugins npm, impórtalos arriba y agrégalos aquí
+      undoManager: { trackSelection: false },
       components: source?.html ?? (value || "<div>Type or design here</div>"),
       styleManager: HTML_EDITOR_STYLE_MANAGER,
+      parser: { optionsHtml: htmlParserOptions },
+      ...(source ? { avoidInlineStyle: false, forceClass: false } : {}),
     });
 
     const editor = grapesInstance.current;
     if (source?.css) editor.addStyle(source.css);
-    opened.current = { value, source: canvasSource(editor, !!source), authored: source, lastSaved: value };
+    trackCode(editor, source);
+    opened.current = {
+      value,
+      source: canvasSource(editor, !!source),
+      lastSaved: value,
+    };
     const projection = createCanvasImageProjection((value, field) =>
       resolveImage.current(value, field),
     );
@@ -180,93 +204,82 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
     }
   };
 
+  const emptyCanvas = (editor: ReturnType<typeof grapesjs.init>) => {
+    const session = opened.current;
+    if (!session || session.value || getAcceptedCode(editor)) return false;
+    const current = canvasSource(editor, false);
+    return (
+      current.html === session.source.html && current.css === session.source.css
+    );
+  };
+
+  const openCode = () => {
+    const editor = grapesInstance.current;
+    if (editor)
+      setCodeSource(emptyCanvas(editor) ? emptySource : readCode(editor));
+  };
+
+  const closeCode = () => {
+    setCodeSource(undefined);
+    requestAnimationFrame(() => codeButton.current?.focus());
+  };
+
+  const applyDraft = (source: HtmlBuilderSource, mode: CodeMode) => {
+    const editor = grapesInstance.current;
+    if (!editor) return;
+    applyCode(editor, source, mode, emptyCanvas(editor));
+    closeCode();
+  };
+
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={codeSource ? closeCode : onClose}
       title={title}
       suppressDesignerShortcuts
     >
-      <div
-        style={{
-          width: "100vw",
-          height: "100vh",
-          position: "relative",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        {/* Save Indicator */}
-        <div
-          style={{
-            opacity: saveIndicator ? 1 : 0,
-            transition: "opacity 0.3s",
-            color: "white",
-            fontWeight: "600",
-            position: "absolute",
-            top: "10px",
-            right: "10px",
-            zIndex: 10000,
-            backgroundColor: "rgba(34, 197, 94, 0.95)",
-            padding: "6px 12px",
-            borderRadius: "6px",
-            fontSize: "12px",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
-            border: "1px solid white",
-            pointerEvents: "none",
-          }}
-        >
-          ✓ Saved
+      <div className="expbuilder-html-editor">
+        <div className="expbuilder-html-editor__visual" inert={!!codeSource}>
+          {saveIndicator && (
+            <div className="expbuilder-html-editor__saved" role="status">
+              Saved
+            </div>
+          )}
+          <div ref={editorRef} className="expbuilder-html-editor__canvas" />
+          {saveError && (
+            <p role="alert" className="expbuilder-html-editor__error">
+              {saveError}
+            </p>
+          )}
+          <div className="expbuilder-html-editor__actions">
+            <button type="button" ref={codeButton} onClick={openCode}>
+              HTML/CSS
+            </button>
+            <button
+              type="button"
+              className="expbuilder-html-editor__primary"
+              onClick={handleSave}
+            >
+              Save HTML
+            </button>
+          </div>
         </div>
-        <div
-          ref={editorRef}
-          style={{
-            flex: 1,
-            minHeight: 0,
-            border: "1px solid #ccc",
-            borderRadius: 8,
-            overflow: "hidden",
-          }}
-        />
-        {saveError && <p role="alert" style={{ margin: "8px 16px" }}>{saveError}</p>}
-        <div
-          style={{
-            flexShrink: 0,
-            padding: "12px 16px",
-            textAlign: "right",
-          }}
-        >
-          <button
-            onClick={handleSave}
-            style={{
-              background: "var(--gold)",
-              color: "var(--text-light)",
-              padding: "8px 20px",
-              borderRadius: 6,
-              border: "none",
-              fontWeight: 600,
-              cursor: "pointer",
-              fontSize: 16,
-              transition: "background 0.2s, color 0.2s",
-            }}
-            onMouseOver={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.background =
-                "var(--dark-gold)";
-              (e.currentTarget as HTMLButtonElement).style.color =
-                "var(--text-light)";
-            }}
-            onMouseOut={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.background =
-                "var(--gold)";
-              (e.currentTarget as HTMLButtonElement).style.color =
-                "var(--text-light)";
-            }}
+        {codeSource && (
+          <Suspense
+            fallback={
+              <div className="expbuilder-html-code" role="status">
+                Loading code editor…
+              </div>
+            }
           >
-            Save HTML
-          </button>
-        </div>
+            <CodePanel
+              source={codeSource}
+              onApply={applyDraft}
+              onCancel={closeCode}
+            />
+          </Suspense>
+        )}
       </div>
-      {/* GrapesJS CSS already imported locally */}
     </Modal>
   );
 };

@@ -1,6 +1,6 @@
 # SDD de edición de HTML y CSS en HTML Builder
 
-**Estado** · Punto 1 implementado y verificado en `bug-fix`, sobre la base `0869b44`. Los puntos 2 a 4 describen la entrega del modo de código y su validación completa.
+**Estado** · Puntos 1 y 2 implementados y verificados en `bug-fix`, sobre la base `0869b44`. Los puntos 3 y 4 describen la integración completa del guardado y su validación.
 
 ## Objetivo
 
@@ -40,6 +40,10 @@ Mantener un borrador separado del lienzo y del valor persistido. **Apply to canv
 Para reemplazar, capturar el estado del proyecto y la selección, limpiar las reglas anteriores e importar HTML y CSS como una operación. Mantener la precedencia de estilos inline, `!important`, reglas por ID y el orden dentro de la hoja. Para insertar, agregar nodos y estilos con las API incrementales, conservando los nodos y sus propiedades. Si el fragmento nuevo repite un ID ya presente en el lienzo o sus reglas alterarían elementos existentes, señalar el conflicto y permitir revisar el código antes de aplicar. El autor puede usar **Edit code** para realizar un cambio deliberado a todo el diseño.
 
 Toda aplicación termina con el lienzo actualizado o restaurado a su estado anterior. Usar el historial del editor para que Undo y Redo apliquen la operación completa, con HTML y CSS juntos. Conservar la fuente aceptada mientras el usuario se limita a abrir el código, aplicar y guardar sin cambios visuales posteriores. Tras una edición visual, reflejar en el código los cambios del modelo y conservar las reglas válidas del fragmento, incluidas las que solo aplican en otro viewport o estado. Si GrapesJS elimina una construcción significativa al importar, mostrar el diagnóstico antes de confirmar el borrador.
+
+### Verificación del punto 2
+
+Pasaron 91 pruebas dirigidas del cliente y tres escenarios de Chromium. La prueba de navegador pega un fragmento en el componente HTML, comprueba un conflicto de estilos, cancela con Escape y deshace y rehace la inserción. También edita el CSS de una pregunta de Survey y comprueba el resultado en el lienzo. Se compara el resultado de GrapesJS con el borrador en un editor temporal. Si la comprobación no puede descartar un efecto sobre un elemento existente, la inserción pide revisar la regla en **Edit code**. [Validación del borrador](../client/src/__tests__/components/grapesCodeInput.test.ts) · [Recorrido de navegador](../client/runtime-e2e/support/checkHtmlCodeEditor.ts)
 
 ## 3. Integrar el guardado del componente HTML y de Survey
 

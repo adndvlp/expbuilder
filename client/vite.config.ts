@@ -5,6 +5,14 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   base: "./",
+  optimizeDeps: {
+    include: [
+      "monaco-editor/editor/editor.api.js",
+      "monaco-editor/editor/browser/coreCommands.js",
+      "monaco-editor/languages/definitions/html/register.js",
+      "monaco-editor/languages/definitions/css/register.js",
+    ],
+  },
   server: {
     // Configure the proxy to forward API requests to your Express server
     proxy: {

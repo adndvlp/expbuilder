@@ -15,6 +15,11 @@ export function createEditorMock() {
     get: vi.fn((id: string) => ({ id })),
     getAll: vi.fn(() => [{ id: "column1" }, { id: "image" }]),
   };
+  const properties = new Map<string, unknown>();
+  const wrapper = {
+    get: (key: string) => properties.get(key),
+    set: (key: string, value: unknown) => properties.set(key, value),
+  };
   return {
     handlers,
     canvasBody,
@@ -24,6 +29,8 @@ export function createEditorMock() {
     addStyle: vi.fn(),
     getHtml: vi.fn(() => "<body><div>Saved</div></body>"),
     getCss: vi.fn(() => ".saved{color:red;}"),
+    getConfig: () => ({}),
+    getWrapper: () => wrapper,
     destroy: vi.fn(),
     on: vi.fn((event: string, cb: () => void) => {
       handlers[event] = cb;

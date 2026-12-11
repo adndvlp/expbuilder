@@ -16,6 +16,7 @@ import { generateSingleTrialCode } from "../../src/pages/ExperimentBuilder/utils
 import type { UploadedFile } from "../../src/pages/ExperimentBuilder/utils/codegen/types";
 import { writeHtmlBuilderFragment } from "../../src/pages/ExperimentBuilder/utils/htmlBuilderFragment/format";
 import { buildScenarioPreview } from "../support/buildScenarioPreview";
+import { checkComponentCodeEditor, checkSurveyCodeEditor } from "../support/checkHtmlCodeEditor";
 import { publishScenarioWithPersistence } from "../support/publicScenarioRuntime";
 import { image, typed } from "../support/responsiveScene";
 
@@ -246,12 +247,13 @@ test("[RUNTIME-HTML-IMAGE-EDITOR] displays the image in the Survey editor and Gr
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const frame = page.frameLocator("iframe.gjs-frame");
     await expectImage(frame, "Component illustration", firstPath);
-    await expect(frame.getByAltText("Component illustration")).toHaveCSS("outline-width", "3px");
     await page.getByRole("button", { name: "Save HTML", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Save HTML", exact: true }),
     ).toHaveCount(0);
     expect(saved).toBeUndefined();
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await checkComponentCodeEditor(page, frame);
 
     await expectImage(page, "Survey illustration", firstPath);
     await page
@@ -267,7 +269,7 @@ test("[RUNTIME-HTML-IMAGE-EDITOR] displays the image in the Survey editor and Gr
     const openCanvas = editor.getByRole("button", { name: "Visual Editor" });
     await openCanvas.click();
     const picture = frame.getByAltText("Survey illustration");
-    await expect(picture).toHaveCSS("outline-width", "5px");
+    await checkSurveyCodeEditor(page, frame);
     await expect(picture).toHaveAttribute(
       "src",
       new RegExp(`/${experimentId}/${firstPath}$`),
@@ -291,7 +293,7 @@ test("[RUNTIME-HTML-IMAGE-EDITOR] displays the image in the Survey editor and Gr
           saved?.response_components?.value?.[0]?.survey_json?.value
             ?.elements?.[0]?.html,
       )
-      .toContain('src="face-a.png"');
+      .toMatch(/opacity:\s*\.5[^<]*<\/style><img src="face-a\.png"/);
   } finally {
     await vite.close();
   }

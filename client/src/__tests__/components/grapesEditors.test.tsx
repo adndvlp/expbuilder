@@ -109,11 +109,6 @@ describe("Grapes editors", () => {
       vi.advanceTimersByTime(1500);
     });
 
-    const saveButton = screen.getByText("Save HTML");
-    fireEvent.mouseOver(saveButton);
-    expect(saveButton).toHaveStyle({ background: "var(--dark-gold)" });
-    fireEvent.mouseOut(saveButton);
-    expect(saveButton).toHaveStyle({ background: "var(--gold)" });
     fireEvent.click(screen.getByText("Save HTML"));
 
     expect(onChange).toHaveBeenCalledWith(
