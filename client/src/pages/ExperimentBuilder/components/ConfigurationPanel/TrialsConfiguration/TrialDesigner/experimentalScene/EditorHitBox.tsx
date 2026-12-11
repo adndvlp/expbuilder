@@ -200,7 +200,7 @@ export default function EditorHitBox({
       }
       surveyGestureRef.current = false;
       setGestureNode(null);
-      return resizeSurvey.end(node);
+      return resizeSurvey.end();
     }
     commitGenericTransform({
       shapeProps,
@@ -255,6 +255,11 @@ export default function EditorHitBox({
           }
           keepRatio={shapeProps.type !== "SurveyComponent"}
           ignoreStroke={shapeProps.type === "SurveyComponent"}
+          anchorDragBoundFunc={
+            shapeProps.type === "SurveyComponent"
+              ? resizeSurvey.compensateAnchorDrag
+              : undefined
+          }
           boundBoxFunc={(oldBox, newBox) => {
             const minimum = shapeProps.type === "SurveyComponent" ? 1 : 20;
             if (

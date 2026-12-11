@@ -5,6 +5,66 @@ import type { GestureSnapshot } from "../../surveyResizeTransaction";
 import type { EditorHitBoxProps } from "../types";
 import type { ViewportSize } from "../../../../../../../../../../../shared/dynamic-layout/geometry";
 
+type Position = { x: number; y: number };
+
+export function getSurveyResizeFrame({
+  snapshot,
+  group,
+  offset,
+  previewViewport,
+  componentId,
+  onSnap,
+}: {
+  snapshot: GestureSnapshot;
+  group: Konva.Group;
+  offset: Position;
+  previewViewport: ViewportSize | undefined;
+  componentId: string;
+  onSnap: EditorHitBoxProps["onSnap"];
+}) {
+  const scaleX = group.scaleX();
+  const scaleY = group.scaleY();
+  const frame = computeGestureFrame(
+    snapshot,
+    scaleX,
+    scaleY,
+    previewViewport ?? { width: 2560, height: 1450 },
+  );
+  const rawCenter = { x: group.x() - offset.x, y: group.y() - offset.y };
+  if (frame.width === null && frame.height === null) {
+    return { ...frame, rawCenter, center: rawCenter, guides: [] };
+  }
+
+  const width = frame.width ?? snapshot.startWidth;
+  const height = frame.height ?? snapshot.startHeight;
+  // Keep the opposite edge in place when converting the raw size to logical pixels.
+  const dx = (snapshot.horizontal * (width - snapshot.startWidth * scaleX)) / 2;
+  const dy = (snapshot.vertical * (height - snapshot.startHeight * scaleY)) / 2;
+  const angle = (snapshot.rotation * Math.PI) / 180;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const roundedCenter = {
+    x: rawCenter.x + dx * cos - dy * sin,
+    y: rawCenter.y + dx * sin + dy * cos,
+  };
+  const snap = onSnap?.(
+    {
+      id: componentId,
+      ...roundedCenter,
+      width,
+      height,
+      rotation: snapshot.rotation,
+    },
+    { node: group, interaction: "transform" },
+  );
+  return {
+    ...frame,
+    rawCenter,
+    center: snap ? { x: snap.x, y: snap.y } : roundedCenter,
+    guides: snap?.guides ?? [],
+  };
+}
+
 /**
  * Un fotograma del gesto en vivo (SDD §5.3): calcula el frame desde el
  * snapshot inicial, publica las guías de snapping y el overlay efímero de la
@@ -16,6 +76,7 @@ import type { ViewportSize } from "../../../../../../../../../../../shared/dynam
 export function publishResizeFrame(args: {
   rafRef: MutableRefObject<number | null>;
   snapshotRef: MutableRefObject<GestureSnapshot | null>;
+  visualOffsetRef: MutableRefObject<Position>;
   groupRef: RefObject<Konva.Group | null>;
   shapeProps: Pick<EditorHitBoxProps, "shapeProps">["shapeProps"];
   previewViewport: ViewportSize | undefined;
@@ -34,6 +95,7 @@ export function publishResizeFrame(args: {
   const {
     rafRef,
     snapshotRef,
+    visualOffsetRef,
     groupRef,
     shapeProps,
     previewViewport,
@@ -50,28 +112,20 @@ export function publishResizeFrame(args: {
   const snapshot = snapshotRef.current;
   const group = groupRef.current;
   if (!snapshot || !group || cancelled.current || closedRef.current) return;
-  const frame = computeGestureFrame(
+  const frame = getSurveyResizeFrame({
     snapshot,
-    group.scaleX(),
-    group.scaleY(),
-    previewViewport ?? { width: 2560, height: 1450 },
-  );
-  // Guías de snapping en vivo sin mover el nodo: aplicar la corrección de
-  // posición en cada fotograma pelearía con el transformador de Konva y
-  // acumularía deriva. La posición transitoria es la de Konva (el borde
-  // opuesto lo fija boundBoxFunc) y el snap se aplica al confirmar.
-  const snapResult = onSnap?.(
-    {
-      id: shapeProps.id,
-      x: group.x(),
-      y: group.y(),
-      width: frame.width ?? snapshot.startWidth,
-      height: frame.height ?? snapshot.startHeight,
-      rotation: group.rotation(),
-    },
-    { node: group, interaction: "transform" },
-  );
-  onGuidesChange?.(snapResult?.guides ?? []);
+    group,
+    offset: visualOffsetRef.current,
+    previewViewport,
+    componentId: shapeProps.id,
+    onSnap,
+  });
+  visualOffsetRef.current = {
+    x: frame.center.x - frame.rawCenter.x,
+    y: frame.center.y - frame.rawCenter.y,
+  };
+  group.position(frame.center);
+  onGuidesChange?.(frame.guides);
   ownsOverlayRef.current = true;
   // H-15: publicar los ejes EFECTIVAMENTE modificados (no los habilitados
   // por el tirador): un tirador diagonal que solo cambia el ancho deja el
@@ -89,8 +143,7 @@ export function publishResizeFrame(args: {
   }
   onResizeOverlayChange?.({
     componentId: shapeProps.id,
-    x: group.x(),
-    y: group.y(),
+    ...frame.center,
     survey_width: frame.overlayWidth,
     survey_height: frame.overlayHeight,
   });

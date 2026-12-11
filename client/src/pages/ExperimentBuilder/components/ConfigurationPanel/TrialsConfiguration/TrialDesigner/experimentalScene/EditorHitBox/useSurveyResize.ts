@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type Konva from "konva";
-import { resolveSurveyLayout } from "../../../../../../../../../../shared/dynamic-layout/survey";
 import { typedValue } from "../../componentConfigUpdates";
-import { snapKonvaNode } from "../../snapKonvaNode";
-import type { HtmlSceneNode, HtmlSceneNodeMetric } from "../sceneModel";
+import type { HtmlSceneNode } from "../sceneModel";
 import {
   captureGestureSnapshot,
-  rawAxisChanged,
   resolveAxisValue,
-  resolveGestureAxes,
   type GestureSnapshot,
 } from "../surveyResizeTransaction";
-import { publishResizeFrame } from "./useSurveyResize/publishFrame";
+import {
+  getSurveyResizeFrame,
+  publishResizeFrame,
+} from "./useSurveyResize/publishFrame";
 import type { EditorHitBoxProps } from "./types";
 
 /**
@@ -53,13 +52,13 @@ export function useSurveyResize(
 ) {
   const isSurvey = shapeProps.type === "SurveyComponent";
   const snapshotRef = useRef<GestureSnapshot | null>(null);
+  const visualOffsetRef = useRef({ x: 0, y: 0 });
   const rafRef = useRef<number | null>(null);
   const cancelled = useRef(false);
   /** Transacción cerrada: ningún commit tardío tras cancelar/desmontar. */
   const closedRef = useRef(false);
   /** Solo el gesto que publicó overlay puede retirarlo. */
   const ownsOverlayRef = useRef(false);
-  const { x, y, rotation = 0 } = shapeProps;
   /** Últimos ejes efectivos publicados (evita re-renders redundantes). */
   const lastEffectiveRef = useRef({ horizontal: false, vertical: false });
 
@@ -102,6 +101,7 @@ export function useSurveyResize(
         closedRef.current = true;
       }
       snapshotRef.current = null;
+      visualOffsetRef.current = { x: 0, y: 0 };
       cancelled.current = false;
       if (ownsOverlayRef.current) {
         onResizeOverlayChange?.(null);
@@ -133,15 +133,44 @@ export function useSurveyResize(
     if (!anchor || anchor === "rotater") return; // la rotación es nativa
     closedRef.current = false;
     ownsOverlayRef.current = false;
+    visualOffsetRef.current = { x: 0, y: 0 };
     const viewport = previewViewport ?? { width: 2560, height: 1450 };
     snapshotRef.current = captureGestureSnapshot(
       node,
       anchor,
-      resolveAxisValue(shapeProps.config?.survey_width, "survey_width", viewport),
-      resolveAxisValue(shapeProps.config?.survey_height, "survey_height", viewport),
+      resolveAxisValue(
+        shapeProps.config?.survey_width,
+        "survey_width",
+        viewport,
+      ),
+      resolveAxisValue(
+        shapeProps.config?.survey_height,
+        "survey_height",
+        viewport,
+      ),
       group.rotation(), // rotación REAL del grupo (grados), no la config
     );
     cancelled.current = false;
+  };
+
+  const compensateAnchorDrag = (
+    _previous: { x: number; y: number },
+    position: { x: number; y: number },
+  ) => {
+    const offset = visualOffsetRef.current;
+    const parent = groupRef.current?.getParent();
+    if (!parent || !snapshotRef.current || (offset.x === 0 && offset.y === 0)) {
+      return position;
+    }
+    // Konva compares the pointer to the translated box. Shift the pointer by
+    // the same vector so the next raw resize still uses the original anchor.
+    const transform = parent.getAbsoluteTransform();
+    const origin = transform.point({ x: 0, y: 0 });
+    const translated = transform.point(offset);
+    return {
+      x: position.x + translated.x - origin.x,
+      y: position.y + translated.y - origin.y,
+    };
   };
 
   /** Un cálculo por frame, siempre desde el snapshot inicial. */
@@ -152,6 +181,7 @@ export function useSurveyResize(
       publishResizeFrame({
         rafRef,
         snapshotRef,
+        visualOffsetRef,
         groupRef,
         shapeProps,
         previewViewport,
@@ -167,80 +197,40 @@ export function useSurveyResize(
     });
   };
   /** Confirmación final: el último cálculo válido, en una sola operación. */
-  const end = (box: HtmlSceneNodeMetric) => {
+  const end = () => {
     if (!isSurvey) return;
     cancelPendingFrame();
     if (closedRef.current) return; // commit tardío bloqueado (cancelación/cierre)
     const snapshot = snapshotRef.current;
     const group = groupRef.current;
     const transformer = transformerRef.current;
+    if (!snapshot) return;
     if (!group || cancelled.current) {
-      if (snapshot) closeTransaction("cancel");
+      closeTransaction("cancel");
       return;
     }
-    const anchor = transformer?.getActiveAnchor() ?? snapshot?.anchor ?? "";
-    const { horizontal, vertical } = resolveGestureAxes(anchor);
-    // Base estable del gesto: nunca las dimensiones del DOM ya redimensionado.
-    const baseWidth = snapshot?.startWidth ?? box.width;
-    const baseHeight = snapshot?.startHeight ?? box.height;
-    const rawWidth = baseWidth * group.scaleX();
-    const rawHeight = baseHeight * group.scaleY();
-    // H-10: detectar el cambio efectivo sobre el CRUDO antes del clamp; los
-    // límites solo se aplican a los ejes realmente modificados. Coherente con
-    // computeGestureFrame.
-    const widthChanged =
-      horizontal && rawAxisChanged(rawWidth, baseWidth);
-    const heightChanged =
-      vertical && rawAxisChanged(rawHeight, baseHeight);
-    const dimensions = resolveSurveyLayout(
-      {
-        survey_width: widthChanged ? rawWidth : null,
-        survey_height: heightChanged ? rawHeight : null,
-      },
+    const { width, height, center } = getSurveyResizeFrame({
+      snapshot,
+      group,
+      offset: visualOffsetRef.current,
       previewViewport,
-    );
-    const width = widthChanged ? dimensions.width : null;
-    const height = heightChanged ? dimensions.height : null;
+      componentId: shapeProps.id,
+      onSnap,
+    });
     group.scale({ x: 1, y: 1 });
-    // Konva deriva la rotación ~1° al redimensionar un nodo rotado: restaurar
-    // la rotación del INICIO del gesto antes de confirmar (H-07). Solo cuando
-    // hay snapshot de resize; el rotater (nativo) no pasa por esta corrección.
-    const startRotation = snapshot?.rotation ?? rotation;
-    if (snapshot && group.rotation() !== snapshot.rotation) {
-      group.rotation(snapshot.rotation);
-    }
-    if (width === null && height === null && group.rotation() === rotation) {
-      // Gesto sin cambio efectivo: restaurar geometría, sin historial ni
-      // autosave y sin convertir Auto en explícito.
-      group.position({ x, y });
+    group.rotation(snapshot.rotation);
+    if (width === null && height === null) {
+      group.position({ x: snapshot.startX, y: snapshot.startY });
       transformer?.forceUpdate();
       closeTransaction("commit");
       return;
     }
 
-    // Konva ancla la caja sin redondear; corregir el centro tras clamp/round.
-    const dx = (horizontal * ((width ?? baseWidth) - rawWidth)) / 2;
-    const dy = (vertical * ((height ?? baseHeight) - rawHeight)) / 2;
-    const angle = (group.rotation() * Math.PI) / 180; // Group.rotation(): grados
-    group.position({
-      x: group.x() + dx * Math.cos(angle) - dy * Math.sin(angle),
-      y: group.y() + dx * Math.sin(angle) + dy * Math.cos(angle),
-    });
-    const snapped = snapKonvaNode({
-      node: group,
-      id: shapeProps.id,
-      width: width ?? baseWidth,
-      height: height ?? baseHeight,
-      interaction: "transform",
-      onSnap,
-      onGuidesChange,
-    });
-    onGuidesChange?.([]);
+    group.position(center);
     closeTransaction("commit");
     onChange({
-      x: snapped.x,
-      y: snapped.y,
-      rotation: startRotation,
+      ...center,
+      rotation: snapshot.rotation,
       config: {
         ...shapeProps.config,
         ...(width !== null && { survey_width: typedValue(width) }),
@@ -285,5 +275,5 @@ export function useSurveyResize(
     closeTransaction("cancel");
   }, [isSelected, closeTransaction]);
 
-  return { start, move, end };
+  return { start, move, end, compensateAnchorDrag };
 }
