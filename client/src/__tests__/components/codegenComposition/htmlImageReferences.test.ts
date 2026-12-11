@@ -6,6 +6,7 @@ import {
   useTrialCode,
 } from "./testHarness";
 import { resolveHtmlImages } from "../../../pages/ExperimentBuilder/utils/htmlImageReferences";
+import { writeHtmlBuilderFragment } from "../../../pages/ExperimentBuilder/utils/htmlBuilderFragment/format";
 
 const files = [
   { name: "foto #1%.png", url: "img/foto%20%231%25.png", type: "img" },
@@ -42,6 +43,34 @@ function compile(options: Partial<Parameters<typeof useTrialCode>[0]> = {}) {
 }
 
 describe("images within authored HTML", () => {
+  it("scopes localized Survey fragments after mapping and prepares a declarative override", () => {
+    const source = writeHtmlBuilderFragment({ html: photo, css: "img:hover{opacity:.5}" });
+    const { mappedJson } = compile({
+      columnMapping: {
+        response_components: typed([
+          {
+            type: "SurveyComponent",
+            survey_json: typed({ elements: [
+              { type: "html", name: "intro", html: { default: source, es: source } },
+              { type: "html", name: "detail", html: source },
+            ] }),
+          },
+        ]),
+      },
+    });
+    const [intro, detail] = mappedJson[0].response_components[0].survey_json.elements;
+    expect(new Set([intro.html.default, intro.html.es, detail.html]).size).toBe(3);
+    expect(intro.html.es).toContain('src="img/foto%20%231%25.png"');
+    expect(detail.html).toMatch(/:where\(\[data-expbuilder-html-scope="[a-f\d]+"\]\) img:hover/);
+    const overridden = compile({
+      pluginName: "plugin-html-keyboard-response",
+      parameters: [{ key: "stimulus", type: "html_string" }],
+      columnMapping: { stimulus: typed("<p>Old</p>") },
+      paramsOverride: [{ id: 1, rules: [], paramsToOverride: { stimulus: typed(source) } }],
+    });
+    expect(JSON.stringify(overridden.mappedJson)).toContain("data-expbuilder-html-scope");
+  });
+
   it("changes only image references and keeps srcset descriptors, CSS and authored markup", () => {
     const script = '<script>const source = "<img src=missing.png>";</script>';
     const external =

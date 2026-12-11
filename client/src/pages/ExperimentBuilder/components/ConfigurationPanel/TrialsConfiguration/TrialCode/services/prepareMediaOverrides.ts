@@ -11,10 +11,8 @@ import type {
   PluginParameterDefinition,
   UploadedFile,
 } from "../../../../../utils/codegen/types";
-import {
-  isHtmlParameterType,
-  resolveHtmlImages,
-} from "../../../../../utils/htmlImageReferences";
+import { isHtmlParameterType } from "../../../../../utils/htmlImageReferences";
+import { prepareHtmlForRender } from "../../../../../utils/htmlBuilderFragment/prepare";
 import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
 
 type Options = {
@@ -89,8 +87,9 @@ export function prepareMediaOverrides({
           binding,
         );
         if (html || survey) {
+          const htmlScope = [trial ?? variableName, index, conditionIndex, key];
           const resolved = html
-            ? resolveHtmlImages(value, files, fieldLocation)
+            ? prepareHtmlForRender(value, files, fieldLocation, undefined, htmlScope)
             : resolveSurveyImageColumns(
                 value,
                 csvRow,
@@ -98,6 +97,7 @@ export function prepareMediaOverrides({
                 undefined,
                 fieldLocation,
                 location?.row,
+                htmlScope,
               );
           values.push([key, resolved ?? null]);
           continue;

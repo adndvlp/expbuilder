@@ -93,6 +93,7 @@ describe("Grapes editors", () => {
     expect(editor.canvasBody.style.fontSize).toBe("18px");
     expect(editor.canvasBody.style.lineHeight).toBe("1.6em");
     expect(editor.on).toHaveBeenCalledWith("update", expect.any(Function));
+    editor.getHtml.mockReturnValue("<body><div>Edited</div></body>");
 
     act(() => {
       editor.handlers.update();
@@ -101,7 +102,7 @@ describe("Grapes editors", () => {
     });
 
     expect(onAutoSave).toHaveBeenCalledWith(
-      "inlined:<div>Saved</div>|.saved{color:red;}",
+      "inlined:<div>Edited</div>|.saved{color:red;}",
     );
 
     act(() => {
@@ -116,7 +117,7 @@ describe("Grapes editors", () => {
     fireEvent.click(screen.getByText("Save HTML"));
 
     expect(onChange).toHaveBeenCalledWith(
-      "inlined:<div>Saved</div>|.saved{color:red;}",
+      "inlined:<div>Edited</div>|.saved{color:red;}",
     );
     expect(onClose).toHaveBeenCalledTimes(1);
 

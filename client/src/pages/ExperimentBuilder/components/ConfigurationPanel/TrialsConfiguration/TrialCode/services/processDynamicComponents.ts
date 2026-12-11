@@ -5,7 +5,8 @@ import {
   resolveBoundMedia,
   validateButtonImages,
 } from "../../../../../utils/codegen/mediaFields";
-import { resolveHtmlImages } from "../../../../../utils/htmlImageReferences";
+import { prepareHtmlForRender } from "../../../../../utils/htmlBuilderFragment/prepare";
+import type { HtmlFragmentIdentity } from "../../../../../utils/htmlBuilderFragment/format";
 import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
 
 // Helper para procesar componentes - remover valores undefined/null y mapear archivos
@@ -14,10 +15,11 @@ export function processDynamicComponents(
   row: Record<string, any> | undefined,
   uploadedFiles: any[],
   location?: { trial: string; row?: number },
+  htmlScope: HtmlFragmentIdentity = [],
 ) {
   if (!Array.isArray(components)) return components;
 
-  return components.map((comp: any) => {
+  return components.map((comp: any, index) => {
     if (!comp || typeof comp !== "object") return comp;
 
     const processedComp = { ...comp };
@@ -103,7 +105,7 @@ export function processDynamicComponents(
     }
 
     if (comp.type === "HtmlComponent" && "stimulus" in processedComp) {
-      processedComp.stimulus = resolveHtmlImages(
+      processedComp.stimulus = prepareHtmlForRender(
         processedComp.stimulus,
         uploadedFiles,
         mediaLocation(
@@ -111,6 +113,8 @@ export function processDynamicComponents(
           `${processedComp.name || comp.type}.stimulus`,
           comp.stimulus,
         ),
+        undefined,
+        [...htmlScope, index, "stimulus"],
       );
     }
 
@@ -126,6 +130,7 @@ export function processDynamicComponents(
           comp.survey_json,
         ),
         location?.row,
+        [...htmlScope, index, "survey_json"],
       );
     }
 

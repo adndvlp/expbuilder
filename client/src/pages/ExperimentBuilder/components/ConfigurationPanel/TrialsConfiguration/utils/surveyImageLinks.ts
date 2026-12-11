@@ -8,7 +8,8 @@ import {
   MediaReferenceError,
   type MediaLocation,
 } from "../../../../utils/codegen/mediaFields";
-import { resolveHtmlImages } from "../../../../utils/htmlImageReferences";
+import { prepareHtmlForRender } from "../../../../utils/htmlBuilderFragment/prepare";
+import type { HtmlFragmentIdentity } from "../../../../utils/htmlBuilderFragment/format";
 
 const legacyLoopbackUrl =
   /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\//i;
@@ -41,6 +42,7 @@ export function resolveSurveyImageColumns(
   resolveLink?: (link: string) => string,
   location?: MediaLocation,
   csvRow?: number,
+  htmlScope: HtmlFragmentIdentity = [],
 ): unknown {
   const serialized = typeof surveyJson === "string";
   let definition = surveyJson;
@@ -68,6 +70,7 @@ export function resolveSurveyImageColumns(
     question = "",
     optional = false,
     expectedType?: MediaFolder,
+    path: HtmlFragmentIdentity = htmlScope,
   ): unknown => {
     if (!node || typeof node !== "object" || Array.isArray(node)) return node;
     const copy = { ...node } as Record<string, unknown>;
@@ -150,18 +153,18 @@ export function resolveSurveyImageColumns(
             field: [location.field, name, "html"].filter(Boolean).join("."),
           }
         : undefined;
-      const resolveHtml = (html: unknown) =>
-        resolveHtmlImages(html, uploadedFiles, htmlLocation, resolveLink);
+      const resolveHtml = (html: unknown, locale: string) =>
+        prepareHtmlForRender(html, uploadedFiles, htmlLocation, resolveLink, [...path, name, "html", locale]);
       const html = copy.html;
       copy.html =
         html && typeof html === "object" && !Array.isArray(html)
           ? Object.fromEntries(
               Object.entries(html).map(([locale, value]) => [
                 locale,
-                resolveHtml(value),
+                resolveHtml(value, locale),
               ]),
             )
-          : resolveHtml(html);
+          : resolveHtml(html, "default");
     }
 
     for (const key of [
@@ -173,8 +176,8 @@ export function resolveSurveyImageColumns(
     ]) {
       const children = copy[key];
       if (Array.isArray(children)) {
-        copy[key] = children.map((child) =>
-          visit(child, name, key === "choices", mediaType),
+        copy[key] = children.map((child, index) =>
+          visit(child, name, key === "choices", mediaType, [...path, key, index]),
         );
       }
     }

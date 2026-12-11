@@ -1,5 +1,5 @@
 // Survey Preview - Renderiza el preview en tiempo real con survey-core
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 import { useExperimentID } from "../../../../../hooks/useExperimentID";
@@ -26,6 +26,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
   const [survey, setSurvey] = useState<Model | null>(null);
   const [error, setError] = useState<string | null>(null);
   const experimentID = useExperimentID();
+  const previewId = useId();
 
   useEffect(() => {
     try {
@@ -134,6 +135,9 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
         csvPreviewRow,
         uploadedFiles ?? [],
         (link) => resolveMediaPreviewUrl(link, { experimentID }),
+        undefined,
+        undefined,
+        [previewId, "survey_json"],
       ) as Record<string, unknown>;
 
       const model = new Model(sanitizeSurveyJson(resolved));
@@ -150,7 +154,7 @@ const SurveyPreview: React.FC<SurveyPreviewProps> = ({
       setError(err instanceof Error ? err.message : "Invalid survey JSON");
       setSurvey(null);
     }
-  }, [csvPreviewRow, displayMode, experimentID, surveyJson, uploadedFiles]);
+  }, [csvPreviewRow, displayMode, experimentID, previewId, surveyJson, uploadedFiles]);
 
   if (error) {
     return (

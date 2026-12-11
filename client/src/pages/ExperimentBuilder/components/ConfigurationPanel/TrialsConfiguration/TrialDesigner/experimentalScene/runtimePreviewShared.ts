@@ -1,5 +1,12 @@
 import { relativeCenter } from "../../../../../../../../../shared/dynamic-layout/geometry";
+import type { UploadedFile } from "../../../../../utils/codegen/types";
+import type { CsvRow } from "../../Csv/useCsvData";
 import type { PreviewViewport } from "../types";
+export type ComponentCsvPreview = {
+  row?: CsvRow;
+  uploadedFiles: readonly UploadedFile[];
+};
+
 export type CoordinateMode = "canvas" | "none";
 
 export type RenderContext = {

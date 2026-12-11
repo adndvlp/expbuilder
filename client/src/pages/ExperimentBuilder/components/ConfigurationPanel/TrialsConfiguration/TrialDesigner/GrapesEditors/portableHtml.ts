@@ -1,3 +1,5 @@
+import { hasHtmlBuilderFormat } from "../../../../../utils/htmlBuilderFragment/format";
+
 const RUNTIME_COLORS: Record<string, string> = {
   "--primary-blue": "#3d92b4",
   "--gold": "#d4af37",
@@ -7,6 +9,7 @@ const RUNTIME_COLORS: Record<string, string> = {
 };
 
 export function makeGrapesHtmlPortable(html: string) {
+  if (hasHtmlBuilderFormat(html)) return html;
   let portable = html;
 
   Object.entries(RUNTIME_COLORS).forEach(([variable, value]) => {

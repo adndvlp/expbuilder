@@ -3,7 +3,7 @@ declare module "css-tree/parser" {
 }
 
 declare module "css-tree/utils" {
-  export { string } from "css-tree";
+  export { ident, string } from "css-tree";
 }
 
 declare module "css-tree/walker" {

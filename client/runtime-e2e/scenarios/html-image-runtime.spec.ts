@@ -14,6 +14,7 @@ import { RuntimeObserver } from "../runtime/RuntimeObserver";
 import { runtimeApiBaseUrl } from "../support/session";
 import { generateSingleTrialCode } from "../../src/pages/ExperimentBuilder/utils/generateTrialLoopCodes";
 import type { UploadedFile } from "../../src/pages/ExperimentBuilder/utils/codegen/types";
+import { writeHtmlBuilderFragment } from "../../src/pages/ExperimentBuilder/utils/htmlBuilderFragment/format";
 import { buildScenarioPreview } from "../support/buildScenarioPreview";
 import { publishScenarioWithPersistence } from "../support/publicScenarioRuntime";
 import { image, typed } from "../support/responsiveScene";
@@ -24,7 +25,10 @@ const firstPath = `img/${first}`;
 const secondPath = `img/${encodeURIComponent(second)}`;
 const trialName = "HTML images";
 const imageFragment = (src: string) =>
-  `<img src="${src}" alt="HTML illustration" style="width:80px">`;
+  writeHtmlBuilderFragment({
+    html: `<img src="${src}" alt="HTML illustration" style="width:80px">`,
+    css: ":root{--gold:rgb(12, 34, 56)} @media(min-width:100px){@supports(display:grid){img{border:2px solid var(--gold)}}}",
+  });
 
 async function createImageExperiment() {
   const author = new ScenarioAuthor(runtimeApiBaseUrl);
@@ -77,7 +81,20 @@ async function expectImage(
 async function followRows(page: Page) {
   for (const path of [firstPath, secondPath]) {
     await expectImage(page, "HTML illustration", path);
+    await expect(page.getByAltText("HTML illustration", { exact: true })).toHaveCSS("border-top-color", "rgb(12, 34, 56)");
     await expectImage(page, "Survey illustration", secondPath);
+    await expect(page.getByText("First scoped question")).toHaveCSS(
+      "color",
+      "rgb(12, 34, 56)",
+    );
+    await expect(page.getByText("Second scoped question")).toHaveCSS(
+      "color",
+      "rgb(78, 90, 12)",
+    );
+    await expect(page.getByText("Outside both fragments")).not.toHaveCSS(
+      "color",
+      "rgb(78, 90, 12)",
+    );
     await expect
       .poll(() =>
         page
@@ -113,8 +130,20 @@ test("[RUNTIME-HTML-IMAGE-ARTIFACTS] resolves HTML in inherited CSV rows and in 
             {
               type: "html",
               name: "illustration",
-              html: `<picture><source media="(min-width: 100px)" srcset="${encodeURIComponent(second)} 1x"><img src="${first}" alt="Survey illustration" style="width:80px"></picture><div id="picture-background" style="background-image:url('${first}');width:80px;height:20px"></div>`,
+              html: writeHtmlBuilderFragment({
+                html: `<p class="shared-color">First scoped question</p><picture><source media="(min-width: 100px)" srcset="${encodeURIComponent(second)} 1x"><img src="${first}" alt="Survey illustration" style="width:80px"></picture><div id="picture-background"></div>`,
+                css: `:root{--gold:rgb(12, 34, 56)} .shared-color{color:var(--gold)} #picture-background{background-image:url('${first}');width:80px;height:20px}`,
+              }),
             },
+            {
+              type: "html",
+              name: "other",
+              html: writeHtmlBuilderFragment({
+                html: '<p class="shared-color">Second scoped question</p>',
+                css: ".shared-color { color: rgb(78, 90, 12) }",
+              }),
+            },
+            { type: "html", name: "outside", html: '<p class="shared-color">Outside both fragments</p>' },
           ],
         }),
       },
@@ -217,10 +246,12 @@ test("[RUNTIME-HTML-IMAGE-EDITOR] displays the image in the Survey editor and Gr
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const frame = page.frameLocator("iframe.gjs-frame");
     await expectImage(frame, "Component illustration", firstPath);
+    await expect(frame.getByAltText("Component illustration")).toHaveCSS("outline-width", "3px");
     await page.getByRole("button", { name: "Save HTML", exact: true }).click();
-    await expect
-      .poll(() => saved?.components?.value?.[0]?.stimulus?.value)
-      .toContain('src="face-a.png"');
+    await expect(
+      page.getByRole("button", { name: "Save HTML", exact: true }),
+    ).toHaveCount(0);
+    expect(saved).toBeUndefined();
 
     await expectImage(page, "Survey illustration", firstPath);
     await page
@@ -236,6 +267,7 @@ test("[RUNTIME-HTML-IMAGE-EDITOR] displays the image in the Survey editor and Gr
     const openCanvas = editor.getByRole("button", { name: "Visual Editor" });
     await openCanvas.click();
     const picture = frame.getByAltText("Survey illustration");
+    await expect(picture).toHaveCSS("outline-width", "5px");
     await expect(picture).toHaveAttribute(
       "src",
       new RegExp(`/${experimentId}/${firstPath}$`),

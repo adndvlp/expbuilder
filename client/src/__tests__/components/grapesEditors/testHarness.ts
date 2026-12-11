@@ -21,6 +21,7 @@ export function createEditorMock() {
     canvasWrapper,
     Canvas: { getBody: vi.fn(() => canvasBody) },
     BlockManager: blockManager,
+    addStyle: vi.fn(),
     getHtml: vi.fn(() => "<body><div>Saved</div></body>"),
     getCss: vi.fn(() => ".saved{color:red;}"),
     destroy: vi.fn(),

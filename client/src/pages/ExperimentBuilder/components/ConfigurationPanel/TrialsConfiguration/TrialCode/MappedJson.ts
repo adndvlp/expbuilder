@@ -6,10 +6,8 @@ import {
   resolveBoundMedia,
 } from "../../../../utils/codegen/mediaFields";
 import type { UploadedFile } from "../../../../utils/codegen/types";
-import {
-  isHtmlParameterType,
-  resolveHtmlImages,
-} from "../../../../utils/htmlImageReferences";
+import { isHtmlParameterType } from "../../../../utils/htmlImageReferences";
+import { prepareHtmlForRender } from "../../../../utils/htmlBuilderFragment/prepare";
 import { processDynamicComponents } from "./services/processDynamicComponents";
 import { resolveSurveyImageColumns } from "../utils/surveyImageLinks";
 
@@ -54,6 +52,7 @@ export default function MappedJson({
     const location = validateMedia
       ? { trial: trialName ?? trialNameSanitized, row: csvRow }
       : undefined;
+    const htmlScope = [trialName ?? trialNameSanitized, csvRow ?? 0];
 
     if (pluginName === "plugin-dynamic") {
       const getDynamicValue = (key: string) => {
@@ -69,6 +68,7 @@ export default function MappedJson({
           row,
           uploadedFiles,
           location,
+          [...htmlScope, key],
         );
       }
 
@@ -110,12 +110,15 @@ export default function MappedJson({
           undefined,
           fieldLocation,
           csvRow,
+          [...htmlScope, key],
         );
       } else if (isHtmlParameterType(parameter.type)) {
-        result[outputKey(key)] = resolveHtmlImages(
+        result[outputKey(key)] = prepareHtmlForRender(
           value,
           uploadedFiles,
           fieldLocation,
+          undefined,
+          [...htmlScope, key],
         );
       } else {
         result[outputKey(key)] = value;

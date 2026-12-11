@@ -1,23 +1,11 @@
-import React from "react";
-import { createRoot } from "react-dom/client";
-import { Model } from "survey-core";
-import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
-import type { CsvRow } from "../../Csv/useCsvData";
-import type { UploadedFile } from "../../../../../utils/codegen/types";
 import {
   getComponentMediaField,
   readMediaBinding,
   resolveBoundMedia,
 } from "../../../../../utils/codegen/mediaFields";
 import type { MediaFolder } from "../../../../../utils/mapFileToUrl";
-import { resolveHtmlImages } from "../../../../../utils/htmlImageReferences";
-import { Survey } from "survey-react-ui";
-import {
-  resolveSurveyDefinition,
-  resolveSurveyLayout,
-  type SurveyLayoutConfig,
-} from "../../../../../../../../../shared/dynamic-layout/survey";
-import "survey-core/survey-core.min.css";
+import { prepareHtmlForRender } from "../../../../../utils/htmlBuilderFragment/prepare";
+import type { SurveyLayoutConfig } from "../../../../../../../../../shared/dynamic-layout/survey";
 import imagePlaceholder from "../../../../../../../assets/image.png";
 import type { PreviewViewport, TrialComponent } from "../types";
 import { getLikertPreviewValues, isLikertEnabled } from "../sliderLikertConfig";
@@ -26,7 +14,6 @@ import {
   renderPreviewFileUploadComponent,
   renderPreviewInputComponent,
   renderPreviewSliderComponent,
-  renderPreviewSurveyContainer,
 } from "./runtimePreviewForm";
 import {
   renderPreviewHtmlComponent,
@@ -36,8 +23,10 @@ import {
 import { renderPreviewSketchpadComponent } from "./runtimePreviewSketchpad";
 import {
   resolvePreviewParam,
+  type ComponentCsvPreview,
   type RenderContext,
 } from "./runtimePreviewShared";
+import { renderPreviewSurveyComponent } from "./runtimePreviewSurvey";
 import { renderPreviewTextComponent } from "./runtimePreviewText";
 
 type RuntimeCopy = {
@@ -47,10 +36,6 @@ type RuntimeCopy = {
 };
 
 type AssetResolver = (value: string, mediaType?: MediaFolder) => string;
-type ComponentCsvPreview = {
-  row?: CsvRow;
-  uploadedFiles: readonly UploadedFile[];
-};
 
 function resolveComponentConfig(
   component: TrialComponent,
@@ -66,11 +51,12 @@ function resolveComponentConfig(
     if (!media) {
       config[key] =
         component.type === "HtmlComponent" && key === "stimulus"
-          ? resolveHtmlImages(
+          ? prepareHtmlForRender(
               readMediaBinding(entry, csvPreview?.row),
               csvPreview?.uploadedFiles ?? [],
               undefined,
               (url) => resolveAsset(url, "img"),
+              [component.id, key],
             )
           : resolvePreviewParam(entry, undefined);
       return;
@@ -149,64 +135,6 @@ function resolveComponentConfig(
   return config;
 }
 
-function renderPreviewSurveyComponent(
-  container: HTMLElement,
-  config: any,
-  previewViewport: PreviewViewport,
-  resolveAsset: AssetResolver,
-  csvPreview?: ComponentCsvPreview,
-): RuntimeCopy {
-  const { definition, theme } = resolveSurveyDefinition(config.survey_json);
-  const survey = new Model(
-    resolveSurveyImageColumns(
-      JSON.parse(JSON.stringify(definition)),
-      csvPreview?.row,
-      csvPreview?.uploadedFiles ?? [],
-      resolveAsset,
-    ),
-  );
-  const autoWidthMode = survey.widthMode;
-  if (resolveSurveyLayout(config, previewViewport).width !== null) {
-    survey.widthMode = "responsive";
-  }
-  const initialWidthMode = survey.widthMode;
-
-  if (typeof config.survey_function === "function") {
-    config.survey_function(survey);
-  }
-  const widthModeOverridden = survey.widthMode !== initialWidthMode;
-  if (theme && typeof survey.applyTheme === "function")
-    survey.applyTheme(theme);
-  if (
-    typeof config.validation_function === "function" &&
-    typeof survey.onValidateQuestion?.add === "function"
-  ) {
-    survey.onValidateQuestion.add(config.validation_function);
-  }
-
-  const rendered = renderPreviewSurveyContainer(container, config, {
-    coordinateMode: "none",
-    previewViewport,
-  });
-  const root = createRoot(rendered.surveyHost);
-  root.render(React.createElement(Survey, { model: survey }));
-
-  return {
-    element: rendered.element,
-    updateSurveyLayout(next) {
-      const { width } = rendered.updateLayout(next);
-      if (!widthModeOverridden) {
-        const mode = width === null ? autoWidthMode : "responsive";
-        if (mode !== survey.widthMode) survey.widthMode = mode;
-      }
-    },
-    destroy() {
-      root.unmount();
-      rendered.element.remove();
-    },
-  };
-}
-
 /**
  * ponytail: frontend-only visual copy of DynamicPlugin renderers.
  * Keep this switch in sync only when a backend component's visible output changes.
@@ -241,6 +169,7 @@ export function renderRuntimeCopy(
       config,
       previewViewport,
       resolveAsset,
+      component.id,
       csvPreview,
     );
   }
