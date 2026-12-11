@@ -226,7 +226,7 @@ describe("runtime copy: canvas-backed component fallbacks", () => {
       grid_rows: 0,
       button_padding: "bad 2px 3px 4px",
     });
-    expect(nullContextButton.querySelectorAll("button")).toHaveLength(2);
+    expect(nullContextButton.querySelector('[aria-label="One,Two"]')).toBeTruthy();
 
     vi.restoreAllMocks();
     installCanvasContext();

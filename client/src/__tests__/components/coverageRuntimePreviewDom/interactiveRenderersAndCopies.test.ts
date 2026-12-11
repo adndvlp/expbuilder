@@ -110,7 +110,7 @@ describe("runtime preview DOM renderers", () => {
   it("renders runtime copies and destroys them", () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
-    const resolveAsset = (value: string) => `/assets/${value}`;
+    const resolveAsset = vi.fn((value: string) => `/assets/${value}`);
 
     const image = renderRuntimeCopy(
       container,
@@ -139,14 +139,19 @@ describe("runtime preview DOM renderers", () => {
     const button = renderRuntimeCopy(
       container,
       trialComponent("ButtonResponseComponent", {
-        config: { choices: { source: "typed", value: ["yes", "icon.png"] } },
+        config: { choices: { source: "csv", value: "option" } },
       }),
       previewViewport,
       resolveAsset,
+      {
+        row: { option: "icon, one.png" },
+        uploadedFiles: [{ name: "icon, one.png", url: "img/icon%2C%20one.png", type: "img" }],
+      },
     );
     expect(
-      button.element.querySelector('[aria-label="/assets/icon.png"]'),
+      button.element.querySelector('[aria-label="icon, one.png"]'),
     ).toBeTruthy();
+    expect(resolveAsset).toHaveBeenCalledWith("img/icon%2C%20one.png", "img");
     button.destroy();
 
     const sketchpad = renderRuntimeCopy(

@@ -5,6 +5,7 @@ import {
   mediaLocation,
   readMediaBinding,
   resolveBoundMedia,
+  validateButtonImages,
 } from "../../../../../utils/codegen/mediaFields";
 import type {
   PluginParameterDefinition,
@@ -49,6 +50,7 @@ export function prepareMediaOverrides({
         if (!binding || binding.source === "none") continue;
         const parts = key.split("::");
         let field;
+        let buttonChoices = false;
         if (parts.length === 1) {
           field = getPluginMediaField(
             plugin,
@@ -60,17 +62,26 @@ export function prepareMediaOverrides({
           const component =
             Array.isArray(components) &&
             components.find((item) => item?.name === name);
-          if (component)
+          if (component) {
+            buttonChoices =
+              component.type === "ButtonResponseComponent" &&
+              property === "choices";
             field = getComponentMediaField(component.type, property);
+          }
         }
-        if (!field) continue;
+        if (!field && !buttonChoices) continue;
         const value = readMediaBinding(binding, csvRow);
-        const resolved = resolveBoundMedia(
-          value,
-          files,
-          field,
-          mediaLocation(location, `override ${key}`, binding),
+        const fieldLocation = mediaLocation(
+          location,
+          `override ${key}`,
+          binding,
         );
+        if (buttonChoices) validateButtonImages(value, files, fieldLocation);
+        const resolved = field
+          ? resolveBoundMedia(value, files, field, fieldLocation)
+          : value == null || Array.isArray(value)
+            ? value
+            : [value];
         values.push([key, resolved ?? null]);
       }
       if (values.length) overrides[conditionIndex] = Object.fromEntries(values);

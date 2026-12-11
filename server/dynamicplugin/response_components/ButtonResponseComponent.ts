@@ -1,3 +1,4 @@
+import { resolveRuntimeButtonChoices, type ButtonChoice } from "../../../shared/media/buttonImages";
 import { positionElement } from "../layout/domLayout";
 import { getViewport } from "../layout/RuntimeViewport";
 import { relativeCenter } from "../../../shared/dynamic-layout/geometry";
@@ -181,7 +182,7 @@ type ButtonCell = {
   y: number;
   width: number;
   height: number;
-  isImage: boolean;
+  imageUrl: string | null;
 };
 
 type ButtonLayout = {
@@ -283,12 +284,6 @@ class ButtonResponseComponent {
     return raw;
   }
 
-  private getChoices(trial: any): string[] {
-    const rawChoices = this.resolveParam(trial.choices, ["Button"]);
-    if (Array.isArray(rawChoices)) return rawChoices.map((choice) => String(choice));
-    return [String(rawChoices)];
-  }
-
   private getCanvasSize(trial: any) {
     return getViewport(trial);
   }
@@ -348,24 +343,6 @@ class ButtonResponseComponent {
     ctx.closePath();
   }
 
-  /**
-   * Check if a string is an image URL
-   */
-  private isImageUrl(str: string): boolean {
-    if (!str) return false;
-
-    // Check if it's a URL
-    try {
-      const url = new URL(str);
-      const path = url.pathname.toLowerCase();
-      // Check for common image extensions
-      return /\.(jpg|jpeg|png|gif|bmp|svg|webp)(\?.*)?$/i.test(path);
-    } catch {
-      // If not a valid URL, check if it's a relative path with image extension
-      return /\.(jpg|jpeg|png|gif|bmp|svg|webp)$/i.test(str.toLowerCase());
-    }
-  }
-
   private getSourceSize(source: CanvasBitmapSource) {
     if ("naturalWidth" in source) {
       return {
@@ -386,7 +363,7 @@ class ButtonResponseComponent {
     const measurementCtx = measurementCanvas.getContext("2d");
     if (!measurementCtx) return null;
 
-    const choices = this.getChoices(trial);
+    const choices = resolveRuntimeButtonChoices(trial.choices);
     const { width: canvasWidth, height: canvasHeight } = this.getCanvasSize(trial);
     const layoutMode = this.resolveParam(trial.button_layout, "grid");
     const gridRows = this.resolveParam(trial.grid_rows, 1);
@@ -429,10 +406,10 @@ class ButtonResponseComponent {
     measurementCtx.font = font;
     const naturalButtonWidth = Math.max(
       80,
-      ...choices.map((choice) =>
-        this.isImageUrl(choice)
+      ...choices.map(({ value, imageUrl }) =>
+        imageUrl
           ? imageButtonWidth + padding.left + padding.right + 10
-          : measurementCtx.measureText(choice).width +
+          : measurementCtx.measureText(value).width +
             padding.left +
             padding.right +
             2,
@@ -444,7 +421,7 @@ class ButtonResponseComponent {
       34,
       fontSize * 1.4 + padding.top + padding.bottom,
       ...choices
-        .filter((choice) => this.isImageUrl(choice))
+        .filter(({ imageUrl }) => imageUrl)
         .map(() => imageButtonHeight + padding.top + padding.bottom + 10),
     );
 
@@ -462,17 +439,17 @@ class ButtonResponseComponent {
     const cellHeight = groupHeight / rows;
     const coordinates = this.resolveParam(trial.coordinates, { x: 0, y: 0 });
     const { x: centerX, y: centerY } = relativeCenter(coordinates, { width: canvasWidth, height: canvasHeight });
-    const cells = choices.map((choice, index) => {
+    const cells = choices.map(({ value, imageUrl }, index) => {
       const row = Math.floor(index / columns);
       const col = index % columns;
       return {
-        choice,
+        choice: value,
         index,
         x: -groupWidth / 2 + col * cellWidth,
         y: -groupHeight / 2 + row * cellHeight,
         width: cellWidth,
         height: cellHeight,
-        isImage: this.isImageUrl(choice),
+        imageUrl,
       };
     });
 
@@ -622,8 +599,8 @@ class ButtonResponseComponent {
         ctx.stroke();
       }
 
-      if (cell.isImage) {
-        const source = this.imageSources.get(cell.choice);
+      if (cell.imageUrl) {
+        const source = this.imageSources.get(cell.imageUrl);
         if (source) {
           const sourceSize = this.getSourceSize(source);
           if (sourceSize.width <= 0 || sourceSize.height <= 0) {
@@ -833,14 +810,10 @@ class ButtonResponseComponent {
   }
 
   /**
-   * Generate HTML for a button, handling both text and image choices.
+   * Create a button from its response value and resolved image URL.
    * Style params (button_color, button_text_color, etc.) from `trial` are applied inline.
    */
-  private generateButtonHtml(
-    choice: string,
-    index: number,
-    trial: any,
-  ): string {
+  private createDomButton({ value, imageUrl }: ButtonChoice, trial: any): HTMLButtonElement {
     const bgColor = this.resolveParam(trial.button_color, "#e7e7e7");
     const textColor = this.resolveParam(trial.button_text_color, "#000000");
     const fontSizeVw = this.resolveParam(
@@ -869,20 +842,35 @@ class ButtonResponseComponent {
     baseStyleParts.push(`box-sizing: border-box`, `overflow: hidden`);
     const baseStyle = baseStyleParts.join("; ");
 
-    if (this.isImageUrl(choice)) {
-      const width = trial.image_button_width || 150;
-      const height = trial.image_button_height || 150;
-      return `<button class="jspsych-btn jspsych-btn-image" style="${baseStyle}; padding: 5px;">
-        <img src="${choice}" style="width: ${width}px; height: ${height}px; object-fit: cover; display: block; pointer-events: none;" />
-      </button>`;
+    const button = document.createElement("button");
+    button.className = "jspsych-btn";
+    button.style.cssText = baseStyle;
+
+    if (imageUrl) {
+      button.classList.add("jspsych-btn-image");
+      button.style.padding = "5px";
+      button.setAttribute("aria-label", value);
+      const image = document.createElement("img");
+      image.src = imageUrl;
+      image.alt = "";
+      Object.assign(image.style, {
+        width: `${trial.image_button_width || 150}px`,
+        height: `${trial.image_button_height || 150}px`,
+        objectFit: "cover",
+        display: "block",
+        pointerEvents: "none",
+      });
+      button.appendChild(image);
     } else {
-      return `<button class="jspsych-btn" style="${baseStyle}">${choice}</button>`;
+      button.innerHTML = value;
     }
+    return button;
   }
 
   private renderDomLayer(
     display_element: HTMLElement,
     trial: any,
+    choices: ButtonChoice[],
     onResponse?: () => void,
   ): void {
     // Create button group container with coordinates
@@ -899,7 +887,6 @@ class ButtonResponseComponent {
 
     display_element.appendChild(this.buttonGroupElement);
 
-    const choices = this.getChoices(trial);
     const layoutMode = this.resolveParam(trial.button_layout, "grid");
     if (layoutMode === "grid") {
       this.buttonGroupElement.classList.add("jspsych-btn-group-grid");
@@ -923,12 +910,10 @@ class ButtonResponseComponent {
       this.buttonGroupElement.classList.add("jspsych-btn-group-flex");
     }
 
-    for (let i = 0; i < choices.length; i++) {
-      const choice = choices[i];
-      const html = this.generateButtonHtml(choice, i, trial);
-
-      this.buttonGroupElement.insertAdjacentHTML("beforeend", html);
-      const buttonElement = this.buttonGroupElement.lastChild as HTMLElement;
+    for (const option of choices) {
+      const choice = option.value;
+      const buttonElement = this.createDomButton(option, trial);
+      this.buttonGroupElement.appendChild(buttonElement);
       buttonElement.dataset.choice = choice;
       buttonElement.addEventListener("click", (event) => {
         this.storeButtonResponse(choice, event);
@@ -959,13 +944,13 @@ class ButtonResponseComponent {
       : `button-${++buttonComponentCounter}`;
     this.buttonsEnabled = true;
     this.validationError = false;
-    const choices = this.getChoices(trial);
+    const choices = resolveRuntimeButtonChoices(trial.choices);
     this.useDomLayer =
       !this.responseTiming?.enabled ||
-      choices.some((choice) => this.isImageUrl(choice));
+      choices.some(({ imageUrl }) => imageUrl);
 
     if (this.useDomLayer) {
-      this.renderDomLayer(display_element, trial, onResponse);
+      this.renderDomLayer(display_element, trial, choices, onResponse);
     } else {
       this.prepareCanvasButtons(display_element, trial);
     }

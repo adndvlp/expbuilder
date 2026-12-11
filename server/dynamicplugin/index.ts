@@ -29,6 +29,7 @@ import ResponseTimingManager from "./utils/ResponseTimingManager";
 import { RuntimeViewportController, styleHost, styleSurface } from "./layout/RuntimeViewport";
 import { hostToScene, sceneToHost } from "../../shared/dynamic-layout/scene";
 import { relativeCenter } from "../../shared/dynamic-layout/geometry";
+import { resolveRuntimeButtonChoices } from "../../shared/media/buttonImages";
 import {
   getCanvasStages,
   StageMetrics,
@@ -665,16 +666,6 @@ const RESPONSE_COMPONENT_MAP: Record<string, any> = {
   FileUploadResponseComponent,
 };
 
-function isImageUrl(value: string): boolean {
-  if (!value) return false;
-  try {
-    const url = new URL(value, window.location.href);
-    return /\.(jpg|jpeg|png|gif|bmp|svg|webp)(\?.*)?$/i.test(url.pathname);
-  } catch {
-    return /\.(jpg|jpeg|png|gif|bmp|svg|webp)(\?.*)?$/i.test(value);
-  }
-}
-
 function emptyAssetPreloadList(): AssetPreloadList {
   return { images: [], audio: [], video: [] };
 }
@@ -710,11 +701,9 @@ function collectAssetPreloadList(components: Array<{ config: any }>): AssetPrelo
     if (config.type === "SketchpadComponent" && typeof config.background_image === "string") {
       assets.images.push(config.background_image);
     }
-    if (config.type === "ButtonResponseComponent" && Array.isArray(config.choices)) {
-      for (const choice of config.choices) {
-        if (typeof choice === "string" && isImageUrl(choice)) {
-          assets.images.push(choice);
-        }
+    if (config.type === "ButtonResponseComponent") {
+      for (const { imageUrl } of resolveRuntimeButtonChoices(config.choices)) {
+        if (imageUrl) assets.images.push(imageUrl);
       }
     }
   }

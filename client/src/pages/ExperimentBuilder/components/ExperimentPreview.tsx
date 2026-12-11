@@ -148,6 +148,7 @@ function ExperimentPreview({
           isSaveMode,
           selectionName,
           generatedCode,
+          uploadedFiles: files,
         });
       }
 

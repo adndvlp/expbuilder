@@ -1,4 +1,8 @@
 import {
+  resolveButtonChoices,
+  type ImageCatalog,
+} from "../../../../../../../../../shared/media/buttonImages";
+import {
   applyPreviewPosition,
   resolvePreviewParam,
   type RenderContext,
@@ -9,44 +13,25 @@ import {
   roundedRectPath,
 } from "./runtimePreviewTextLayout";
 
-export function isImageUrl(value: string): boolean {
-  /* v8 ignore start -- choice normalization filters empty values before image detection. */
-  if (!value) return false;
-  /* v8 ignore stop */
-  try {
-    const url = new URL(value);
-    return /\.(jpg|jpeg|png|gif|bmp|svg|webp)(\?.*)?$/i.test(url.pathname);
-  } catch {
-    return /\.(jpg|jpeg|png|gif|bmp|svg|webp)$/i.test(value.toLowerCase());
-  }
-}
-
-function splitPreviewChoice(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed) return [];
-  return trimmed.includes(",")
-    ? trimmed
-        .split(",")
-        .map((choice) => choice.trim())
-        .filter(Boolean)
-    : [trimmed];
-}
-
-export function normalizePreviewChoices(value: unknown) {
-  const choices = Array.isArray(value)
-    ? value.flatMap((choice) => splitPreviewChoice(String(choice)))
-    : splitPreviewChoice(String(value));
-
-  return choices.length > 0 ? choices : ["Button"];
-}
-
 export function renderPreviewButtonComponent(
   container: HTMLElement,
   config: any,
   context: RenderContext = {},
+  media?: {
+    choices?: unknown;
+    catalog: ImageCatalog;
+    resolveAsset: (url: string) => string;
+  },
 ) {
-  const choicesRaw = resolvePreviewParam(config.choices, ["Button"]);
-  const choices = normalizePreviewChoices(choicesRaw);
+  const rawChoices = media
+    ? media.choices
+    : resolvePreviewParam(config.choices, ["Button"]);
+  const choices = resolveButtonChoices(rawChoices, media?.catalog ?? []).map(
+    ({ value, imageUrl }) => ({
+      value,
+      imageUrl: imageUrl && media ? media.resolveAsset(imageUrl) : imageUrl,
+    }),
+  );
   const rows = Math.max(
     1,
     Number(resolvePreviewParam(config.grid_rows, 1)) || 1,
@@ -70,8 +55,8 @@ export function renderPreviewButtonComponent(
   if (measureContext) measureContext.font = `${fontSize}px sans-serif`;
   const naturalButtonWidth = Math.max(
     80,
-    ...choices.map((choice) =>
-      isImageUrl(choice)
+    ...choices.map(({ value: choice, imageUrl }) =>
+      imageUrl
         ? imageButtonWidth + padding.left + padding.right + 10
         : (measureContext?.measureText(choice).width ??
             choice.length * fontSize * 0.55) +
@@ -84,7 +69,7 @@ export function renderPreviewButtonComponent(
     34,
     fontSize * 1.4 + padding.top + padding.bottom,
     ...choices
-      .filter((choice) => isImageUrl(choice))
+      .filter(({ imageUrl }) => imageUrl)
       .map(() => imageButtonHeight + padding.top + padding.bottom + 10),
   );
   const width = Number(
@@ -126,7 +111,7 @@ export function renderPreviewButtonComponent(
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    choices.forEach((choice, index) => {
+    choices.forEach(({ value: choice, imageUrl }, index) => {
       const row = Math.floor(index / columns);
       const col = index % columns;
       const inset = 2;
@@ -167,8 +152,8 @@ export function renderPreviewButtonComponent(
         ctx.stroke();
       }
 
-      if (isImageUrl(choice)) {
-        const source = imageSources.get(choice);
+      if (imageUrl) {
+        const source = imageSources.get(imageUrl);
         if (source && source.naturalWidth > 0 && source.naturalHeight > 0) {
           const maxWidth = Math.min(
             imageButtonWidth,
@@ -216,7 +201,7 @@ export function renderPreviewButtonComponent(
     });
   };
 
-  choices.forEach((choice, index) => {
+  choices.forEach(({ value: choice, imageUrl }, index) => {
     const row = Math.floor(index / columns);
     const col = index % columns;
     const button = document.createElement("button");
@@ -238,11 +223,11 @@ export function renderPreviewButtonComponent(
     button.style.pointerEvents = "auto";
     buttonGroup.appendChild(button);
 
-    if (isImageUrl(choice) && !imageSources.has(choice)) {
+    if (imageUrl && !imageSources.has(imageUrl)) {
       const image = new Image();
       image.onload = drawButtons;
-      image.src = choice;
-      imageSources.set(choice, image);
+      imageSources.set(imageUrl, image);
+      image.src = imageUrl;
     }
   });
 

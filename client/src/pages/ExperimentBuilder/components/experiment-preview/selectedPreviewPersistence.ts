@@ -1,5 +1,7 @@
 import { resumeCode } from "../Timeline/ExperimentCode/ResumeCode";
 import { buildLocalOutboxCode } from "../Timeline/ExperimentCode/services/localOutboxCode";
+import { generateImageCatalogCode } from "../../utils/codegen/imageCatalog";
+import type { UploadedFile } from "../../utils/codegen/types";
 
 type SelectedPreviewPersistenceOptions = {
   experimentID: string;
@@ -206,7 +208,11 @@ export function buildSelectedPreviewCode({
   isSaveMode,
   selectionName,
   generatedCode,
-}: SelectedPreviewPersistenceOptions & { generatedCode: string }): string {
+  uploadedFiles = [],
+}: SelectedPreviewPersistenceOptions & {
+  generatedCode: string;
+  uploadedFiles?: UploadedFile[];
+}): string {
   const previewStoragePrefix = `expbuilder:preview:${experimentID || ""}:${selectionName}`;
   const previewNavigationKeys = {
     resumeTrial: `${previewStoragePrefix}:resume-trial`,
@@ -248,6 +254,7 @@ ${resumeCode(previewNavigationKeys)}
     });
 
       const timeline = [];
+      ${generateImageCatalogCode(uploadedFiles)}
 
       ${generatedCode}
 

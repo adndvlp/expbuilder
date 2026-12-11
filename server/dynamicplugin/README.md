@@ -79,6 +79,10 @@ version resolution and the versioned public test fixture. The release is
 built, packed dry-run and verified in hermetic tests; it has **not** been
 published to npm.
 
+Image buttons in generated experiments can use filenames from the experiment's
+media library. The runtime loads each image from its catalog URL and records
+the original option value.
+
 Build the workspace from the repository root before packing the release:
 
 ```bash

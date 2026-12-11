@@ -1,6 +1,7 @@
 import type { ExperimentAppearance } from "../../../../appearance";
 import { loadExperimentGraph } from "../../../../modules/experiment-graph/api";
 import { generateExecutionAddressManifestCode } from "../../../../modules/experiment-runtime/executionAddressManifest";
+import { generateImageCatalogCode } from "../../../../utils/codegen/imageCatalog";
 import type {
   GetLoopFn,
   GetLoopTimelineFn,
@@ -68,6 +69,7 @@ export function renderExperimentBaseCode(
   const hasMedia = images.length > 0 || audio.length > 0 || video.length > 0;
 
   return `const timeline = [];
+${generateImageCatalogCode(uploadedFiles)}
 ${
   hasMedia
     ? `

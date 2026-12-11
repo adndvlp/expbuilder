@@ -50,11 +50,13 @@ describe("ExperimentBaseHarness", () => {
         fetchImpl: undefined,
         graph: mocks.experimentGraph,
         throwOnError: true,
+        validateMedia: false,
       },
     );
     expect(code).toContain("const timeline = [];");
     expect(code).toContain("type: jsPsychPreload");
     expect(code).toContain('images: ["https://cdn.test/a.png"]');
+    expect(code).toContain('globalThis.ExpBuilderImageCatalog = [{"name":"a.png","url":"https://cdn.test/a.png","type":"img"}]');
     expect(code).toContain("audio: []");
     expect(code).toContain("video: []");
     expect(code).not.toContain("files:");

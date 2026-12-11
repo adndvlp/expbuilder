@@ -3,6 +3,7 @@ import {
   mediaLocation,
   readMediaBinding,
   resolveBoundMedia,
+  validateButtonImages,
 } from "../../../../../utils/codegen/mediaFields";
 import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
 
@@ -83,6 +84,18 @@ export function processDynamicComponents(
     // para migrar trials antiguos que aún lo tengan guardado.
     if ("button_html" in processedComp) {
       delete processedComp.button_html;
+    }
+
+    if (comp.type === "ButtonResponseComponent") {
+      validateButtonImages(
+        processedComp.choices,
+        uploadedFiles,
+        mediaLocation(
+          location,
+          `${processedComp.name || comp.type}.choices`,
+          comp.choices,
+        ),
+      );
     }
 
     if (processedComp.type === "SurveyComponent" && processedComp.survey_json) {

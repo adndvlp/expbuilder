@@ -1,10 +1,12 @@
 # SDD de referencias a multimedia en CSV y Typed Value
 
-**Estado** · Propuesta para `bug-fix`. El fallo se reprodujo con un experimento sintético. La evidencia permite implementar el cambio.
+**Estado** · Especificación para `bug-fix`. La resolución de imágenes dentro del HTML se añade como trabajo pendiente.
 
 ## Objetivo
 
 Permitir que el autor use `imagen.png` o `img/imagen.png` en un campo de imagen y que ambas entradas carguen el mismo archivo de la biblioteca del experimento. La regla se aplica a CSV propio o heredado de un loop, a XLSX cuando alimenta el mismo mapeo y a **Typed Value**. La vista previa, **Run Demo**, la ejecución local y el HTML publicado deben usar la misma referencia al recurso.
+
+Aplicar también esta equivalencia a las imágenes insertadas con el HTML Builder en campos HTML de ensayos y en el contenido HTML de preguntas de Survey.
 
 La equivalencia aplica a la imagen. Cada opción de un botón conserva el valor configurado por el autor para las respuestas, los CSV de resultados y las condiciones que lo comparan.
 
@@ -12,11 +14,13 @@ La equivalencia aplica a la imagen. Cada opción de un botón conserva el valor 
 
 La biblioteca devuelve `{ name, url, type }` y codifica los nombres de archivo. El HTML local usa `/<experimentID>/` como base y el servidor busca la imagen en `/<experimentID>/img/`. El publicador sube los archivos a `img/`, `aud/` y `vid/`. La ruta canónica `img/foto%20uno.png` sirve para ambos entornos. [Biblioteca](../server/routes/files/library.js#L9) · [Base del HTML local](../server/routes/experiments/html.js#L13) · [Ruta de multimedia](../server/routes/experiments/crud.js#L71) · [Subida al repositorio publicado](../api/functions/experiment/publish/media.js#L36)
 
-Con el catálogo cargado, `ImageComponent.stimulus` resuelve un nombre simple. Las propiedades `ButtonResponseComponent.choices` y `SketchpadComponent.background_image` quedan fuera del mapeo actual de componentes dinámicos. El Survey tiene su propio resolutor para columnas de imagen y las tres pruebas de navegador de Survey pasaron con nombres simples. [Mapeo de componentes dinámicos](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialCode/services/processDynamicComponents.ts#L78) · [Resolución en Survey](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/utils/surveyImageLinks.ts#L68) · [Pruebas de Survey](../client/runtime-e2e/scenarios/survey-image-csv-runtime.spec.ts#L184)
+El diagnóstico inicial encontró que `ImageComponent.stimulus` podía resolver un nombre simple con el catálogo cargado y que `ButtonResponseComponent.choices` y `SketchpadComponent.background_image` requerían conectar el resolutor. Los campos **Imagen** e **Image Picker** de Survey ya resuelven `imageLink` fijo o desde una columna. Las pruebas de navegador de Survey pasaron con nombres simples. [Mapeo de componentes dinámicos](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialCode/services/processDynamicComponents.ts) · [Resolución en Survey](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/utils/surveyImageLinks.ts) · [Pruebas de Survey](../client/runtime-e2e/scenarios/survey-image-csv-runtime.spec.ts#L184)
 
 En Chromium, un botón que leía `foto uno.png` de un CSV recibió HTTP 404 y la protección del runtime bloqueó el ensayo en **Run Demo** y en la ejecución local. La opción que leía `img/foto%20uno.png` cargó la imagen en ambos. El recorrido diagnóstico se detuvo al continuar **Run Demo** y se agotó el espacio al guardar la traza. La comprobación de carga ya había pasado. La prueba usó archivos de un experimento sintético en una copia temporal.
 
-También se verificaron dos fallos de resolución. La búsqueda por sufijo puede devolver `img/a.png` para `img/face-a.png`. El caché usa la carpeta como clave y puede devolver la biblioteca del experimento anterior al cambiar de experimento con el Builder montado. [Buscador actual](../client/src/pages/ExperimentBuilder/utils/mapFileToUrl.ts#L27) · [Caché actual](../client/src/pages/ExperimentBuilder/components/Timeline/useFileUpload.ts#L53)
+El diagnóstico inicial también encontró dos fallos. La búsqueda por sufijo podía devolver `img/a.png` para `img/face-a.png`. El caché por carpeta podía devolver la biblioteca del experimento anterior al cambiar de experimento con el Builder montado.
+
+Una prueba directa del compilador confirmó que `<img src="foto uno.png">` se conserva con la ruta original en `HtmlComponent` desde **Typed Value** y CSV, y en el campo `html` de una pregunta de Survey. Con la base del artefacto local, esa ruta apunta a `/<experimentID>/foto%20uno.png`. El archivo de la biblioteca se sirve en `/<experimentID>/img/foto%20uno.png`. Ambos editores usan GrapesJS y guardan un fragmento HTML. [HTML Builder](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/GrapesEditors/GrapesHtmlEditor.tsx#L48) · [HTML en Survey](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Builder/QuestionEditor/index.tsx#L272)
 
 ## 1. Asegurar el catálogo del experimento y resolver coincidencias exactas
 
@@ -48,7 +52,17 @@ Pasar al artefacto el índice de rutas que necesita el runtime, derivado del cat
 
 El HTML publicado obtiene DynamicPlugin de una URL versionada. Probar la publicación simulada con el bundle construido desde el cambio. Para entregar el arreglo a participantes, la publicación debe apuntar a una versión del bundle que incluya esta resolución. [Selección del bundle publicado](../server/routes/experiments/publish.js#L23) · [Arnés con publicador simulado](../client/runtime-e2e/support/publishScenarioArtifact.ts)
 
-## 4. Validar la corrección
+## 4. Resolver las imágenes dentro del HTML
+
+Aplicar el resolutor compartido a los fragmentos de `HtmlComponent.stimulus`, a los campos HTML de plugins que se editan con el HTML Builder y al campo `html` de las preguntas de Survey, incluidas las versiones localizadas. Resolver el fragmento efectivo después de elegir **Typed Value**, la celda de CSV o un reemplazo declarativo. En Survey, aplicar la resolución al HTML de las preguntas durante el mismo recorrido que procesa `imageLink`, incluidas las preguntas anidadas.
+
+Analizar el fragmento como HTML con la misma lógica en el Builder y en la compilación sin navegador. Modificar únicamente las referencias a imágenes en `img[src]`, los candidatos de `srcset` en `img` y `picture`, y las imágenes de fondo que permite configurar el HTML Builder en `background` y `background-image`, tanto inline como en bloques de estilo. Mantener los descriptores de `srcset`, las URL externas y embebidas, las expresiones de plantillas, los scripts y el resto del contenido. Para las referencias locales, buscar primero el nombre completo en el catálogo. Si el archivo coincide con la parte anterior al query o al fragmento de la URL, conservar ese sufijo al construir la ruta. [Estilos del HTML Builder](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/GrapesEditors/GrapesHtmlEditor/editorConfig.ts#L48)
+
+Conservar el HTML del autor al guardar. En el editor visual y las vistas previas, resolver una copia para apuntar a la API y al ID del experimento activo. Si el ensayo recibe un fragmento de CSV y hay una fila de vista previa, usar esa fila. Para **Run Demo**, ejecución local y publicación, generar el fragmento con rutas relativas canónicas. El navegador elige el candidato de `srcset` según el viewport. Toda precarga de una de estas imágenes debe usar la misma URL que su renderizado.
+
+Validar las referencias estáticas que identifican un archivo de la biblioteca por nombre o por ruta `img/` contra el catálogo cargado. Ante una ausencia o ambigüedad, indicar el ensayo, el componente o la pregunta, el atributo o la propiedad CSS y, si el fragmento proviene de CSV, su fila y columna. Conservar las rutas de aplicaciones externas al catálogo y las referencias que se construyen mediante código del usuario.
+
+## 5. Validar la corrección
 
 Usar un experimento de prueba con dos imágenes visualmente distintas, nombres parcialmente coincidentes y un nombre con caracteres que requieren codificación. Subir los PNG mediante la API normal y comprobar el recurso que carga el navegador. Probar una fila con nombre simple y otra con ruta explícita, además del valor fijo escrito en **Typed Value**.
 
@@ -59,5 +73,7 @@ Usar un experimento de prueba con dos imágenes visualmente distintas, nombres p
 | AC-03 | Una imagen principal, el fondo del Sketchpad y una opción de imagen cargan desde el CSV y desde **Typed Value**. El caso de loop prueba filas distintas y la selección explícita de columna. |
 | AC-04 | En **Run Demo**, en la ejecución local y en la publicación simulada, el navegador carga el PNG correcto y la precarga usa la misma URL. El ensayo completa el recorrido y guarda la respuesta configurada. |
 | AC-05 | Un archivo local ausente o ambiguo produce un diagnóstico que permite ubicar el campo o la celda. Las imágenes opcionales de Survey mantienen su conducta y los botones con texto conservan su respuesta. |
+| AC-06 | Una imagen insertada con el HTML Builder en un componente HTML y otra dentro de una pregunta HTML de Survey cargan en el editor, la vista previa, Run Demo, la ejecución local y la publicación simulada. Probar **Typed Value** y dos celdas de CSV con fragmentos distintos, incluida una fila heredada de un loop. Verificar la URL solicitada y la imagen decodificada. |
+| AC-07 | `srcset` conserva sus descriptores y el navegador carga el candidato esperado. Un fondo configurado en el HTML Builder usa el archivo correcto. Las URLs externas y embebidas y el contenido del fragmento se conservan. Guardar y volver a abrir el HTML Builder conserva la referencia escrita por el autor. Una imagen ausente o ambigua señala su ubicación, incluida la pregunta o celda cuando aplique. |
 
 Registrar el resultado de las pruebas de resolución, caché y navegador. Comprobar la imagen cargada mediante el recurso solicitado y la imagen decodificada o dibujada. Verificar también el valor persistido y una condición de navegación que lo use.

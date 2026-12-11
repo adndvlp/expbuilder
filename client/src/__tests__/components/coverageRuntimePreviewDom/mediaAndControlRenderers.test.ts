@@ -110,7 +110,8 @@ describe("runtime preview DOM renderers", () => {
         button_border_width: 2,
       }),
     );
-    expect(buttons.querySelectorAll("button")).toHaveLength(4);
+    expect(buttons.querySelectorAll("button")).toHaveLength(3);
+    expect(buttons.querySelector('[aria-label="No,Maybe"]')).toBeTruthy();
     expect(buttons.querySelector('[aria-label="photo.png"]')).toBeTruthy();
 
     const input = renderPreviewInputComponent(

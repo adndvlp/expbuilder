@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { buildSelectedPreviewCode } from "../../src/pages/ExperimentBuilder/components/experiment-preview/selectedPreviewPersistence";
 import { generateTrialCode } from "../../src/pages/ExperimentBuilder/utils/codegen/generateTrialCode";
+import type { UploadedFile } from "../../src/pages/ExperimentBuilder/utils/codegen/types";
 import type { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import { runtimeApiBaseUrl } from "./session";
 
@@ -8,6 +9,7 @@ export async function buildScenarioPreview(
   experimentId: string,
   selectionName: string,
   generatedCode: string,
+  uploadedFiles?: UploadedFile[],
 ) {
   expect(generatedCode).toBeTruthy();
   const code = buildSelectedPreviewCode({
@@ -15,6 +17,7 @@ export async function buildScenarioPreview(
     selectionName,
     isSaveMode: false,
     generatedCode,
+    uploadedFiles,
   });
   const response = await fetch(
     `${runtimeApiBaseUrl}/api/trials-preview/${experimentId}`,

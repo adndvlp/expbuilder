@@ -1,5 +1,9 @@
 import { resolveMediaReference, type MediaFolder } from "../mapFileToUrl";
 import type { UploadedFile } from "./types";
+import {
+  buttonChoiceValues,
+  resolveButtonImage,
+} from "../../../../../../shared/media/buttonImages";
 
 type MediaField = { mediaType: MediaFolder; multiple?: boolean };
 type MediaTrialLocation = { trial: string; row?: number };
@@ -149,4 +153,18 @@ export function resolveBoundMedia(
   }
   const url = "url" in resolution ? resolution.url : value;
   return field.multiple ? [url] : url;
+}
+
+export function validateButtonImages(
+  choices: unknown,
+  files: readonly UploadedFile[],
+  location?: MediaLocation,
+): void {
+  if (!location) return;
+  for (const choice of buttonChoiceValues(choices)) {
+    const image = resolveButtonImage(choice, files);
+    if (image && !("url" in image)) {
+      throw new MediaReferenceError(choice, image.status, location);
+    }
+  }
 }

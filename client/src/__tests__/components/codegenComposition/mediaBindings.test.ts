@@ -8,6 +8,7 @@ import {
 } from "./testHarness";
 import { generateSingleTrialCode } from "../../../pages/ExperimentBuilder/utils/generateTrialLoopCodes";
 import { loop, timelineTrial, trial } from "../../helpers/trialFactories";
+import { resolveButtonChoices } from "../../../../../shared/media/buttonImages";
 
 const files = [
   { name: "a.png", url: "img/a.png", type: "img" },
@@ -43,6 +44,47 @@ function compile(options: Partial<Parameters<typeof useTrialCode>[0]> = {}) {
 }
 
 describe("media bindings", () => {
+  it("uses the exact image catalog match without rewriting the button response", () => {
+    const choices = ["face #1.png", "img/a.png?variant=1", "Continue, please"];
+    const { mappedJson } = compile({
+      columnMapping: {
+        response_components: typed([
+          { type: "ButtonResponseComponent", choices: typed(choices) },
+        ]),
+      },
+    });
+    expect(mappedJson[0].response_components[0].choices).toEqual(choices);
+    expect(resolveButtonChoices(choices, files)).toEqual([
+      { value: choices[0], imageUrl: "img/face%20%231.png" },
+      { value: choices[1], imageUrl: choices[1] },
+      { value: choices[2], imageUrl: null },
+    ]);
+    const external = "https://example.test/answer.png?a=1&b=2#top";
+    expect(resolveButtonChoices(["img/a.png", external], [])).toEqual([
+      { value: "img/a.png", imageUrl: "img/a.png" },
+      { value: external, imageUrl: external },
+    ]);
+  });
+
+  it("points to the CSV cell containing a missing button image", () => {
+    expect(() =>
+      compile({
+        columnMapping: {
+          response_components: typed([
+            {
+              type: "ButtonResponseComponent",
+              name: typed("option"),
+              choices: csv("picture"),
+            },
+          ]),
+        },
+        csvJson: [{ picture: "Keep going" }, { picture: "missing.png" }],
+      }),
+    ).toThrow(
+      'option.choices, CSV data row 2, column "picture": media file "missing.png" is missing',
+    );
+  });
+
   it("resolves typed images and CSV Sketchpad backgrounds while preserving text", () => {
     const { mappedJson } = compile({
       columnMapping: {

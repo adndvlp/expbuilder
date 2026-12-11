@@ -20,11 +20,7 @@ import "survey-core/survey-core.min.css";
 import imagePlaceholder from "../../../../../../../assets/image.png";
 import type { PreviewViewport, TrialComponent } from "../types";
 import { getLikertPreviewValues, isLikertEnabled } from "../sliderLikertConfig";
-import {
-  isImageUrl,
-  normalizePreviewChoices,
-  renderPreviewButtonComponent,
-} from "./runtimePreviewButtons";
+import { renderPreviewButtonComponent } from "./runtimePreviewButtons";
 import {
   renderPreviewFileUploadComponent,
   renderPreviewInputComponent,
@@ -140,14 +136,6 @@ function resolveComponentConfig(
     config.height != null
       ? (Number(config.height) / 100) * previewViewport.width
       : undefined;
-
-  if (component.type === "ButtonResponseComponent") {
-    const choices = normalizePreviewChoices(config.choices ?? "Button");
-    config.choices = choices.map((choice: unknown) => {
-      const value = String(choice);
-      return isImageUrl(value) ? resolveAsset(value) : value;
-    });
-  }
 
   return config;
 }
@@ -269,7 +257,11 @@ export function renderRuntimeCopy(
           : component.type === "TextComponent"
             ? renderPreviewTextComponent(container, config, context)
             : component.type === "ButtonResponseComponent"
-              ? renderPreviewButtonComponent(container, config, context)
+              ? renderPreviewButtonComponent(container, config, context, {
+                  choices: readMediaBinding(component.config?.choices, csvPreview?.row),
+                  catalog: csvPreview?.uploadedFiles ?? [],
+                  resolveAsset: (url) => resolveAsset(url, "img"),
+                })
               : component.type === "InputResponseComponent"
                 ? renderPreviewInputComponent(container, config, context)
                 : component.type === "SliderResponseComponent"
