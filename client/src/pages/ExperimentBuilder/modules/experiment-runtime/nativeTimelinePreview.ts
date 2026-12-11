@@ -25,6 +25,11 @@ export function getNativeTimelinePreviewCode(): string {
         const id = idsByNode.get(node);
         if (id) visit(id, null, []);
       }
+      for (const [id, next] of Object.entries(loopContinuations)) {
+        if (next !== null && !Object.prototype.hasOwnProperty.call(addressesByTarget, next)) {
+          loopContinuations[id] = null;
+        }
+      }
       entries.root = scopes.root[0] ?? null;
       window.ExpBuilderExecutionAddresses = {
         version: 3, entries, loopContinuations, revision: 'selected-preview', nextBySource: {}, scopes, allScopes: scopes, addressesByTarget

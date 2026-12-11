@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type FrameLocator,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { createServer } from "vite";
@@ -52,7 +58,11 @@ async function createImageExperiment() {
   return { author, files };
 }
 
-async function expectImage(scope: Page | Locator, alt: string, urlSuffix: string) {
+async function expectImage(
+  scope: Page | Locator | FrameLocator,
+  alt: string,
+  urlSuffix: string,
+) {
   const picture = scope.getByAltText(alt, { exact: true });
   await expect(picture).toBeVisible();
   await expect
@@ -202,18 +212,29 @@ test("[RUNTIME-HTML-IMAGE-EDITOR] displays the image in the Survey editor and Gr
       await route.fulfill({ json: {} });
     });
     await page.goto(url.href);
+    await expectImage(page, "Component illustration", firstPath);
+    await page.locator('[data-scene-node-id="html-1"]').click({ force: true });
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const frame = page.frameLocator("iframe.gjs-frame");
+    await expectImage(frame, "Component illustration", firstPath);
+    await page.getByRole("button", { name: "Save HTML", exact: true }).click();
+    await expect
+      .poll(() => saved?.components?.value?.[0]?.stimulus?.value)
+      .toContain('src="face-a.png"');
+
     await expectImage(page, "Survey illustration", firstPath);
     await page
       .locator('[data-scene-node-id="survey-1"]')
       .click({ force: true });
     await page.getByRole("button", { name: "Design Survey" }).click();
     const editor = page.getByRole("region", { name: "Survey editor" });
-    const livePreview = page.getByText("Live Preview", { exact: true }).locator("..");
+    const livePreview = page
+      .getByText("Live Preview", { exact: true })
+      .locator("..");
     await expectImage(livePreview, "Survey illustration", firstPath);
     await editor.getByText("Illustration", { exact: true }).click();
     const openCanvas = editor.getByRole("button", { name: "Visual Editor" });
     await openCanvas.click();
-    const frame = page.frameLocator("iframe.gjs-frame");
     const picture = frame.getByAltText("Survey illustration");
     await expect(picture).toHaveAttribute(
       "src",

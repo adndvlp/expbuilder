@@ -159,6 +159,36 @@ describe("images within authored HTML", () => {
     );
   });
 
+  it("identifies an ambiguous image in a Survey question's background style", () => {
+    expect(() =>
+      compile({
+        columnMapping: {
+          response_components: typed([
+            {
+              type: "SurveyComponent",
+              name: typed("survey"),
+              survey_json: typed({
+                elements: [
+                  {
+                    name: "intro",
+                    type: "html",
+                    html: '<div style="background-image:url(foto.png)">Intro</div>',
+                  },
+                ],
+              }),
+            },
+          ]),
+        },
+        uploadedFiles: [
+          ...files,
+          { name: "foto.png", url: "img/other/foto.png", type: "img" },
+        ],
+      }),
+    ).toThrow(
+      /survey\.survey_json\.intro\.html background-image: media file "foto\.png" is ambiguous/,
+    );
+  });
+
   it("resolves the HTML passed by a declarative override", () => {
     const { mappedJson } = compile({
       columnMapping: {

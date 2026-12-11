@@ -11,7 +11,7 @@ type NativeNode = {
 };
 type Navigation = {
   registerTrial(id: string, node: Row): void;
-  registerLoop(id: string, node: Row): void;
+  registerLoop(id: string, node: Row, metadata?: Row): void;
   attach(instance: Row, timeline: NativeNode[]): void;
   attachPreview(instance: Row, timeline: NativeNode[]): void;
   sampleLoop(id: string, order: number[], randomize: boolean, conditional: boolean): void;
@@ -177,6 +177,27 @@ describe("native timeline navigation", () => {
     timeline[0].timeline[0].on_timeline_start();
     expect(() => r.nav.requestBranch({ builder_id: "source" }, { targetId: "outside-preview" })).not.toThrow();
     expect(timeline[0].timeline).toHaveLength(1);
+  });
+
+  it("keeps only loop continuations inside the selected preview", () => {
+    const { nav, jsPsych, window } = runtime();
+    const source = { type: "test", data: { builder_id: "source" } };
+    const destination = { type: "test", data: { builder_id: "destination" } };
+    const inner = { timeline: [source] };
+    const outer = { timeline: [inner, destination] };
+    nav.clearTransientState();
+    nav.registerTrial("source", source);
+    nav.registerTrial("destination", destination);
+    nav.registerLoop("inner", inner, { nextItemId: "destination" });
+    nav.registerLoop("outer", outer, { nextItemId: "outside-preview" });
+    const timeline = [outer] as unknown as NativeNode[];
+
+    nav.attachPreview(jsPsych, timeline);
+
+    expect(window.ExpBuilderExecutionAddresses.loopContinuations).toEqual({
+      inner: "destination",
+      outer: null,
+    });
   });
 
   it("handles a second branch requested while the preceding durability barrier is completing", async () => {

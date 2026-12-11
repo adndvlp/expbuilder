@@ -11,6 +11,7 @@ import UrlContext from "../../src/pages/ExperimentBuilder/contexts/UrlContext";
 import DevModeProvider from "../../src/pages/ExperimentBuilder/providers/DevModeProvider";
 import { typed } from "../../runtime-e2e/support/responsiveScene";
 import { surveyOverflowFixture } from "../fixtures/surveySizingOverflow";
+import { htmlImageComponent, htmlImageSurvey } from "../fixtures/htmlImageDesigner";
 import "../../src/index.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 
@@ -66,14 +67,7 @@ const textQuestions = (count: number, required = false) =>
   }));
 
 const scenarioSurveys: Record<string, Record<string, unknown>> = {
-  "html-images": {
-    elements: [{
-      type: "html",
-      name: "illustration",
-      title: "Illustration",
-      html: '<img src="face-a.png" alt="Survey illustration" style="width:80px">',
-    }],
-  },
+  "html-images": htmlImageSurvey,
   overflow: surveyOverflowFixture(true),
   "overflow-no-fit": surveyOverflowFixture(false),
   v3: {
@@ -227,6 +221,7 @@ const initialTrial: Trial = {
   csvColumns,
   csvJson: usesImageCsv ? csvRows : [],
   columnMapping: {
+    ...(usesHtmlImages ? { components: typed([htmlImageComponent]) } : {}),
     response_components: typed(responseComponents()),
   },
 };

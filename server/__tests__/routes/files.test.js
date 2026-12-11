@@ -278,6 +278,25 @@ describe('POST /api/upload-files/:experimentID', () => {
     delete process.env.GITHUB_FILE_LIMIT_BYTES
   })
 
+  test('keeps UTF-8 and literal percent escapes when uploading, listing and deleting', async () => {
+    const { app } = await freshApp()
+    const filename = 'foto á #1%20.svg'
+    const encoded = encodeURIComponent(filename)
+
+    const upload = await request(app)
+      .post('/api/upload-files/E1')
+      .attach('files', imageBuffer, filename)
+      .expect(200)
+    expect(upload.body.fileUrls).toEqual([`img/${encoded}`])
+
+    const catalog = await request(app).get('/api/list-files/all/E1').expect(200)
+    expect(catalog.body.files).toEqual([{ name: filename, url: `img/${encoded}`, type: 'img' }])
+
+    await request(app).delete(`/api/delete-file/img/${encoded}/E1`).expect(200)
+    const cleared = await request(app).get('/api/list-files/all/E1').expect(200)
+    expect(cleared.body.files).toEqual([])
+  })
+
   test('stores oversized image as webp when compression is requested', async () => {
     process.env.GITHUB_FILE_LIMIT_BYTES = '1'
     const { app, tmpDir } = await freshApp()

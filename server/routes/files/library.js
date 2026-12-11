@@ -49,8 +49,7 @@ router.get("/api/list-files/:type/:experimentID", async (req, res) => {
 router.delete(
   "/api/delete-file/:type/:filename/:experimentID",
   async (req, res) => {
-    const { experimentID, type } = req.params;
-    const filename = decodeURIComponent(req.params.filename);
+    const { experimentID, type, filename } = req.params;
     const experimentName = await getExperimentName(experimentID);
     const filePath = path.join(userDataRoot, experimentName, type, filename);
     try {

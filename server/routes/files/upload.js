@@ -15,7 +15,7 @@ const router = Router();
 const tempUploadDir = path.join(userDataRoot, "_tmp_uploads");
 fs.mkdirSync(tempUploadDir, { recursive: true });
 
-const upload = multer({ dest: tempUploadDir });
+const upload = multer({ dest: tempUploadDir, defParamCharset: "utf8" });
 
 router.post(
   "/api/upload-files/:experimentID",

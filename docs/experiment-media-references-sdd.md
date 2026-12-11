@@ -1,6 +1,6 @@
 # SDD de referencias a multimedia en CSV y Typed Value
 
-**Estado** · Especificación para `bug-fix`. La resolución de imágenes dentro del HTML se añade como trabajo pendiente.
+**Estado** · Implementada y verificada en `bug-fix` con Chromium, ejecución local y publicación simulada.
 
 ## Objetivo
 
@@ -77,3 +77,19 @@ Usar un experimento de prueba con dos imágenes visualmente distintas, nombres p
 | AC-07 | `srcset` conserva sus descriptores y el navegador carga el candidato esperado. Un fondo configurado en el HTML Builder usa el archivo correcto. Las URLs externas y embebidas y el contenido del fragmento se conservan. Guardar y volver a abrir el HTML Builder conserva la referencia escrita por el autor. Una imagen ausente o ambigua señala su ubicación, incluida la pregunta o celda cuando aplique. |
 
 Registrar el resultado de las pruebas de resolución, caché y navegador. Comprobar la imagen cargada mediante el recurso solicitado y la imagen decodificada o dibujada. Verificar también el valor persistido y una condición de navegación que lo use.
+
+### Evidencia de verificación
+
+Pasaron 11 pruebas en Chromium, 283 pruebas relacionadas del cliente y 87 del servidor. Chromium ejecutó el bundle de DynamicPlugin compilado desde la rama.
+
+| Criterio | Comprobación |
+| --- | --- |
+| AC-01 | Las pruebas del resolutor comprueban coincidencias exactas y conservación de URLs externas. El escenario de navegador sube por la API tres PNG de colores distintos con nombres `a.png`, `face-a.png` y `foto á #1%.png`. [Resolutor](../client/src/__tests__/utils/mapFileToUrl.test.ts) · [Escenario](../client/runtime-e2e/scenarios/media-catalog-runtime.spec.ts) |
+| AC-02 | Las pruebas del catálogo cambian de experimento antes de que llegue una respuesta y comprueban su descarte. Las pruebas de subida y borrado verifican la actualización de la lista. [Caché](../client/src/__tests__/components/timelineActions/uploadedFileCatalog.test.tsx) · [Subida](../client/src/__tests__/components/timelineActions/refreshesUploadedFilesAfterTheCacheExpires.test.tsx) · [Borrado](../client/src/__tests__/components/timelineActions/alertsUploadJobWarningsAndFailedConversions.test.tsx) |
+| AC-03 | El escenario prueba dos filas de CSV heredado y un ensayo con valores fijos. Comprueba los píxeles dibujados de la imagen principal y el Sketchpad, y la decodificación de la imagen del botón. Las columnas homónimas contienen un valor distinto de las elegidas. [Escenario](../client/runtime-e2e/scenarios/media-catalog-runtime.spec.ts) |
+| AC-04 | En Run Demo se comprueban las solicitudes HTTP y la precarga de las rutas del catálogo. La ejecución local y la publicación simulada también comprueban lo dibujado, el valor persistido y la rama que compara el nombre original. [Escenario](../client/runtime-e2e/scenarios/media-catalog-runtime.spec.ts) |
+| AC-05 | Se verifican los diagnósticos de referencias ausentes o ambiguas, las imágenes opcionales de Survey y la conservación del texto de un botón como respuesta. [Diagnósticos](../client/src/__tests__/components/codegenComposition/mediaBindings.test.ts) · [Survey](../client/runtime-e2e/scenarios/survey-media-runtime.spec.ts) · [Botones](../client/runtime-e2e/scenarios/button-image-runtime.spec.ts) |
+| AC-06 | Chromium comprueba los dos editores HTML, la vista previa de Survey, Run Demo, la ejecución local y la publicación simulada. Comprueba la URL elegida y que el navegador decodifique la imagen. [HTML](../client/runtime-e2e/scenarios/html-image-runtime.spec.ts) |
+| AC-07 | Chromium selecciona el candidato de `srcset`, comprueba la ruta del fondo CSS y vuelve a abrir el editor después de guardar. Las pruebas del compilador cubren los descriptores, el contenido HTML, las URLs externas y embebidas y los diagnósticos con su ubicación. [Compilador](../client/src/__tests__/components/codegenComposition/htmlImageReferences.test.ts) · [Editor y artefactos](../client/runtime-e2e/scenarios/html-image-runtime.spec.ts) |
+
+La validación encontró que la API alteraba los acentos al recibir el nombre del archivo. La subida ahora usa UTF-8 y el borrado conserva los porcentajes literales del nombre. También se corrigió el cierre de Run Demo cuando el siguiente ensayo del loop queda fuera de la selección. La publicación se comprobó con el bundle local y un publicador simulado. [Subida y borrado](../server/__tests__/routes/files.test.js) · [Vista previa de loops](../client/src/__tests__/components/codegenRuntime/nativeTimelineNavigation.test.ts)
