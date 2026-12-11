@@ -36,6 +36,12 @@ const SURVEY_SIZING_CSS = `
   flex-direction: column;
 }
 
+/* El scroller nativo también recibe el desborde horizontal. Sin
+   fitToContainer este wrapper no existe y la caja exterior conserva el scroll. */
+.jspsych-survey-container[${SURVEY_HEIGHT_ATTRIBUTE}="${SURVEY_HEIGHT_FIXED}"] > .sd-root-modern > .sv-scroll__wrapper > .sv-scroll__scroller {
+  overflow-x: auto;
+}
+
 /* 2. Cadena de altura resoluble: los wrappers intermedios transmiten el
       espacio disponible mediante flex de columna. Las preguntas conservan su
       tamaño natural (no se estiran tarjetas ni controles).

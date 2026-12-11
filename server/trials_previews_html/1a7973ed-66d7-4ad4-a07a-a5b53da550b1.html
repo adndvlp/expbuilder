@@ -1,0 +1,1576 @@
+<!DOCTYPE html><html lang="en"><head><base id="experiment-base" href="/1a7973ed-66d7-4ad4-a07a-a5b53da550b1/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png+xml" href="/icon/fp black.png">
+    <title>Experiment</title>
+
+    <link href="../jspsych-bundle/index.css" rel="stylesheet" type="text/css">
+    <script src="../jspsych-bundle/webgazer.js"></script>
+    <script src="../jspsych-bundle/index.js"></script>
+    <script src="../dynamicplugin/dist/index.iife.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+      }
+    </style>
+  <style id="experiment-appearance">
+  body { background-color: #ffffff; }
+  .jspsych-display-element:not(body) { background-color: transparent; }
+</style></head>
+  <body>
+    
+  
+
+<script id="expbuilder-runtime-guard">
+(function installExpBuilderRuntime(targetWindow, targetDocument) {
+  if (targetWindow.ExpBuilderRuntime) return targetWindow.ExpBuilderRuntime;
+
+  const events = [];
+  const errors = [];
+  let sequence = 0;
+  let lastErrorKey = "";
+  let lastErrorAt = 0;
+
+  function serializeError(value) {
+    if (value instanceof Error) {
+      return { name: value.name, message: value.message, stack: value.stack };
+    }
+    if (value && typeof value === "object") {
+      return {
+        name: value.name || "Error",
+        message: value.message || JSON.stringify(value),
+        stack: value.stack,
+      };
+    }
+    return { name: "Error", message: String(value), stack: undefined };
+  }
+
+  function emit(type, payload) {
+    const event = {
+      sequence: ++sequence,
+      timestamp: new Date().toISOString(),
+      type,
+      payload: payload || {},
+    };
+    events.push(event);
+    if (typeof targetWindow.CustomEvent === "function") {
+      targetWindow.dispatchEvent(
+        new targetWindow.CustomEvent("expbuilder:runtime-event", {
+          detail: event,
+        }),
+      );
+    }
+    return event;
+  }
+
+  function showError(errorRecord) {
+    let overlay = targetDocument.getElementById("expbuilder-runtime-error");
+    if (!overlay) {
+      overlay = targetDocument.createElement("div");
+      overlay.id = "expbuilder-runtime-error";
+      overlay.setAttribute("role", "alert");
+      overlay.setAttribute("aria-live", "assertive");
+      overlay.style.cssText = [
+        "position:fixed",
+        "inset:0",
+        "z-index:2147483647",
+        "display:flex",
+        "align-items:center",
+        "justify-content:center",
+        "padding:24px",
+        "background:#f7f7f7",
+        "color:#171717",
+        "font-family:system-ui,sans-serif",
+      ].join(";");
+      overlay.innerHTML =
+        '<div style="max-width:620px;text-align:center">' +
+        '<h1 style="font-size:24px;margin:0 0 12px">The experiment could not continue</h1>' +
+        '<p style="margin:0 0 8px">Please contact the experiment administrator.</p>' +
+        '<p data-runtime-error-code style="font-family:monospace;margin:0"></p>' +
+        "</div>";
+      targetDocument.body.appendChild(overlay);
+    }
+    const code = overlay.querySelector("[data-runtime-error-code]");
+    if (code) code.textContent = `Error reference: ${errorRecord.code}`;
+    const loading = targetDocument.getElementById("jspsych-loading-overlay");
+    if (loading) loading.style.display = "none";
+  }
+
+  function reportError(value, context) {
+    const serialized = serializeError(value);
+    const errorKey = `${serialized.name}:${serialized.message}`;
+    const now = Date.now();
+    if (errorKey === lastErrorKey && now - lastErrorAt < 50) {
+      return errors[errors.length - 1];
+    }
+    lastErrorKey = errorKey;
+    lastErrorAt = now;
+    const record = {
+      code: `RUNTIME-${String(errors.length + 1).padStart(3, "0")}`,
+      ...serialized,
+      context: context || {},
+    };
+    errors.push(record);
+    emit("runtime-error", record);
+    showError(record);
+    return record;
+  }
+
+  const api = {
+    version: 2,
+    events,
+    errors,
+    emit,
+    // Kept for generated artifacts created before the canonical emit API.
+    trace: emit,
+    reportError,
+    snapshot: () => ({ events: events.slice(), errors: errors.slice() }),
+  };
+  targetWindow.ExpBuilderRuntime = api;
+
+  const originalConsoleError = targetWindow.console.error.bind(
+    targetWindow.console,
+  );
+  targetWindow.console.error = function (...args) {
+    originalConsoleError(...args);
+    reportError(args[0], { source: "console.error", arguments: args.slice(1) });
+  };
+
+  targetWindow.addEventListener("error", function (event) {
+    if (event.target && event.target !== targetWindow) {
+      const target = event.target;
+      if (
+        (target.tagName === "IMG" || target.tagName === "VIDEO") &&
+        target.closest(".jspsych-survey-container")
+      ) {
+        // SurveyJS handles these failures with its missing-media placeholder.
+        emit("survey-media-error", { src: target.currentSrc || target.src });
+        return;
+      }
+      reportError(`Failed to load ${target.src || target.href || target.tagName}`,
+        { source: "resource", tagName: target.tagName });
+      return;
+    }
+    reportError(event.error || event.message, {
+      source: "window.error",
+      filename: event.filename,
+      line: event.lineno,
+      column: event.colno,
+    });
+  }, true);
+
+  targetWindow.addEventListener("unhandledrejection", function (event) {
+    reportError(event.reason, { source: "unhandledrejection" });
+  });
+
+  emit("runtime-ready", { version: api.version });
+  return api;
+})(window, document);
+</script><script id="generated-script">
+
+
+    
+  function _createLocalOutbox(experimentID, sessionId) {
+    const DB_NAME = 'expbuilder-local-session-outbox-v1';
+    const STORE_NAME = 'trial-events';
+    const MAX_ATTEMPTS = 3;
+    let databasePromise;
+    let flushPromise = null;
+    let retryTimer = null;
+    let enqueueTail = Promise.resolve();
+    let nextSequence = 0;
+    let serverStoredCount = 0;
+    const unsavedRecords = new Map();
+    const acknowledgementListeners = new Set();
+
+
+    function openDatabase() {
+      if (databasePromise) return databasePromise;
+      databasePromise = new Promise(function(resolve, reject) {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = function() {
+          const database = request.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'key' });
+          }
+        };
+        request.onsuccess = function() { resolve(request.result); };
+        request.onerror = function() {
+          databasePromise = null;
+          reject(request.error || new Error('IndexedDB could not be opened'));
+        };
+        request.onblocked = function() {
+          databasePromise = null;
+          reject(new Error('IndexedDB is blocked by another page'));
+        };
+      });
+      return databasePromise;
+    }
+
+    async function runRequest(mode, makeRequest) {
+      const database = await openDatabase();
+      return new Promise(function(resolve, reject) {
+        const transaction = database.transaction(STORE_NAME, mode);
+        const store = transaction.objectStore(STORE_NAME);
+        let value;
+        let request;
+        try {
+          request = makeRequest(store);
+          request.onsuccess = function() { value = request.result; };
+          request.onerror = function() {
+            reject(request.error || new Error('IndexedDB request failed'));
+          };
+        } catch (error) {
+          reject(error);
+          return;
+        }
+        transaction.oncomplete = function() { resolve(value); };
+        transaction.onerror = function() {
+          reject(transaction.error || new Error('IndexedDB transaction failed'));
+        };
+        transaction.onabort = transaction.onerror;
+      });
+    }
+
+    function belongsToSession(record) {
+      return record.experimentID === experimentID && record.sessionId === sessionId;
+    }
+
+    async function listRecords() {
+      const all = await runRequest('readonly', function(store) {
+        return store.getAll();
+      });
+      return (all || []).filter(belongsToSession).sort(function(left, right) {
+        return left.sequence - right.sequence;
+      });
+    }
+
+    function saveRecord(record) {
+      return runRequest('readwrite', function(store) { return store.put(record); });
+    }
+
+    async function initialize(persistedCount) {
+      await openDatabase();
+      const records = await listRecords();
+      serverStoredCount = Number.isInteger(persistedCount) && persistedCount >= 0
+        ? persistedCount
+        : 0;
+      nextSequence = Math.max(serverStoredCount, records.reduce(function(maximum, record) {
+        return Math.max(maximum, record.sequence + 1);
+      }, 0));
+      return records;
+    }
+
+    async function saveUnsavedRecords() {
+      for (const unsaved of unsavedRecords.values()) {
+        await saveRecord(unsaved);
+        unsavedRecords.delete(unsaved.key);
+      }
+    }
+
+
+    function delay(milliseconds) {
+      return new Promise(function(resolve) { setTimeout(resolve, milliseconds); });
+    }
+
+    function scheduleRetry() {
+      if (retryTimer !== null) return;
+      retryTimer = setTimeout(function() {
+        retryTimer = null;
+        void waitForIdle().catch(function(error) {
+          console.warn('[session-persistence] automatic retry remains pending', {
+            experimentID: experimentID,
+            sessionId: sessionId,
+            error: error.message
+          });
+          scheduleRetry();
+        });
+      }, 5000);
+    }
+
+    async function responseJson(response) {
+      try {
+        return await response.json();
+      } catch (_error) {
+        return null;
+      }
+    }
+
+    function persistenceError(message, retryable, status) {
+      const error = new Error(message);
+      error.retryable = retryable;
+      error.status = status || 0;
+      return error;
+    }
+
+    function notifyAcknowledged(record) {
+      for (const listener of acknowledgementListeners) {
+        try {
+          listener(record.payload, {
+            eventId: record.eventId,
+            sequence: record.sequence
+          });
+        } catch (error) {
+          console.error('[session-persistence] acknowledgement listener failed', error);
+        }
+      }
+    }
+
+    async function sendOnce(record) {
+      let response;
+      try {
+        response = await fetch('/api/append-result/' + encodeURIComponent(experimentID), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            sessionId: sessionId,
+            eventId: record.eventId,
+            sequence: record.sequence,
+            response: record.payload
+          })
+        });
+      } catch (error) {
+        throw persistenceError('Network error while saving trial', true, 0);
+      }
+
+      const body = await responseJson(response);
+      if (!response.ok || !body || body.success !== true) {
+        const retryable = response.status >= 500 || response.status === 429;
+        throw persistenceError(
+          'Trial save rejected with HTTP ' + response.status,
+          retryable,
+          response.status
+        );
+      }
+      if (body.eventId !== record.eventId || body.sequence !== record.sequence) {
+        throw persistenceError('Trial save acknowledgement did not match', false, response.status);
+      }
+      if (
+        !Number.isInteger(body.storedCount) ||
+        body.storedCount < record.sequence + 1
+      ) {
+        throw persistenceError('Trial save count acknowledgement did not match', false, response.status);
+      }
+
+      record.status = 'acknowledged';
+      record.acknowledgedAt = new Date().toISOString();
+      record.updatedAt = record.acknowledgedAt;
+      delete record.lastError;
+      await saveRecord(record);
+      notifyAcknowledged(record);
+      console.info('[session-persistence] trial acknowledged', {
+        experimentID: experimentID,
+        sessionId: sessionId,
+        eventId: record.eventId,
+        sequence: record.sequence
+      });
+    }
+
+    async function sendWithRetries(record) {
+      let lastError;
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+        record.attempts = (record.attempts || 0) + 1;
+        record.updatedAt = new Date().toISOString();
+        await saveRecord(record);
+        try {
+          await sendOnce(record);
+          return;
+        } catch (error) {
+          lastError = error;
+          record.lastError = error.message;
+          record.updatedAt = new Date().toISOString();
+          await saveRecord(record);
+          console.warn('[session-persistence] trial still pending', {
+            experimentID: experimentID,
+            sessionId: sessionId,
+            eventId: record.eventId,
+            sequence: record.sequence,
+            status: error.status || 0,
+            attempt: attempt
+          });
+          if (!error.retryable || attempt === MAX_ATTEMPTS) break;
+          await delay(Math.min(250 * Math.pow(2, attempt - 1), 1000));
+        }
+      }
+      throw lastError || new Error('Trial could not be saved');
+    }
+
+    async function flushAll() {
+      while (true) {
+        const records = await listRecords();
+        const pending = records.filter(function(record) {
+          return record.status !== 'acknowledged';
+        });
+        if (pending.length === 0) return stats();
+        for (const record of pending) await sendWithRetries(record);
+      }
+    }
+
+    function flush() {
+      if (!flushPromise) {
+        flushPromise = flushAll().catch(function(error) {
+          if (error.retryable !== false) scheduleRetry();
+          throw error;
+        }).finally(function() { flushPromise = null; });
+        window.ExpBuilderPersistence?.track?.(flushPromise);
+      }
+      return flushPromise;
+    }
+
+    function onAcknowledged(listener) {
+      if (typeof listener !== 'function') {
+        throw new TypeError('Acknowledgement listener must be a function');
+      }
+      acknowledgementListeners.add(listener);
+      return function unsubscribe() {
+        acknowledgementListeners.delete(listener);
+      };
+    }
+
+    async function waitForIdle() {
+      await enqueueTail;
+      await saveUnsavedRecords();
+      if (flushPromise) {
+        try { await flushPromise; } catch (_error) {}
+      }
+      return flush();
+    }
+
+    async function enqueue(payload) {
+      const persistenceToken = window.ExpBuilderPersistence?.start?.();
+      try {
+        const sequence = nextSequence;
+        nextSequence += 1;
+        const now = new Date().toISOString();
+        const eventId = sessionId + ':' + sequence;
+        const record = {
+          key: experimentID + '::' + sessionId + '::' + sequence,
+          experimentID: experimentID,
+          sessionId: sessionId,
+          eventId: eventId,
+          sequence: sequence,
+          payload: payload,
+          status: 'pending',
+          attempts: 0,
+          createdAt: now,
+          updatedAt: now
+        };
+        unsavedRecords.set(record.key, record);
+        const queued = enqueueTail.then(async function() {
+          await saveUnsavedRecords();
+        });
+        enqueueTail = queued.catch(function() { return undefined; });
+        try {
+          await queued;
+        } catch (error) {
+          scheduleRetry();
+          throw error;
+        }
+        return await waitForIdle();
+      } finally {
+        if (persistenceToken) {
+          window.ExpBuilderPersistence?.finish?.(persistenceToken);
+        }
+      }
+    }
+
+    async function stats() {
+      const records = await listRecords();
+      const total = Math.max(serverStoredCount, records.reduce(function(maximum, record) {
+        return Math.max(maximum, record.sequence + 1);
+      }, 0));
+      const acknowledgedAfterBaseline = records.filter(function(record) {
+        return record.sequence >= serverStoredCount && record.status === 'acknowledged';
+      }).length;
+      const pending = records.filter(function(record) {
+        return record.status !== 'acknowledged';
+      }).length + unsavedRecords.size;
+      return {
+        total: total,
+        acknowledged: Math.min(total, serverStoredCount + acknowledgedAfterBaseline),
+        pending: pending,
+        lastSequence: total - 1
+      };
+    }
+
+    async function clear() {
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      const records = await listRecords();
+      for (const record of records) {
+        await runRequest('readwrite', function(store) { return store.delete(record.key); });
+      }
+    }
+
+    return {
+      clear: clear,
+      enqueue: enqueue,
+      flush: flush,
+      initialize: initialize,
+      onAcknowledged: onAcknowledged,
+      stats: stats,
+      waitForIdle: waitForIdle
+    };
+  }
+
+
+    const _previewSessionKey = "expbuilder:preview:1a7973ed-66d7-4ad4-a07a-a5b53da550b1:New Trial:session-id";
+    const _newPreviewSessionId = function() {
+      return "New Trial_result_" + (crypto.randomUUID
+        ? crypto.randomUUID()
+        : Math.random().toString(36).slice(2, 10));
+    };
+    const storedSessionId = null;
+    const trialSessionId = storedSessionId || _newPreviewSessionId();
+    const isSaveMode = false;
+    
+    if (isSaveMode) {
+      sessionStorage.setItem(_previewSessionKey, trialSessionId);
+      localStorage.setItem(_previewSessionKey, trialSessionId);
+      window.JSPSYCH_SESSION_ID = trialSessionId;
+    }
+    let participantNumber;
+    const localOutbox = null;
+    let persistedEventCount = 0;
+
+    async function _previewJson(response) {
+      try { return await response.json(); } catch (_error) { return null; }
+    }
+
+    function _flushPreviewOutbox() {
+      if (!localOutbox) return;
+      void localOutbox.flush().catch(function(error) {
+        console.warn('[session-persistence] recovered preview results remain pending', {
+          experimentID: "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+          sessionId: trialSessionId,
+          error: error.message
+        });
+      });
+    }
+
+    async function initParticipant() {
+      if (!isSaveMode) {
+        const response = await fetch("/api/participant-number/1a7973ed-66d7-4ad4-a07a-a5b53da550b1", {
+          headers: { Accept: 'application/json' }
+        });
+        const body = await _previewJson(response);
+        if (
+          !response.ok ||
+          !body ||
+          !Number.isInteger(body.participantNumber) ||
+          body.participantNumber < 1
+        ) {
+          throw new Error('Participant number request failed');
+        }
+        return body.participantNumber;
+      }
+
+      if (storedSessionId) {
+        let persistedResponse;
+        try {
+          persistedResponse = await fetch(
+            '/api/session-results/' + "1a7973ed-66d7-4ad4-a07a-a5b53da550b1" +
+              '?sessionId=' + encodeURIComponent(trialSessionId),
+            { headers: { Accept: 'application/json' } }
+          );
+        } catch (_error) {
+          throw new Error('Preview session could not be verified');
+        }
+        const persistedBody = await _previewJson(persistedResponse);
+        const session = persistedBody && Array.isArray(persistedBody.sessions)
+          ? persistedBody.sessions.find(function(candidate) {
+              return candidate.sessionId === trialSessionId &&
+                candidate.experimentID === "1a7973ed-66d7-4ad4-a07a-a5b53da550b1";
+            })
+          : null;
+        if (!persistedResponse.ok || !persistedBody || !Array.isArray(persistedBody.sessions)) {
+          throw new Error('Preview session could not be verified');
+        }
+        if (!session) {
+          sessionStorage.removeItem(_previewSessionKey);
+          localStorage.removeItem(_previewSessionKey);
+          throw new Error('Preview session no longer exists; run the preview again');
+        }
+        if (session.state === 'completed') {
+          sessionStorage.removeItem(_previewSessionKey);
+          localStorage.removeItem(_previewSessionKey);
+          throw new Error('Preview session is already completed; run the preview again');
+        }
+        if (
+          session.sequenceTracked !== true ||
+          !Number.isInteger(session.storedEventCount) ||
+          !Number.isInteger(session.lastSequence) ||
+          session.lastSequence !== session.storedEventCount - 1 ||
+          !Number.isInteger(session.participantNumber) ||
+          session.participantNumber < 1
+        ) {
+          throw new Error('Preview session has inconsistent saved results');
+        }
+        persistedEventCount = session.storedEventCount;
+        await localOutbox.initialize(persistedEventCount);
+        _flushPreviewOutbox();
+        return session.participantNumber;
+      }
+
+      let response;
+      try {
+        response = await fetch("/api/append-result/1a7973ed-66d7-4ad4-a07a-a5b53da550b1", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ sessionId: trialSessionId })
+        });
+      } catch (_error) {
+        throw new Error('Preview session creation failed');
+      }
+      const body = await _previewJson(response);
+      if (
+        !response.ok ||
+        !body ||
+        body.success !== true ||
+        body.id !== trialSessionId ||
+        !Number.isInteger(body.participantNumber) ||
+        body.participantNumber < 1
+      ) {
+        throw new Error('Preview session creation failed');
+      }
+      await localOutbox.initialize(0);
+      _flushPreviewOutbox();
+      return body.participantNumber;
+    }
+
+    function persistPreviewResult(data) {
+      if (!localOutbox) {
+        window.ExpBuilderNavigation.onTrialPersisted(data);
+        return;
+      }
+      localOutbox.enqueue(data).catch(function(error) {
+        console.error('[session-persistence] preview result remains recoverable', {
+          experimentID: "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+          sessionId: trialSessionId,
+          error: error.message
+        });
+      });
+    }
+
+    async function completePreviewSession() {
+      if (!localOutbox) return true;
+      try {
+        const stats = await localOutbox.waitForIdle();
+        if (stats.pending !== 0 || stats.acknowledged !== stats.total) return false;
+        const response = await fetch('/api/complete-session/' + "1a7973ed-66d7-4ad4-a07a-a5b53da550b1", {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            sessionId: trialSessionId,
+            expectedEventCount: stats.total,
+            lastSequence: stats.lastSequence
+          })
+        });
+        const body = await _previewJson(response);
+        if (
+          !response.ok ||
+          !body ||
+          body.success !== true ||
+          body.storedEventCount !== stats.total ||
+          body.lastSequence !== stats.lastSequence
+        ) return false;
+        await localOutbox.clear();
+        sessionStorage.removeItem(_previewSessionKey);
+        localStorage.removeItem(_previewSessionKey);
+        return true;
+      } catch (error) {
+        console.error('[session-persistence] preview completion remains pending', {
+          experimentID: "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+          sessionId: trialSessionId,
+          error: error.message
+        });
+        return false;
+      }
+    }
+  
+
+  
+  {
+    const readBranchRuleValue = function readBranchRuleValue(trialData, rule) {
+  let column = rule.column || "";
+  if (!column && rule.componentIdx && rule.prop) {
+    column = `${rule.componentIdx}_${rule.prop}`;
+  } else if (!column && rule.prop) {
+    column = rule.prop;
+  }
+  if (!column) return void 0;
+  if (trialData[column] !== void 0) return trialData[column];
+  const parts = column.split("_");
+  if (parts.length < 2) return void 0;
+  const property = parts[parts.length - 1];
+  const responseKey = `${parts.slice(0, -1).join("_")}_response`;
+  const response = trialData[responseKey];
+  if (!response || typeof response !== "object" || Array.isArray(response)) {
+    return void 0;
+  }
+  return response[property];
+};
+const compareBranchValue = function compareBranchValue(value, rule) {
+  if (Array.isArray(value)) {
+    const matches = value.includes(rule.value) || value.includes(String(rule.value));
+    if (rule.op === "==") return matches;
+    if (rule.op === "!=") return !matches;
+    return false;
+  }
+  const left = Number.parseFloat(String(value));
+  const right = Number.parseFloat(String(rule.value));
+  const numeric = !Number.isNaN(left) && !Number.isNaN(right);
+  switch (rule.op) {
+    case "==":
+      return numeric ? left === right : String(value) === String(rule.value);
+    case "!=":
+      return numeric ? left !== right : String(value) !== String(rule.value);
+    case ">":
+      return numeric && left > right;
+    case "<":
+      return numeric && left < right;
+    case ">=":
+      return numeric && left >= right;
+    case "<=":
+      return numeric && left <= right;
+    default:
+      return false;
+  }
+};
+const evaluateBranchCondition = function evaluateBranchCondition(trialData, condition) {
+  if (!Array.isArray(condition.rules)) return false;
+  return condition.rules.every((rule) => {
+    const value = readBranchRuleValue(trialData, rule);
+    return value !== void 0 && compareBranchValue(value, rule);
+  });
+};
+const findLatestTrialData = function findLatestTrialData(rows, trialId) {
+  for (let index = rows.length - 1; index >= 0; index -= 1) {
+    const row = rows[index];
+    const identities = [row.builder_id, row.trial_id, row.loop_id];
+    if (identities.some((identity) => String(identity) === String(trialId))) {
+      return row;
+    }
+  }
+  return null;
+};
+const evaluateReferencedCondition = function evaluateReferencedCondition(rows, condition) {
+  if (!Array.isArray(condition.rules)) return false;
+  return condition.rules.every((rule) => {
+    if (rule.trialId === null || rule.trialId === void 0) return false;
+    const trialData = findLatestTrialData(rows, rule.trialId);
+    if (!trialData) return false;
+    const value = readBranchRuleValue(trialData, rule);
+    return value !== void 0 && compareBranchValue(value, rule);
+  });
+};
+const decideBranch = function decideBranch(trialData, branches, conditions, defaultNextTrialId) {
+  const assertTarget = (target) => {
+    if (target != null && target !== "FINISH_EXPERIMENT" && !branches.some((id) => String(id) === String(target))) {
+      throw new Error("Branch destination has no configured connection");
+    }
+  };
+  assertTarget(defaultNextTrialId);
+  for (const condition of conditions) {
+    assertTarget(condition.nextTrialId);
+    if (!evaluateBranchCondition(trialData, condition)) continue;
+    return {
+      targetId: condition.nextTrialId ?? null,
+      conditionId: condition.id ?? null,
+      customParameters: condition.customParameters ?? null,
+      usedDefault: false
+    };
+  }
+  return {
+    targetId: defaultNextTrialId,
+    conditionId: null,
+    customParameters: null,
+    usedDefault: true
+  };
+};
+    window.ExpBuilderBranching = {
+      readRuleValue: readBranchRuleValue,
+      compareValue: compareBranchValue,
+      evaluateCondition: evaluateBranchCondition,
+      evaluateReferencedCondition: evaluateReferencedCondition,
+      decide: decideBranch
+    };
+  }
+  
+  
+  (() => {
+    const pendingOperations = new Set();
+    const idleWaiters = new Set();
+
+    const notifyIfIdle = () => {
+      if (pendingOperations.size > 0) return;
+      for (const resolve of idleWaiters) resolve();
+      idleWaiters.clear();
+    };
+    const start = () => {
+      const token = Object.freeze({});
+      pendingOperations.add(token);
+      return token;
+    };
+    const finish = token => {
+      pendingOperations.delete(token);
+      notifyIfIdle();
+    };
+
+    window.ExpBuilderPersistence = Object.freeze({
+      start,
+      finish,
+      track(operation) {
+        const token = start();
+        Promise.resolve(operation).then(
+          () => finish(token),
+          () => finish(token)
+        );
+        return operation;
+      },
+      pendingCount() {
+        return pendingOperations.size;
+      },
+      async whenIdle() {
+        while (pendingOperations.size > 0) {
+          await new Promise(resolve => idleWaiters.add(resolve));
+        }
+      }
+    });
+  })();
+
+  
+  (() => {
+    const RESUME_TRIAL_KEY = "expbuilder:preview:1a7973ed-66d7-4ad4-a07a-a5b53da550b1:New Trial:resume-trial";
+    let pendingBranch = null;
+    let deferredResume = null;
+
+    const normalizeId = value => value == null ? null : String(value);
+    const emit = (type, payload) => window.ExpBuilderRuntime?.emit(type, payload || {});
+    const currentManifest = () => {
+      const manifest = window.ExpBuilderExecutionAddresses;
+      return manifest?.version === 3 ? manifest : null;
+    };
+    const resolveAddress = targetId =>
+      currentManifest()?.addressesByTarget?.[normalizeId(targetId)] ?? null;
+    const validateResume = decision => {
+      const manifest = currentManifest();
+      const finished = decision.targetId === "FINISH_EXPERIMENT";
+      const address = finished ? { enterLoopIds: [] } : resolveAddress(decision.targetId);
+      // Authoring revisions also change for names and presentation. Validate
+      // the saved execution references against the current manifest instead.
+      if (!manifest || !address) {
+        throw new Error('The saved navigation destination does not match this experiment');
+      }
+      if (address.enterLoopIds.length < decision.loops.length ||
+          decision.loops.some((frame, index) => address.enterLoopIds[index] !== frame.loopId)) {
+        throw new Error('The saved navigation has an invalid loop path');
+      }
+      const validateQueue = (state, ownerId) => {
+        if (!state || !Array.isArray(state.entries) || !Number.isInteger(state.index) ||
+            state.index < 0 || state.index > state.entries.length) {
+          throw new Error('The saved timeline cursor is invalid');
+        }
+        for (const entry of state.entries) {
+          const entryAddress = resolveAddress(entry.id);
+          const target = entry.targetId == null ? null : resolveAddress(entry.targetId);
+          if (entryAddress?.targetOwnerId !== ownerId ||
+              (entry.targetId != null && (entryAddress.targetKind !== 'loop' ||
+                !target?.enterLoopIds.includes(String(entry.id))))) {
+            throw new Error('The saved timeline destination is invalid');
+          }
+        }
+        if (state.deferred && state.deferred.targetId !== 'FINISH_EXPERIMENT' &&
+            resolveAddress(state.deferred.targetId)?.targetKind !== 'trial') {
+          throw new Error('The saved timeline destination is invalid');
+        }
+      };
+      validateQueue(decision.globalRouting.nativeTimeline, null);
+      if (finished && decision.globalRouting.nativeTimeline.index !== decision.globalRouting.nativeTimeline.entries.length) {
+        throw new Error('A finished route cannot contain future entries');
+      }
+      for (const frame of decision.loops) {
+        const loop = definitions.get(frame.loopId);
+        if (loop?.kind !== 'loop' || !Array.isArray(loop.node.timeline_variables) ||
+            frame.order.length !== loop.node.timeline_variables.length ||
+            frame.order.some(index => index >= loop.node.timeline_variables.length)) {
+          throw new Error('The saved loop order does not match its stimuli');
+        }
+        // The generated getter validates saved repetitions before any trial runs.
+        void loop.node.repetitions;
+        validateQueue(frame.routing.nativeTimeline, frame.loopId);
+      }
+      if (!finished) {
+        const queues = [decision.globalRouting.nativeTimeline, ...decision.loops.map(frame => frame.routing.nativeTimeline)];
+        for (const [depth, queue] of queues.entries()) {
+          const expected = address.enterLoopIds[depth] ?? String(decision.targetId);
+          if (queue.entries[queue.index]?.id !== expected) {
+            throw new Error('The saved timeline cursor does not reach its destination');
+          }
+        }
+      }
+    };
+    const acknowledgeBranch = data => {
+      const request = pendingBranch;
+      if (!request || request.acknowledged ||
+          String(data?.builder_id ?? data?.trial_id) !== String(request.source.builder_id ?? request.source.trial_id) ||
+          data?.trial_index !== request.source.trial_index) return;
+      request.acknowledged = true;
+      Promise.resolve().then(() => window.ExpBuilderPersistence?.whenIdle?.()).then(() => {
+        if (pendingBranch !== request) return;
+        pendingBranch = null;
+        emit('branch-persisted', { targetId: request.targetId });
+        nativeRuntime.resumeExperiment();
+      }).catch(error => window.ExpBuilderRuntime?.reportError(error, { source: 'branch-persistence-barrier' }));
+    };
+
+
+    const loopFrames = [];
+    const preparedLoops = new Map();
+    let restoredLoops = new Map();
+    let cursorCheckpointsEnabled = false;
+    const cloneResumeValue = value => JSON.parse(JSON.stringify(value));
+    const globalRouteSnapshot = () => ({ nativeTimeline: nativeRootSnapshot() });
+    const loopSnapshots = () => loopFrames.map(frame => ({
+      loopId: frame.loopId,
+      order: frame.order,
+      cursor: frame.cursor,
+      repetition: frame.repetition,
+      cycleRows: frame.cycleRows,
+      routing: frame.readRouting()
+    }));
+    const cursorCheckpoint = (targetId, completed, afterCompleted) => ({
+      version: 3,
+      experimentRevision: currentManifest()?.revision ?? null,
+      completed,
+      cursor: {
+        targetId: String(targetId),
+        afterCompleted,
+        loops: loopSnapshots(),
+        globalRouting: globalRouteSnapshot()
+      }
+    });
+    const restoreCursor = decision => {
+      if (decision.kind !== 'cursor') return;
+      restoredLoops = new Map(decision.loops.map(frame => [frame.loopId, frame]));
+      cursorCheckpointsEnabled = true;
+    };
+    const sampleLoop = (loopId, indices, randomize, conditional) => {
+      const key = String(loopId);
+      let frame = preparedLoops.get(key);
+      if (!frame || !frame.active) {
+        const saved = restoredLoops.get(key);
+        restoredLoops.delete(key);
+        if (saved && (saved.order.some(index => !indices.includes(index)) ||
+            saved.order.length !== indices.length)) {
+          throw new Error('The saved loop order does not match its stimuli');
+        }
+        frame = {
+          loopId: key,
+          repetition: saved?.repetition ?? 0,
+          cursor: saved?.cursor ?? 0,
+          order: saved?.order ?? null,
+          cycleRows: saved?.cycleRows ?? [],
+          savedRouting: saved?.routing ?? null,
+          conditional,
+          repeatCycle: false
+        };
+        preparedLoops.set(key, frame);
+      } else {
+        if (!frame.repeatCycle) frame.repetition++;
+        frame.cursor = 0;
+        frame.order = null;
+        frame.cycleRows = [];
+        frame.repeatCycle = false;
+      }
+      if (!frame.order) {
+        frame.order = indices.slice();
+        if (randomize) {
+          for (let index = frame.order.length - 1; index > 0; index--) {
+            const other = Math.floor(Math.random() * (index + 1));
+            [frame.order[index], frame.order[other]] =
+              [frame.order[other], frame.order[index]];
+          }
+        }
+      }
+      return frame.order.slice(frame.cursor);
+    };
+    const remainingLoopRepetitions = (loopId, repetitions) => {
+      const saved = restoredLoops.get(String(loopId));
+      if (saved && saved.repetition >= repetitions) {
+        throw new Error('The saved loop repetition no longer exists');
+      }
+      return repetitions - (saved?.repetition ?? 0);
+    };
+    const startLoop = (loopId, readRouting, writeRouting) => {
+      const key = String(loopId);
+      const frame = preparedLoops.get(key);
+      if (!frame) throw new Error('The loop has no sampled execution order');
+      frame.readRouting = readRouting;
+      frame.active = true;
+      if (frame.savedRouting) writeRouting(frame.savedRouting);
+      frame.savedRouting = null;
+      loopFrames.push(frame);
+      cursorCheckpointsEnabled = true;
+    };
+    const finishLoop = loopId => {
+      const key = String(loopId);
+      const index = loopFrames.findIndex(frame => frame.loopId === key);
+      if (index !== -1) loopFrames.splice(index);
+      preparedLoops.delete(key);
+    };
+    const finishLoopRow = loopId => {
+      const frame = preparedLoops.get(String(loopId));
+      if (frame) frame.cursor++;
+    };
+    const finishLoopCycle = (loopId, shouldRepeat) => {
+      const frame = preparedLoops.get(String(loopId));
+      if (frame) frame.repeatCycle = Boolean(shouldRepeat);
+    };
+    const loopResults = loopId =>
+      preparedLoops.get(String(loopId))?.cycleRows ?? null;
+    const checkpointTrialStart = trialData => {
+      if (!cursorCheckpointsEnabled) return;
+      nativeTransition = null;
+      const targetId = trialData?.builder_id ?? trialData?.trial_id;
+      if (targetId === undefined || targetId === null) return;
+      let previous = null;
+      try {
+        previous = JSON.parse(localStorage.getItem(RESUME_TRIAL_KEY) || 'null');
+      } catch (_error) { /* A new valid cursor replaces a damaged checkpoint. */ }
+      localStorage.setItem(RESUME_TRIAL_KEY, JSON.stringify(cursorCheckpoint(
+        targetId, previous?.completed ?? null, false
+      )));
+    };
+    const checkpointTrialComplete = (data, fallback) => {
+      if (!cursorCheckpointsEnabled) return fallback;
+      for (const frame of loopFrames) {
+        if (frame.conditional) frame.cycleRows.push(cloneResumeValue(data));
+      }
+      const transition = transitionCheckpoint(data, fallback);
+      if (transition) return transition;
+      return cursorCheckpoint(
+        data.builder_id ?? data.trial_id,
+        fallback.completed,
+        true
+      );
+    };
+
+
+    const definitions = new Map();
+    const nativeScopes = [];
+    const branchDecisions = new WeakMap();
+    let nativeRuntime = null;
+    let nativeSerial = 0;
+    let nativeResume = null;
+    let resumeArrived = false;
+    let skippedCompletedTarget = false;
+    let nativeTransition = null;
+    let checkpointNextFrame = null;
+    let selectedPreview = false;
+    const scopeKey = id => id === null ? 'root' : String(id);
+    const scopeSnapshot = scope => ({
+      entries: cloneResumeValue(scope.entries), index: scope.index + (checkpointNextFrame === scope ? 1 : 0),
+      deferred: scope.deferred || null
+    });
+    const nativeRootSnapshot = () => nativeScopes.length
+      ? scopeSnapshot(nativeScopes[0]) : null;
+    const normalEntries = id => {
+      const entry = currentManifest()?.entries?.[scopeKey(id)];
+      return entry == null ? [] : [{ id: String(entry) }];
+    };
+    const routeEntries = (ownerId, targetId, options = {}) => {
+      const address = resolveAddress(targetId);
+      if (!address) throw new Error('Navigation target has no compiled execution address');
+      const path = address.enterLoopIds;
+      const ownerIndex = ownerId === null ? -1 : path.indexOf(ownerId);
+      if (ownerId !== null && ownerIndex < 0) throw new Error('Target is outside the retained scope');
+      const entryId = path[ownerIndex + 1] ?? String(targetId);
+      const entry = {
+        id: entryId, targetId: entryId === String(targetId) ? null : String(targetId),
+        parameterTarget: String(targetId), parameters: options.parameters ?? null
+      };
+      const entries = [entry];
+      return entries;
+    };
+    const replaceFuture = (scope, entries) => {
+      // Never move or remove an entry at/before the native iterator's cursor.
+      scope.entries.splice(scope.index + 1, scope.entries.length, ...entries);
+      scope.queue.splice(scope.index + 1, scope.queue.length,
+        ...entries.map(entry => makeEntry(scope, entry)));
+    };
+    const closeNativeScopes = index => {
+      const exited = nativeScopes.splice(index);
+      for (const scope of exited) {
+        preparedLoops.delete(scope.id);
+        restoredLoops.delete(scope.id);
+      }
+      const frameIndex = loopFrames.findIndex(frame => exited.some(scope => scope.id === frame.loopId));
+      if (frameIndex !== -1) loopFrames.splice(frameIndex);
+      return exited;
+    };
+    const performTransition = (targetId, options = {}) => {
+      if (targetId === 'FINISH_EXPERIMENT') {
+        const root = nativeScopes[0];
+        replaceFuture(root, []);
+        if (nativeScopes.length > 1) {
+          const name = nativeScopes[1].name;
+          closeNativeScopes(1);
+          nativeRuntime.abortTimelineByName(name);
+        }
+        return root;
+      }
+      const address = resolveAddress(targetId);
+      if (!address) throw new Error('Navigation target has no compiled execution address');
+      let commonIndex = 0;
+      for (let index = 1; index < nativeScopes.length; index++) {
+        if (nativeScopes[index].id !== address.enterLoopIds[index - 1]) break;
+        commonIndex = index;
+      }
+      const common = nativeScopes[commonIndex];
+      if (!common) throw new Error('There is no active native timeline');
+      replaceFuture(common, routeEntries(common.id, String(targetId), options));
+      if (nativeScopes.length > commonIndex + 1) {
+        const name = nativeScopes[commonIndex + 1].name;
+        // Aborted timelines do not run on_timeline_finish: clean their state now.
+        closeNativeScopes(commonIndex + 1);
+        nativeRuntime.abortTimelineByName(name);
+      }
+      emit('navigation-transition', { targetId: String(targetId), retainedScope: common.id });
+      return common;
+    };
+    const deferOrdinaryExit = (sourceId, targetId, options) => {
+      const frame = nativeScopes[nativeScopes.length - 1];
+      const address = resolveAddress(targetId);
+      if (!frame || frame.id === null || !options.usedDefault || !address ||
+          address.enterLoopIds.includes(frame.id)) return false;
+      frame.deferred = { targetId: String(targetId), options };
+      replaceFuture(frame, []);
+      return true;
+    };
+    const requestBranch = (data, decision) => {
+      branchDecisions.set(data, decision);
+      let targetId = decision.targetId;
+      if (selectedPreview && targetId != null && targetId !== 'FINISH_EXPERIMENT' && !resolveAddress(targetId)) targetId = null;
+      const frame = nativeScopes[nativeScopes.length - 1];
+      if (!frame) return;
+      const sourceId = data.builder_id ?? data.trial_id ?? null;
+      if (targetId == null) {
+        replaceFuture(frame, []);
+      } else {
+        if (targetId !== 'FINISH_EXPERIMENT' && resolveAddress(targetId)?.targetKind !== 'trial') {
+          throw new Error('Branch destination must be a compiled trial');
+        }
+        const options = { parameters: decision.customParameters ?? null,
+          usedDefault: Boolean(decision.usedDefault && decision.conditionId == null) };
+        emit('branch-decision', { sourceId, targetId, conditionId: decision.conditionId ?? null,
+          usedDefault: options.usedDefault });
+        if (!deferOrdinaryExit(sourceId, targetId, options)) {
+          const retained = performTransition(targetId, options);
+          nativeTransition = retained ? { source: data, targetId, frame: retained } : null;
+        }
+      }
+      // on_finish must return so on_data_update can durably acknowledge this result.
+      pendingBranch = { source: data, targetId, acknowledged: false };
+      nativeRuntime.pauseExperiment();
+    };
+    const takeParameters = targetId => {
+      for (let index = nativeScopes.length - 1; index >= 0; index--) {
+        const entry = nativeScopes[index].current;
+        if (entry?.parameterTarget === String(targetId) && entry.parameters) {
+          const parameters = entry.parameters;
+          for (const scope of nativeScopes) {
+            if (scope.current?.parameterTarget === String(targetId)) scope.current.parameters = null;
+          }
+          return parameters;
+        }
+      }
+      return null;
+    };
+    function makeEntry(scope, entry) {
+      const definition = definitions.get(entry.id);
+      if (!definition) throw new Error('Missing compiled timeline definition: ' + entry.id);
+      const node = definition.kind === 'loop' ? makeLoop(entry, definition.node) : definition.node;
+      return {
+        timeline: [node],
+        on_timeline_start() {
+          scope.index = scope.entries.indexOf(entry);
+          scope.current = entry;
+          if (nativeResume && !resumeArrived && entry.id === String(nativeResume.targetId)) {
+            resumeArrived = true;
+            emit('resume-target-enter', { targetId: resolveAddress(entry.id)?.targetId });
+          } else if (entry.parameterTarget === entry.id) {
+            emit('branch-target-enter', { targetId: resolveAddress(entry.id)?.targetId });
+          }
+        },
+        conditional_function() {
+          if (nativeResume?.afterCompleted && !skippedCompletedTarget &&
+              entry.id === String(nativeResume.targetId)) {
+            skippedCompletedTarget = true;
+            scope.index = scope.entries.indexOf(entry);
+            scope.current = entry;
+            return false;
+          }
+          return true;
+        }
+      };
+    }
+    function makeLoop(entry, definition) {
+      const id = entry.id;
+      const name = 'expbuilder-loop-' + id + '-' + (++nativeSerial);
+      let scope;
+      let savedRow = null;
+      let firstRow = true;
+      const row = {
+        timeline: [],
+        on_timeline_start() {
+          scope.deferred = null;
+          let entries;
+          if (firstRow && savedRow) {
+            entries = savedRow.entries.slice(savedRow.index);
+            scope.deferred = savedRow.deferred;
+          } else if (firstRow && entry.targetId) {
+            entries = routeEntries(id, entry.targetId, { ...entry, parameters: entry.parameters });
+          } else entries = normalEntries(id);
+          firstRow = false;
+          scope.index = -1;
+          scope.entries = entries;
+          scope.queue = row.timeline;
+          row.timeline.splice(0, row.timeline.length, ...entries.map(item => makeEntry(scope, item)));
+        },
+        on_timeline_finish() { finishLoopRow(id); }
+      };
+      return {
+        ...definition, name, timeline: [row],
+        on_timeline_start() {
+          scope = { id, name, entries: [], queue: row.timeline, index: -1, deferred: null };
+          nativeScopes.push(scope);
+          startLoop(id, () => ({ nativeTimeline: scopeSnapshot(scope) }), state => {
+            savedRow = state.nativeTimeline ?? null;
+          });
+          definition.on_timeline_start?.();
+        },
+        on_timeline_finish() {
+          const deferred = scope.deferred;
+          const index = nativeScopes.indexOf(scope);
+          if (index !== -1) nativeScopes.splice(index);
+          finishLoop(id);
+          definition.on_timeline_finish?.();
+          if (deferred &&
+              !deferOrdinaryExit(id, deferred.targetId, deferred.options)) {
+            performTransition(deferred.targetId, deferred.options);
+          } else if (!deferred) {
+            const next = currentManifest()?.loopContinuations?.[id];
+            const parent = nativeScopes[nativeScopes.length - 1];
+            if (parent && next != null) replaceFuture(parent, [{ id: String(next) }]);
+          }
+        }
+      };
+    }
+    const registerTrial = (id, node) => definitions.set(String(id), { kind: 'trial', node });
+    const registerLoop = (id, node, metadata) => definitions.set(String(id), { kind: 'loop', node, metadata });
+    const attach = (jsPsych, timeline) => {
+      if (!definitions.size && !deferredResume) return;
+      if (!currentManifest()?.scopes) throw new Error('Unsupported execution manifest');
+      nativeRuntime = jsPsych;
+      nativeResume = deferredResume;
+      if (nativeResume) validateResume(nativeResume);
+      skippedCompletedTarget = false;
+      resumeArrived = false;
+      const savedRoot = nativeResume?.globalRouting.nativeTimeline;
+      const entries = savedRoot ? savedRoot.entries.slice(savedRoot.index) : normalEntries(null);
+      const root = { id: null, name: 'expbuilder-root', entries, queue: [], index: -1 };
+      root.queue = entries.map(entry => makeEntry(root, entry));
+      const authored = new Set([...definitions.values()].map(item => item.node));
+      const setup = timeline.filter(node => !authored.has(node));
+      timeline.splice(0, timeline.length, ...setup, {
+        name: root.name, timeline: root.queue,
+        on_timeline_start() { nativeScopes.push(root); cursorCheckpointsEnabled = true; }
+      });
+    };
+    
+    const attachPreview = (jsPsych, timeline) => {
+      const idsByNode = new Map([...definitions].map(([id, definition]) => [definition.node, id]));
+      const scopes = { root: [] };
+      const entries = { root: null };
+      const loopContinuations = {};
+      const addressesByTarget = {};
+      const visit = (id, ownerId, path) => {
+        if (addressesByTarget[id]) throw new Error('Preview item has multiple owners');
+        const definition = definitions.get(id);
+        addressesByTarget[id] = { targetId: id, targetKind: definition.kind, targetOwnerId: ownerId, enterLoopIds: path };
+        scopes[scopeKey(ownerId)].push(id);
+        if (definition.kind === 'loop') {
+          scopes[id] = [];
+          entries[id] = definition.metadata?.entryItemId == null ? null : String(definition.metadata.entryItemId);
+          loopContinuations[id] = definition.metadata?.nextItemId == null ? null : String(definition.metadata.nextItemId);
+          for (const child of definition.node.timeline) {
+            const childId = idsByNode.get(child);
+            if (childId) visit(childId, id, [...path, id]);
+          }
+        }
+      };
+      for (const node of timeline) {
+        const id = idsByNode.get(node);
+        if (id) visit(id, null, []);
+      }
+      entries.root = scopes.root[0] ?? null;
+      window.ExpBuilderExecutionAddresses = {
+        version: 3, entries, loopContinuations, revision: 'selected-preview', nextBySource: {}, scopes, allScopes: scopes, addressesByTarget
+      };
+      selectedPreview = true;
+      attach(jsPsych, timeline);
+    };
+
+    const transitionCheckpoint = (data, fallback) => {
+      if (!nativeTransition || nativeTransition.source !== data) return null;
+      checkpointNextFrame = nativeTransition.frame;
+      try {
+        return cursorCheckpoint(nativeTransition.targetId, fallback.completed, false);
+      } finally {
+        checkpointNextFrame = null;
+      }
+    };
+
+    window.ExpBuilderNavigation = Object.freeze({
+      registerTrial, registerLoop, attach, attachPreview, requestBranch,
+      takeParameters, decisionFor: data => branchDecisions.get(data),
+      sampleLoop, remainingLoopRepetitions, startLoop, finishLoop,
+      finishLoopRow, finishLoopCycle, loopResults,
+      checkpointTrialStart, checkpointTrialComplete,
+      activateResume(decision) {
+        if (decision?.kind !== "cursor" || decision.targetId == null || deferredResume || pendingBranch) return false;
+        restoreCursor(decision);
+        deferredResume = { ...decision, targetId: String(decision.targetId) };
+        return true;
+      },
+      onTrialPersisted(data) { acknowledgeBranch(data); },
+      isTransitionPending() { return pendingBranch !== null; },
+      clearTransientState() {
+        nativeScopes.length = 0;
+        nativeTransition = null;
+        loopFrames.length = 0;
+        preparedLoops.clear();
+        restoredLoops.clear();
+        cursorCheckpointsEnabled = false;
+        pendingBranch = null;
+        deferredResume = null;
+        localStorage.removeItem(RESUME_TRIAL_KEY);
+      }
+    });
+  })();
+
+  function _createResumeCheckpoint(trialData) {
+    const data = trialData || {};
+    const checkpoint = {
+      completed: {
+        builderId: data.builder_id ?? data.trial_id ?? null,
+        trialIndex: data.trial_index ?? null
+      }
+    };
+    return window.ExpBuilderNavigation.checkpointTrialComplete(data, checkpoint);
+  }
+  function _resolveResumeBranch(resumeRaw) {
+    if (!resumeRaw) return null;
+    try {
+      const d = JSON.parse(resumeRaw);
+      if (d.version === 3) {
+        const cursor = d.cursor;
+        if (typeof d.experimentRevision !== 'string' || !d.experimentRevision ||
+            !cursor || cursor.targetId === undefined || cursor.targetId === null ||
+            !Array.isArray(cursor.loops) || !cursor.globalRouting ||
+            cursor.loops.some(frame => typeof frame.loopId !== 'string' ||
+              !Array.isArray(frame.order) || frame.order.length === 0 ||
+              frame.order.some(index => !Number.isInteger(index) || index < 0) ||
+              new Set(frame.order).size !== frame.order.length ||
+              !Number.isInteger(frame.cursor) || frame.cursor < 0 ||
+              frame.cursor >= frame.order.length ||
+              !Number.isInteger(frame.repetition) || frame.repetition < 0 ||
+              !Array.isArray(frame.cycleRows) || !frame.routing)) return null;
+        return {
+          kind: 'cursor',
+          sourceId: d.completed?.builderId ?? null,
+          targetId: String(cursor.targetId),
+          experimentRevision: d.experimentRevision,
+          afterCompleted: Boolean(cursor.afterCompleted),
+          loops: cursor.loops,
+          globalRouting: cursor.globalRouting
+        };
+      }
+
+      return null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+(async () => {
+  participantNumber = await initParticipant();
+
+  if (!Number.isInteger(participantNumber) || participantNumber < 1) {
+    alert("The participant number is not assigned. Please, wait.");
+    throw new Error("participantNumber not assigned");
+  }
+    const jsPsych = initJsPsych({
+          on_data_update: function (data) {
+            persistPreviewResult(data);
+          },
+
+          on_finish: async function() {
+              let completionRetryDelay = 2000;
+              const attemptPreviewCompletion = async function() {
+                const finishCompleted = await completePreviewSession();
+                if (finishCompleted) {
+                  jsPsych.data.displayData();
+                  return;
+                }
+                const retryAfter = completionRetryDelay;
+                completionRetryDelay = Math.min(completionRetryDelay * 2, 30000);
+                setTimeout(attemptPreviewCompletion, retryAfter);
+              };
+              await attemptPreviewCompletion();
+          },
+    });
+
+      const timeline = [];
+
+      
+const test_stimuli_New$20$Trial = [{components: [],
+response_components: [{ type: "InputResponseComponent", coordinates: {"x":11.4607991567,"y":-3.44827586207}, width: 14.643614731, height: 3.99371310846, zIndex: 1, text: "%%", check_answers: false, allow_blanks: true, name: "InputResponseComponent_1", input_type: "password", _input_font_size_runtime_vw: 0.625, component_id: "InputResponseComponent-1796953127924" }, { type: "SurveyComponent", coordinates: {"x":0,"y":0}, zIndex: 2, survey_json: {"pages":[{"elements":[]}]}, name: "SurveyComponent_1", component_id: "SurveyComponent-1796953153373" }]}];
+    const New$20$Trial_timeline = {
+    type: DynamicPlugin, components: jsPsych.timelineVariable("components"),
+response_components: jsPsych.timelineVariable("response_components"),
+
+data: {
+    rt: "rt",
+    trial_id: 1796952377599,
+    builder_id: 1796952377599,
+    trial_name: "New Trial",
+    
+    branches: [],
+    branchConditions: [],
+    defaultNextTrialId: null,
+  },
+    
+    on_start: function(trial) {
+      // Then apply custom parameters from branching conditions (higher priority)
+      const branchParameters = window.ExpBuilderNavigation?.takeParameters(trial.data?.builder_id ?? trial.data?.trial_id);
+
+      if (branchParameters && typeof branchParameters === 'object') {
+        Object.entries(branchParameters).forEach(([key, param]) => {
+          if (param && param.source !== 'none') {
+            // Parse key to check if it's a nested survey question
+            const parts = key.split('::');
+            
+            if (parts.length === 4) {
+              // Format: fieldType::componentName::survey_json::questionName
+              const [fieldType, componentName, propName, questionName] = parts;
+              
+              if (fieldType && componentName && propName === 'survey_json' && questionName) {
+                // Find the component by name in the field array
+                const fieldArray = trial[fieldType];
+                if (Array.isArray(fieldArray)) {
+                  const compIndex = fieldArray.findIndex(c => c.name === componentName);
+                  if (compIndex !== -1 && fieldArray[compIndex].survey_json) {
+                    // Survey questions can live in a root "elements" array or
+                    // inside "pages"; survey-core ignores page questions when
+                    // both exist.
+                    const findSurveyQuestion = (surveyJson, questionName) => {
+                      if (!surveyJson) return undefined;
+                      const lists = [];
+                      if (Array.isArray(surveyJson.pages)) {
+                        for (const page of surveyJson.pages) {
+                          if (Array.isArray(page && page.elements)) lists.push(page.elements);
+                        }
+                      }
+                      if (Array.isArray(surveyJson.elements)) lists.push(surveyJson.elements);
+                      for (const list of lists) {
+                        const found = list.find((item) => item && item.name === questionName);
+                        if (found) return found;
+                      }
+                      return undefined;
+                    };
+                    const question = findSurveyQuestion(fieldArray[compIndex].survey_json, questionName);
+                    
+                    if (question) {
+                      // Apply the override value (from typed or csv)
+                      let valueToSet;
+                      if (param.source === 'typed') {
+                        valueToSet = String(param.value); // Convert to string for SurveyJS
+                      } else if (param.source === 'csv') {
+                        valueToSet = String(trial[param.value]); // Get from CSV column and convert to string
+                      }
+                      
+                      if (valueToSet !== undefined && valueToSet !== null) {
+                        question.defaultValue = valueToSet;
+                      }
+                    }
+                  }
+                }
+              }
+            } else if (parts.length === 3) {
+              // Format: fieldType::componentName::property (for DynamicPlugin components)
+              const [fieldType, componentName, propName] = parts;
+              
+              if (fieldType && componentName && propName) {
+                // Find the component by name in the field array
+                const fieldArray = trial[fieldType];
+                if (Array.isArray(fieldArray)) {
+                  const compIndex = fieldArray.findIndex(c => c.name === componentName);
+                  if (compIndex !== -1) {
+                    // Apply the override value (from typed or csv)
+                    let valueToSet;
+                    if (param.source === 'typed') {
+                      valueToSet = param.value;
+                    } else if (param.source === 'csv') {
+                      valueToSet = trial[param.value];
+                    }
+                    
+                    if (valueToSet !== undefined && valueToSet !== null) {
+                      fieldArray[compIndex][propName] = valueToSet;
+                    }
+                  }
+                }
+              }
+            } else {
+              // Normal parameter (not nested survey question)
+              if (param.source === 'typed' && param.value !== undefined && param.value !== null) {
+                trial[key] = param.value;
+              } else if (param.source === 'csv' && param.value !== undefined && param.value !== null) {
+                trial[key] = trial[param.value];
+              }
+            }
+          }
+        });
+      }
+      
+    },
+    
+    on_finish: function(data) {
+    
+    
+      const branchDecision = window.ExpBuilderBranching.decide(
+        data, [], [], null
+      );
+      window.ExpBuilderNavigation?.requestBranch(data, branchDecision);
+  
+  },};
+    const New$20$Trial_procedure = {
+    timeline: 
+    [New$20$Trial_timeline],
+    timeline_variables: test_stimuli_New$20$Trial,
+    };
+    timeline.push(New$20$Trial_procedure);
+  
+window.ExpBuilderNavigation?.registerTrial(1796952377599, New$20$Trial_procedure);
+
+      window.ExpBuilderNavigation.attachPreview(jsPsych, timeline);
+      jsPsych.run(timeline);
+
+      })()
+      
+</script></body></html>

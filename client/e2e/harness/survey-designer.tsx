@@ -10,6 +10,7 @@ import TrialsContext from "../../src/pages/ExperimentBuilder/contexts/TrialsCont
 import UrlContext from "../../src/pages/ExperimentBuilder/contexts/UrlContext";
 import DevModeProvider from "../../src/pages/ExperimentBuilder/providers/DevModeProvider";
 import { typed } from "../../runtime-e2e/support/responsiveScene";
+import { surveyOverflowFixture } from "../fixtures/surveySizingOverflow";
 import "../../src/index.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 
@@ -66,6 +67,8 @@ const textQuestions = (count: number, required = false) =>
   }));
 
 const scenarioSurveys: Record<string, Record<string, unknown>> = {
+  overflow: surveyOverflowFixture(true),
+  "overflow-no-fit": surveyOverflowFixture(false),
   v3: {
     elements: textQuestions(6),
   },

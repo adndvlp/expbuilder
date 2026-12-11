@@ -11,6 +11,7 @@ export const runtimeScenarios = {
   "RUNTIME-SURVEY-SIZING-PUBLIC": "survey-sizing-runtime.spec.ts",
   "RUNTIME-SURVEY-SIZING-PUBLIC-ARTIFACT": "survey-sizing-public-f4.spec.ts",
   "RUNTIME-SURVEY-SIZING-HEIGHTS": "survey-sizing-runtime-heights.spec.ts",
+  "RUNTIME-SURVEY-SIZING-HORIZONTAL": "survey-sizing-horizontal-overflow.spec.ts",
   "RUNTIME-SURVEY-SIZING-ISOLATION": "survey-sizing-runtime-isolation.spec.ts",
   "RUNTIME-SURVEY-SIZING-NAVIGATION": "survey-sizing-runtime-navigation.spec.ts",
   "RUNTIME-SURVEY-SIZING-CONTROLS": "survey-sizing-runtime-controls-media.spec.ts",

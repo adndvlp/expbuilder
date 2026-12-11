@@ -1,10 +1,2213 @@
 {
-  "experiments": [],
-  "trials": [],
-  "configs": [],
+  "experiments": [
+    {
+      "experimentID": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "name": "hloa",
+      "createdAt": "2026-12-11T01:26:15.578Z",
+      "updatedAt": "2026-12-11T01:26:15.578Z",
+      "publicationStatus": "local"
+    }
+  ],
+  "trials": [
+    {
+      "experimentID": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "trials": [
+        {
+          "id": 1796953490548,
+          "type": "Trial",
+          "name": "si",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796954466831,
+          "branches": [
+            1796954466831
+          ],
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:44:50.548Z",
+          "updatedAt": "2026-12-11T02:01:06.831Z",
+          "paramsOverride": [
+            {
+              "id": 1796953620757,
+              "rules": [
+                {
+                  "trialId": "1796952377599",
+                  "column": "",
+                  "op": "==",
+                  "value": "x",
+                  "prop": "",
+                  "fieldType": "response_components",
+                  "componentIdx": "KeyboardResponseComponent_1"
+                }
+              ],
+              "paramsToOverride": {
+                "components::TextComponent_1::text": {
+                  "source": "typed",
+                  "value": "Izquierda"
+                }
+              }
+            },
+            {
+              "id": 1796953813120,
+              "rules": [
+                {
+                  "trialId": "1796952377599",
+                  "column": "",
+                  "op": "==",
+                  "value": "m",
+                  "prop": "",
+                  "fieldType": "response_components",
+                  "componentIdx": "KeyboardResponseComponent_1"
+                }
+              ],
+              "paramsToOverride": {
+                "components::TextComponent_1::text": {
+                  "source": "typed",
+                  "value": "D"
+                },
+                "components::TextComponent_1::font_color": {
+                  "source": "typed",
+                  "value": "red"
+                }
+              }
+            }
+          ],
+          "columnMapping": {
+            "components": {
+              "source": "typed",
+              "value": [
+                {
+                  "type": "TextComponent",
+                  "coordinates": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "width": 50.6621666325,
+                  "height": 10.46875,
+                  "zIndex": 1,
+                  "text": {
+                    "source": "typed",
+                    "value": "Text"
+                  },
+                  "font_color": {
+                    "source": "typed",
+                    "value": "#000000"
+                  },
+                  "font_family": {
+                    "source": "typed",
+                    "value": "sans-serif"
+                  },
+                  "font_weight": {
+                    "source": "typed",
+                    "value": "normal"
+                  },
+                  "font_style": {
+                    "source": "typed",
+                    "value": "normal"
+                  },
+                  "text_align": {
+                    "source": "typed",
+                    "value": "center"
+                  },
+                  "line_height": {
+                    "source": "typed",
+                    "value": 1.5
+                  },
+                  "background_color": {
+                    "source": "typed",
+                    "value": "transparent"
+                  },
+                  "padding": {
+                    "source": "typed",
+                    "value": "0px"
+                  },
+                  "border_radius": {
+                    "source": "typed",
+                    "value": 0
+                  },
+                  "border_color": {
+                    "source": "typed",
+                    "value": "transparent"
+                  },
+                  "border_width": {
+                    "source": "typed",
+                    "value": 0
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "TextComponent_1"
+                  },
+                  "_font_size_runtime_vw": {
+                    "source": "typed",
+                    "value": 6.7578125
+                  }
+                }
+              ]
+            }
+          },
+          "csvFromLoop": true
+        },
+        {
+          "id": 1796954466831,
+          "type": "Trial",
+          "name": "New Trial",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796954572661,
+          "branches": [
+            1796954572661
+          ],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:01:06.831Z",
+          "updatedAt": "2026-12-11T02:21:34.219Z",
+          "columnMapping": {
+            "response_components": {
+              "source": "typed",
+              "value": [
+                {
+                  "type": "ButtonResponseComponent",
+                  "coordinates": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "zIndex": 1,
+                  "choices": {
+                    "source": "typed",
+                    "value": [
+                      "Button"
+                    ]
+                  },
+                  "button_color": {
+                    "source": "typed",
+                    "value": "#e7e7e7"
+                  },
+                  "button_text_color": {
+                    "source": "typed",
+                    "value": "#000000"
+                  },
+                  "button_border_radius": {
+                    "source": "typed",
+                    "value": 3
+                  },
+                  "button_border_color": {
+                    "source": "typed",
+                    "value": "#999999"
+                  },
+                  "button_border_width": {
+                    "source": "typed",
+                    "value": 1
+                  },
+                  "button_padding": {
+                    "source": "typed",
+                    "value": "6px 14px"
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "ButtonResponseComponent_1"
+                  },
+                  "_button_font_size_runtime_vw": {
+                    "source": "typed",
+                    "value": 0.546875
+                  },
+                  "component_id": "ButtonResponseComponent-1796955692399"
+                },
+                {
+                  "type": "SurveyComponent",
+                  "coordinates": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "zIndex": 2,
+                  "survey_json": {
+                    "source": "typed",
+                    "value": {
+                      "pages": [
+                        {
+                          "elements": [
+                            {
+                              "type": "text",
+                              "name": "question1",
+                              "title": "Your question here"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "SurveyComponent_1"
+                  },
+                  "component_id": "SurveyComponent-1796955692749"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 1796954572661,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796954605693,
+          "branches": [
+            1796954605693
+          ],
+          "parentLoopId": "loop_1796954577351",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:02:52.661Z",
+          "updatedAt": "2026-12-11T02:03:25.693Z"
+        },
+        {
+          "id": 1796954605693,
+          "type": "Trial",
+          "name": "New Trial 2",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:03:25.693Z",
+          "updatedAt": "2026-12-11T02:03:25.693Z"
+        }
+      ],
+      "loops": [
+        {
+          "entryItemId": 1796953490548,
+          "nextItemId": null,
+          "name": "Loop 1",
+          "repetitions": 1,
+          "randomize": false,
+          "orders": false,
+          "stimuliOrders": [],
+          "orderColumns": [],
+          "categoryColumn": "",
+          "categories": false,
+          "categoryData": [],
+          "trials": [
+            1796953490548,
+            1796954466831,
+            "loop_1796954577351",
+            1796954605693
+          ],
+          "code": "",
+          "id": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:43:32.449Z",
+          "updatedAt": "2026-12-11T02:03:25.693Z",
+          "parentLoopId": null,
+          "csvJson": [
+            {
+              "image": "boat.png",
+              "image width": 50,
+              "image cord": "0,1",
+              "button": "hola",
+              "video": "perro1.mp4",
+              "video cord": "0,1",
+              "audio": "perro.mp3",
+              "categories": "perro",
+              "order1": 3,
+              "order2": 6
+            },
+            {
+              "image": "boat2.png",
+              "image width": 60,
+              "image cord": "1,0",
+              "button": "como",
+              "video": "perro2.mp4",
+              "video cord": "0,1",
+              "audio": "perro.mp3",
+              "categories": "perro",
+              "order1": 2,
+              "order2": 5
+            },
+            {
+              "image": "cube.png",
+              "image width": 70,
+              "image cord": "0,1",
+              "button": "est",
+              "video": "perro3.mp4",
+              "video cord": "0,1",
+              "audio": "perro.mp3",
+              "categories": "perro",
+              "order1": 1,
+              "order2": 4
+            },
+            {
+              "image": "floor.png",
+              "image width": 50,
+              "image cord": "1,0",
+              "button": "as",
+              "video": "gato1.mp4",
+              "video cord": "0,1",
+              "audio": "gato.mp3",
+              "categories": "gato",
+              "order1": "",
+              "order2": ""
+            },
+            {
+              "image": "obstacle.png",
+              "image width": 40,
+              "image cord": "0,0",
+              "button": "?",
+              "video": "gato2.mp4",
+              "video cord": "0,1",
+              "audio": "gato.mp3",
+              "categories": "gato",
+              "order1": "",
+              "order2": ""
+            }
+          ],
+          "csvColumns": [
+            "image",
+            "image width",
+            "image cord",
+            "button",
+            "video",
+            "video cord",
+            "audio",
+            "categories",
+            "order1",
+            "order2"
+          ]
+        },
+        {
+          "entryItemId": 1796954572661,
+          "nextItemId": null,
+          "name": "Nested Loop 1",
+          "repetitions": 1,
+          "randomize": false,
+          "orders": false,
+          "stimuliOrders": [],
+          "orderColumns": [],
+          "categoryColumn": "",
+          "categories": false,
+          "categoryData": [],
+          "trials": [
+            1796954572661
+          ],
+          "code": "",
+          "parentLoopId": "loop_1796953412449",
+          "id": "loop_1796954577351",
+          "createdAt": "2026-12-11T02:02:57.352Z",
+          "updatedAt": "2026-12-11T02:03:25.693Z"
+        }
+      ],
+      "timeline": [
+        {
+          "id": "loop_1796953412449",
+          "type": "loop",
+          "name": "Loop 1",
+          "trials": [
+            1796953490548,
+            1796954466831,
+            "loop_1796954577351"
+          ]
+        }
+      ],
+      "entryItemId": "loop_1796953412449",
+      "createdAt": "2026-12-11T01:26:17.599Z",
+      "updatedAt": "2026-12-11T02:21:34.219Z"
+    }
+  ],
+  "configs": [
+    {
+      "experimentID": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "data": {
+        "generatedCode": "\nwindow.ExpBuilderExecutionAddresses = Object.freeze(\n  {\"version\":3,\"revision\":\"2026-12-11T02:21:34.219Z\",\"nextBySource\":{\"1796953490548\":\"1796954466831\",\"1796954466831\":\"1796954572661\",\"1796954572661\":\"1796954605693\"},\"addressesByTarget\":{\"loop_1796953412449\":{\"targetId\":\"loop_1796953412449\",\"targetKind\":\"loop\",\"targetOwnerId\":null,\"enterLoopIds\":[]},\"1796953490548\":{\"targetId\":1796953490548,\"targetKind\":\"trial\",\"targetOwnerId\":\"loop_1796953412449\",\"enterLoopIds\":[\"loop_1796953412449\"]},\"1796954466831\":{\"targetId\":1796954466831,\"targetKind\":\"trial\",\"targetOwnerId\":\"loop_1796953412449\",\"enterLoopIds\":[\"loop_1796953412449\"]},\"loop_1796954577351\":{\"targetId\":\"loop_1796954577351\",\"targetKind\":\"loop\",\"targetOwnerId\":\"loop_1796953412449\",\"enterLoopIds\":[\"loop_1796953412449\"]},\"1796954605693\":{\"targetId\":1796954605693,\"targetKind\":\"trial\",\"targetOwnerId\":\"loop_1796953412449\",\"enterLoopIds\":[\"loop_1796953412449\"]},\"1796954572661\":{\"targetId\":1796954572661,\"targetKind\":\"trial\",\"targetOwnerId\":\"loop_1796954577351\",\"enterLoopIds\":[\"loop_1796953412449\",\"loop_1796954577351\"]}},\"entries\":{\"root\":\"loop_1796953412449\",\"loop_1796953412449\":\"1796953490548\",\"loop_1796954577351\":\"1796954572661\"},\"loopContinuations\":{\"loop_1796953412449\":null,\"loop_1796954577351\":null},\"scopes\":{\"root\":[\"loop_1796953412449\"],\"loop_1796953412449\":[\"1796953490548\",\"1796954466831\",\"loop_1796954577351\",\"1796954605693\"],\"loop_1796954577351\":[\"1796954572661\"]},\"allScopes\":{\"root\":[\"loop_1796953412449\"],\"loop_1796953412449\":[\"1796953490548\",\"1796954466831\",\"loop_1796954577351\",\"1796954605693\"],\"loop_1796954577351\":[\"1796954572661\"]}}\n);\n\nconst timeline = [];\n\n    const globalPreload = {\n      type: jsPsychPreload,\n      images: [\"img/armadillo.png\",\"img/bmw.png\",\"img/boat.png\",\"img/boat2.png\",\"img/cofre.png\",\"img/cube.png\",\"img/dis.png\",\"img/floor.png\",\"img/green.png\",\"img/obstacle.png\"],\n      audio: [],\n      video: []\n    };\n    timeline.push(globalPreload);\n\n    timeline.push({\n      type: jsPsychFullscreen,\n      fullscreen_mode: true,\n      conditional_function: function() { return !document.fullscreenElement; }\n    });\n\n\n\n    const test_stimuli_loop_1796953412449 = [\n  {\n    \"components_si\": [\n      {\n        \"type\": \"TextComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"width\": 50.6621666325,\n        \"height\": 10.46875,\n        \"zIndex\": 1,\n        \"text\": \"Text\",\n        \"font_color\": \"#000000\",\n        \"font_family\": \"sans-serif\",\n        \"font_weight\": \"normal\",\n        \"font_style\": \"normal\",\n        \"text_align\": \"center\",\n        \"line_height\": 1.5,\n        \"background_color\": \"transparent\",\n        \"padding\": \"0px\",\n        \"border_radius\": 0,\n        \"border_color\": \"transparent\",\n        \"border_width\": 0,\n        \"name\": \"TextComponent_1\",\n        \"_font_size_runtime_vw\": 6.7578125\n      }\n    ],\n    \"response_components_si\": [],\n    \"components_New$20$Trial\": [],\n    \"response_components_New$20$Trial\": [\n      {\n        \"type\": \"ButtonResponseComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 1,\n        \"choices\": [\n          \"Button\"\n        ],\n        \"button_color\": \"#e7e7e7\",\n        \"button_text_color\": \"#000000\",\n        \"button_border_radius\": 3,\n        \"button_border_color\": \"#999999\",\n        \"button_border_width\": 1,\n        \"button_padding\": \"6px 14px\",\n        \"name\": \"ButtonResponseComponent_1\",\n        \"_button_font_size_runtime_vw\": 0.546875,\n        \"component_id\": \"ButtonResponseComponent-1796955692399\"\n      },\n      {\n        \"type\": \"SurveyComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 2,\n        \"survey_json\": {\n          \"pages\": [\n            {\n              \"elements\": [\n                {\n                  \"type\": \"text\",\n                  \"name\": \"question1\",\n                  \"title\": \"Your question here\"\n                }\n              ]\n            }\n          ]\n        },\n        \"name\": \"SurveyComponent_1\",\n        \"component_id\": \"SurveyComponent-1796955692749\"\n      }\n    ],\n    \"components_New$20$Trial$20$2\": [],\n    \"response_components_New$20$Trial$20$2\": []\n  },\n  {\n    \"components_si\": [\n      {\n        \"type\": \"TextComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"width\": 50.6621666325,\n        \"height\": 10.46875,\n        \"zIndex\": 1,\n        \"text\": \"Text\",\n        \"font_color\": \"#000000\",\n        \"font_family\": \"sans-serif\",\n        \"font_weight\": \"normal\",\n        \"font_style\": \"normal\",\n        \"text_align\": \"center\",\n        \"line_height\": 1.5,\n        \"background_color\": \"transparent\",\n        \"padding\": \"0px\",\n        \"border_radius\": 0,\n        \"border_color\": \"transparent\",\n        \"border_width\": 0,\n        \"name\": \"TextComponent_1\",\n        \"_font_size_runtime_vw\": 6.7578125\n      }\n    ],\n    \"response_components_si\": [],\n    \"components_New$20$Trial\": [],\n    \"response_components_New$20$Trial\": [\n      {\n        \"type\": \"ButtonResponseComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 1,\n        \"choices\": [\n          \"Button\"\n        ],\n        \"button_color\": \"#e7e7e7\",\n        \"button_text_color\": \"#000000\",\n        \"button_border_radius\": 3,\n        \"button_border_color\": \"#999999\",\n        \"button_border_width\": 1,\n        \"button_padding\": \"6px 14px\",\n        \"name\": \"ButtonResponseComponent_1\",\n        \"_button_font_size_runtime_vw\": 0.546875,\n        \"component_id\": \"ButtonResponseComponent-1796955692399\"\n      },\n      {\n        \"type\": \"SurveyComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 2,\n        \"survey_json\": {\n          \"pages\": [\n            {\n              \"elements\": [\n                {\n                  \"type\": \"text\",\n                  \"name\": \"question1\",\n                  \"title\": \"Your question here\"\n                }\n              ]\n            }\n          ]\n        },\n        \"name\": \"SurveyComponent_1\",\n        \"component_id\": \"SurveyComponent-1796955692749\"\n      }\n    ],\n    \"components_New$20$Trial$20$2\": [],\n    \"response_components_New$20$Trial$20$2\": []\n  },\n  {\n    \"components_si\": [\n      {\n        \"type\": \"TextComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"width\": 50.6621666325,\n        \"height\": 10.46875,\n        \"zIndex\": 1,\n        \"text\": \"Text\",\n        \"font_color\": \"#000000\",\n        \"font_family\": \"sans-serif\",\n        \"font_weight\": \"normal\",\n        \"font_style\": \"normal\",\n        \"text_align\": \"center\",\n        \"line_height\": 1.5,\n        \"background_color\": \"transparent\",\n        \"padding\": \"0px\",\n        \"border_radius\": 0,\n        \"border_color\": \"transparent\",\n        \"border_width\": 0,\n        \"name\": \"TextComponent_1\",\n        \"_font_size_runtime_vw\": 6.7578125\n      }\n    ],\n    \"response_components_si\": [],\n    \"components_New$20$Trial\": [],\n    \"response_components_New$20$Trial\": [\n      {\n        \"type\": \"ButtonResponseComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 1,\n        \"choices\": [\n          \"Button\"\n        ],\n        \"button_color\": \"#e7e7e7\",\n        \"button_text_color\": \"#000000\",\n        \"button_border_radius\": 3,\n        \"button_border_color\": \"#999999\",\n        \"button_border_width\": 1,\n        \"button_padding\": \"6px 14px\",\n        \"name\": \"ButtonResponseComponent_1\",\n        \"_button_font_size_runtime_vw\": 0.546875,\n        \"component_id\": \"ButtonResponseComponent-1796955692399\"\n      },\n      {\n        \"type\": \"SurveyComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 2,\n        \"survey_json\": {\n          \"pages\": [\n            {\n              \"elements\": [\n                {\n                  \"type\": \"text\",\n                  \"name\": \"question1\",\n                  \"title\": \"Your question here\"\n                }\n              ]\n            }\n          ]\n        },\n        \"name\": \"SurveyComponent_1\",\n        \"component_id\": \"SurveyComponent-1796955692749\"\n      }\n    ],\n    \"components_New$20$Trial$20$2\": [],\n    \"response_components_New$20$Trial$20$2\": []\n  },\n  {\n    \"components_si\": [\n      {\n        \"type\": \"TextComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"width\": 50.6621666325,\n        \"height\": 10.46875,\n        \"zIndex\": 1,\n        \"text\": \"Text\",\n        \"font_color\": \"#000000\",\n        \"font_family\": \"sans-serif\",\n        \"font_weight\": \"normal\",\n        \"font_style\": \"normal\",\n        \"text_align\": \"center\",\n        \"line_height\": 1.5,\n        \"background_color\": \"transparent\",\n        \"padding\": \"0px\",\n        \"border_radius\": 0,\n        \"border_color\": \"transparent\",\n        \"border_width\": 0,\n        \"name\": \"TextComponent_1\",\n        \"_font_size_runtime_vw\": 6.7578125\n      }\n    ],\n    \"response_components_si\": [],\n    \"components_New$20$Trial\": [],\n    \"response_components_New$20$Trial\": [\n      {\n        \"type\": \"ButtonResponseComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 1,\n        \"choices\": [\n          \"Button\"\n        ],\n        \"button_color\": \"#e7e7e7\",\n        \"button_text_color\": \"#000000\",\n        \"button_border_radius\": 3,\n        \"button_border_color\": \"#999999\",\n        \"button_border_width\": 1,\n        \"button_padding\": \"6px 14px\",\n        \"name\": \"ButtonResponseComponent_1\",\n        \"_button_font_size_runtime_vw\": 0.546875,\n        \"component_id\": \"ButtonResponseComponent-1796955692399\"\n      },\n      {\n        \"type\": \"SurveyComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 2,\n        \"survey_json\": {\n          \"pages\": [\n            {\n              \"elements\": [\n                {\n                  \"type\": \"text\",\n                  \"name\": \"question1\",\n                  \"title\": \"Your question here\"\n                }\n              ]\n            }\n          ]\n        },\n        \"name\": \"SurveyComponent_1\",\n        \"component_id\": \"SurveyComponent-1796955692749\"\n      }\n    ],\n    \"components_New$20$Trial$20$2\": [],\n    \"response_components_New$20$Trial$20$2\": []\n  },\n  {\n    \"components_si\": [\n      {\n        \"type\": \"TextComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"width\": 50.6621666325,\n        \"height\": 10.46875,\n        \"zIndex\": 1,\n        \"text\": \"Text\",\n        \"font_color\": \"#000000\",\n        \"font_family\": \"sans-serif\",\n        \"font_weight\": \"normal\",\n        \"font_style\": \"normal\",\n        \"text_align\": \"center\",\n        \"line_height\": 1.5,\n        \"background_color\": \"transparent\",\n        \"padding\": \"0px\",\n        \"border_radius\": 0,\n        \"border_color\": \"transparent\",\n        \"border_width\": 0,\n        \"name\": \"TextComponent_1\",\n        \"_font_size_runtime_vw\": 6.7578125\n      }\n    ],\n    \"response_components_si\": [],\n    \"components_New$20$Trial\": [],\n    \"response_components_New$20$Trial\": [\n      {\n        \"type\": \"ButtonResponseComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 1,\n        \"choices\": [\n          \"Button\"\n        ],\n        \"button_color\": \"#e7e7e7\",\n        \"button_text_color\": \"#000000\",\n        \"button_border_radius\": 3,\n        \"button_border_color\": \"#999999\",\n        \"button_border_width\": 1,\n        \"button_padding\": \"6px 14px\",\n        \"name\": \"ButtonResponseComponent_1\",\n        \"_button_font_size_runtime_vw\": 0.546875,\n        \"component_id\": \"ButtonResponseComponent-1796955692399\"\n      },\n      {\n        \"type\": \"SurveyComponent\",\n        \"coordinates\": {\n          \"x\": 0,\n          \"y\": 0\n        },\n        \"zIndex\": 2,\n        \"survey_json\": {\n          \"pages\": [\n            {\n              \"elements\": [\n                {\n                  \"type\": \"text\",\n                  \"name\": \"question1\",\n                  \"title\": \"Your question here\"\n                }\n              ]\n            }\n          ]\n        },\n        \"name\": \"SurveyComponent_1\",\n        \"component_id\": \"SurveyComponent-1796955692749\"\n      }\n    ],\n    \"components_New$20$Trial$20$2\": [],\n    \"response_components_New$20$Trial$20$2\": []\n  }\n];\n    \n    \n    const si_timeline = {\n    type: DynamicPlugin, components: jsPsych.timelineVariable(\"components_si\"),\nresponse_components: jsPsych.timelineVariable(\"response_components_si\"),\n\ndata: {\n    rt: \"rt_si\",\n    trial_id: 1796953490548,\n    builder_id: 1796953490548,\n    trial_name: \"si\",\n    isInLoop: true,\n    branches: [1796954466831],\n    branchConditions: [],\n    defaultNextTrialId: 1796954466831,\n  },\n    \n    on_start: function(trial) {\n      const paramsOverrideConditions = [{\"id\":1796953620757,\"rules\":[{\"trialId\":\"1796952377599\",\"column\":\"\",\"op\":\"==\",\"value\":\"x\",\"prop\":\"\",\"fieldType\":\"response_components\",\"componentIdx\":\"KeyboardResponseComponent_1\"}],\"paramsToOverride\":{\"components::TextComponent_1::text\":{\"source\":\"typed\",\"value\":\"Izquierda\"}}},{\"id\":1796953813120,\"rules\":[{\"trialId\":\"1796952377599\",\"column\":\"\",\"op\":\"==\",\"value\":\"m\",\"prop\":\"\",\"fieldType\":\"response_components\",\"componentIdx\":\"KeyboardResponseComponent_1\"}],\"paramsToOverride\":{\"components::TextComponent_1::text\":{\"source\":\"typed\",\"value\":\"D\"},\"components::TextComponent_1::font_color\":{\"source\":\"typed\",\"value\":\"red\"}}}];\n      const previousTrialData = jsPsych.data.get().values();\n      const matchedOverride = paramsOverrideConditions.find(condition =>\n        window.ExpBuilderBranching.evaluateReferencedCondition(\n          previousTrialData,\n          condition\n        )\n      );\n\n      if (matchedOverride && matchedOverride.paramsToOverride) {\n        const resolveOverrideValue = (param) => {\n          if (param.source === 'typed') return param.value;\n          if (param.source === 'csv') return trial[param.value];\n          return undefined;\n        };\n\n        // Survey questions can live in a root \"elements\" array or inside\n        // \"pages\"; survey-core ignores page questions when both exist.\n        const findSurveyQuestion = (surveyJson, questionName) => {\n          if (!surveyJson) return undefined;\n          const lists = [];\n          if (Array.isArray(surveyJson.pages)) {\n            for (const page of surveyJson.pages) {\n              if (Array.isArray(page && page.elements)) lists.push(page.elements);\n            }\n          }\n          if (Array.isArray(surveyJson.elements)) lists.push(surveyJson.elements);\n          for (const list of lists) {\n            const found = list.find((item) => item && item.name === questionName);\n            if (found) return found;\n          }\n          return undefined;\n        };\n\n        for (const [key, param] of Object.entries(matchedOverride.paramsToOverride)) {\n          if (!param || param.source === 'none') continue;\n          const valueToSet = resolveOverrideValue(param);\n          if (valueToSet === undefined || valueToSet === null) continue;\n\n          const parts = key.split('::');\n          if (parts.length === 4) {\n            const [fieldType, componentName, propName, questionName] = parts;\n            const fieldArray = trial[fieldType];\n            if (!Array.isArray(fieldArray) || propName !== 'survey_json') continue;\n            const component = fieldArray.find(item => item.name === componentName);\n            const question = findSurveyQuestion(component?.survey_json, questionName);\n            if (question) question.defaultValue = String(valueToSet);\n            continue;\n          }\n\n          if (parts.length === 3) {\n            const [fieldType, componentName, propName] = parts;\n            const fieldArray = trial[fieldType];\n            if (!Array.isArray(fieldArray)) continue;\n            const component = fieldArray.find(item => item.name === componentName);\n            if (component) component[propName] = valueToSet;\n            continue;\n          }\n\n          trial[key] = valueToSet;\n        }\n\n        window.ExpBuilderRuntime?.emit('params-override', {\n          conditionId: matchedOverride.id ?? null,\n          keys: Object.keys(matchedOverride.paramsToOverride)\n        });\n      }\n      \n      // Then apply custom parameters from branching conditions (higher priority)\n      const branchParameters = window.ExpBuilderNavigation?.takeParameters(trial.data?.builder_id ?? trial.data?.trial_id);\n\n      if (branchParameters && typeof branchParameters === 'object') {\n        Object.entries(branchParameters).forEach(([key, param]) => {\n          if (param && param.source !== 'none') {\n            // Parse key to check if it's a nested survey question\n            const parts = key.split('::');\n            \n            if (parts.length === 4) {\n              // Format: fieldType::componentName::survey_json::questionName\n              const [fieldType, componentName, propName, questionName] = parts;\n              \n              if (fieldType && componentName && propName === 'survey_json' && questionName) {\n                // Find the component by name in the field array\n                const fieldArray = trial[fieldType];\n                if (Array.isArray(fieldArray)) {\n                  const compIndex = fieldArray.findIndex(c => c.name === componentName);\n                  if (compIndex !== -1 && fieldArray[compIndex].survey_json) {\n                    // Survey questions can live in a root \"elements\" array or\n                    // inside \"pages\"; survey-core ignores page questions when\n                    // both exist.\n                    const findSurveyQuestion = (surveyJson, questionName) => {\n                      if (!surveyJson) return undefined;\n                      const lists = [];\n                      if (Array.isArray(surveyJson.pages)) {\n                        for (const page of surveyJson.pages) {\n                          if (Array.isArray(page && page.elements)) lists.push(page.elements);\n                        }\n                      }\n                      if (Array.isArray(surveyJson.elements)) lists.push(surveyJson.elements);\n                      for (const list of lists) {\n                        const found = list.find((item) => item && item.name === questionName);\n                        if (found) return found;\n                      }\n                      return undefined;\n                    };\n                    const question = findSurveyQuestion(fieldArray[compIndex].survey_json, questionName);\n                    \n                    if (question) {\n                      // Apply the override value (from typed or csv)\n                      let valueToSet;\n                      if (param.source === 'typed') {\n                        valueToSet = String(param.value); // Convert to string for SurveyJS\n                      } else if (param.source === 'csv') {\n                        valueToSet = String(trial[param.value]); // Get from CSV column and convert to string\n                      }\n                      \n                      if (valueToSet !== undefined && valueToSet !== null) {\n                        question.defaultValue = valueToSet;\n                      }\n                    }\n                  }\n                }\n              }\n            } else if (parts.length === 3) {\n              // Format: fieldType::componentName::property (for DynamicPlugin components)\n              const [fieldType, componentName, propName] = parts;\n              \n              if (fieldType && componentName && propName) {\n                // Find the component by name in the field array\n                const fieldArray = trial[fieldType];\n                if (Array.isArray(fieldArray)) {\n                  const compIndex = fieldArray.findIndex(c => c.name === componentName);\n                  if (compIndex !== -1) {\n                    // Apply the override value (from typed or csv)\n                    let valueToSet;\n                    if (param.source === 'typed') {\n                      valueToSet = param.value;\n                    } else if (param.source === 'csv') {\n                      valueToSet = trial[param.value];\n                    }\n                    \n                    if (valueToSet !== undefined && valueToSet !== null) {\n                      fieldArray[compIndex][propName] = valueToSet;\n                    }\n                  }\n                }\n              }\n            } else {\n              // Normal parameter (not nested survey question)\n              if (param.source === 'typed' && param.value !== undefined && param.value !== null) {\n                trial[key] = param.value;\n              } else if (param.source === 'csv' && param.value !== undefined && param.value !== null) {\n                trial[key] = trial[param.value];\n              }\n            }\n          }\n        });\n      }\n      \n    },\n    \n    on_finish: function(data) {\n    \n    \n      const branchDecision = window.ExpBuilderBranching.decide(\n        data, [1796954466831], [], 1796954466831\n      );\n      window.ExpBuilderNavigation?.requestBranch(data, branchDecision);\n  \n  },};\nwindow.ExpBuilderNavigation?.registerTrial(1796953490548, si_timeline);\n\n\n\n    \n    const New$20$Trial_timeline = {\n    type: DynamicPlugin, components: jsPsych.timelineVariable(\"components_New$20$Trial\"),\nresponse_components: jsPsych.timelineVariable(\"response_components_New$20$Trial\"),\n\ndata: {\n    rt: \"rt_New$20$Trial\",\n    trial_id: 1796954466831,\n    builder_id: 1796954466831,\n    trial_name: \"New Trial\",\n    isInLoop: true,\n    branches: [1796954572661],\n    branchConditions: [],\n    defaultNextTrialId: 1796954572661,\n  },\n    \n    on_start: function(trial) {\n      // Then apply custom parameters from branching conditions (higher priority)\n      const branchParameters = window.ExpBuilderNavigation?.takeParameters(trial.data?.builder_id ?? trial.data?.trial_id);\n\n      if (branchParameters && typeof branchParameters === 'object') {\n        Object.entries(branchParameters).forEach(([key, param]) => {\n          if (param && param.source !== 'none') {\n            // Parse key to check if it's a nested survey question\n            const parts = key.split('::');\n            \n            if (parts.length === 4) {\n              // Format: fieldType::componentName::survey_json::questionName\n              const [fieldType, componentName, propName, questionName] = parts;\n              \n              if (fieldType && componentName && propName === 'survey_json' && questionName) {\n                // Find the component by name in the field array\n                const fieldArray = trial[fieldType];\n                if (Array.isArray(fieldArray)) {\n                  const compIndex = fieldArray.findIndex(c => c.name === componentName);\n                  if (compIndex !== -1 && fieldArray[compIndex].survey_json) {\n                    // Survey questions can live in a root \"elements\" array or\n                    // inside \"pages\"; survey-core ignores page questions when\n                    // both exist.\n                    const findSurveyQuestion = (surveyJson, questionName) => {\n                      if (!surveyJson) return undefined;\n                      const lists = [];\n                      if (Array.isArray(surveyJson.pages)) {\n                        for (const page of surveyJson.pages) {\n                          if (Array.isArray(page && page.elements)) lists.push(page.elements);\n                        }\n                      }\n                      if (Array.isArray(surveyJson.elements)) lists.push(surveyJson.elements);\n                      for (const list of lists) {\n                        const found = list.find((item) => item && item.name === questionName);\n                        if (found) return found;\n                      }\n                      return undefined;\n                    };\n                    const question = findSurveyQuestion(fieldArray[compIndex].survey_json, questionName);\n                    \n                    if (question) {\n                      // Apply the override value (from typed or csv)\n                      let valueToSet;\n                      if (param.source === 'typed') {\n                        valueToSet = String(param.value); // Convert to string for SurveyJS\n                      } else if (param.source === 'csv') {\n                        valueToSet = String(trial[param.value]); // Get from CSV column and convert to string\n                      }\n                      \n                      if (valueToSet !== undefined && valueToSet !== null) {\n                        question.defaultValue = valueToSet;\n                      }\n                    }\n                  }\n                }\n              }\n            } else if (parts.length === 3) {\n              // Format: fieldType::componentName::property (for DynamicPlugin components)\n              const [fieldType, componentName, propName] = parts;\n              \n              if (fieldType && componentName && propName) {\n                // Find the component by name in the field array\n                const fieldArray = trial[fieldType];\n                if (Array.isArray(fieldArray)) {\n                  const compIndex = fieldArray.findIndex(c => c.name === componentName);\n                  if (compIndex !== -1) {\n                    // Apply the override value (from typed or csv)\n                    let valueToSet;\n                    if (param.source === 'typed') {\n                      valueToSet = param.value;\n                    } else if (param.source === 'csv') {\n                      valueToSet = trial[param.value];\n                    }\n                    \n                    if (valueToSet !== undefined && valueToSet !== null) {\n                      fieldArray[compIndex][propName] = valueToSet;\n                    }\n                  }\n                }\n              }\n            } else {\n              // Normal parameter (not nested survey question)\n              if (param.source === 'typed' && param.value !== undefined && param.value !== null) {\n                trial[key] = param.value;\n              } else if (param.source === 'csv' && param.value !== undefined && param.value !== null) {\n                trial[key] = trial[param.value];\n              }\n            }\n          }\n        });\n      }\n      \n    },\n    \n    on_finish: function(data) {\n    \n    \n      const branchDecision = window.ExpBuilderBranching.decide(\n        data, [1796954572661], [], 1796954572661\n      );\n      window.ExpBuilderNavigation?.requestBranch(data, branchDecision);\n  \n  },};\nwindow.ExpBuilderNavigation?.registerTrial(1796954466831, New$20$Trial_timeline);\n\n\n\n\n    const test_stimuli_loop_1796954577351 = [\n  {\n    \"components_New$20$Trial$20$1\": [],\n    \"response_components_New$20$Trial$20$1\": []\n  }\n];\n    \n    \n    const New$20$Trial$20$1_timeline = {\n    type: DynamicPlugin, components: jsPsych.timelineVariable(\"components_New$20$Trial$20$1\"),\nresponse_components: jsPsych.timelineVariable(\"response_components_New$20$Trial$20$1\"),\n\ndata: {\n    rt: \"rt_New$20$Trial$20$1\",\n    trial_id: 1796954572661,\n    builder_id: 1796954572661,\n    trial_name: \"New Trial 1\",\n    isInLoop: true,\n    branches: [1796954605693],\n    branchConditions: [],\n    defaultNextTrialId: 1796954605693,\n  },\n    \n    on_start: function(trial) {\n      // Then apply custom parameters from branching conditions (higher priority)\n      const branchParameters = window.ExpBuilderNavigation?.takeParameters(trial.data?.builder_id ?? trial.data?.trial_id);\n\n      if (branchParameters && typeof branchParameters === 'object') {\n        Object.entries(branchParameters).forEach(([key, param]) => {\n          if (param && param.source !== 'none') {\n            // Parse key to check if it's a nested survey question\n            const parts = key.split('::');\n            \n            if (parts.length === 4) {\n              // Format: fieldType::componentName::survey_json::questionName\n              const [fieldType, componentName, propName, questionName] = parts;\n              \n              if (fieldType && componentName && propName === 'survey_json' && questionName) {\n                // Find the component by name in the field array\n                const fieldArray = trial[fieldType];\n                if (Array.isArray(fieldArray)) {\n                  const compIndex = fieldArray.findIndex(c => c.name === componentName);\n                  if (compIndex !== -1 && fieldArray[compIndex].survey_json) {\n                    // Survey questions can live in a root \"elements\" array or\n                    // inside \"pages\"; survey-core ignores page questions when\n                    // both exist.\n                    const findSurveyQuestion = (surveyJson, questionName) => {\n                      if (!surveyJson) return undefined;\n                      const lists = [];\n                      if (Array.isArray(surveyJson.pages)) {\n                        for (const page of surveyJson.pages) {\n                          if (Array.isArray(page && page.elements)) lists.push(page.elements);\n                        }\n                      }\n                      if (Array.isArray(surveyJson.elements)) lists.push(surveyJson.elements);\n                      for (const list of lists) {\n                        const found = list.find((item) => item && item.name === questionName);\n                        if (found) return found;\n                      }\n                      return undefined;\n                    };\n                    const question = findSurveyQuestion(fieldArray[compIndex].survey_json, questionName);\n                    \n                    if (question) {\n                      // Apply the override value (from typed or csv)\n                      let valueToSet;\n                      if (param.source === 'typed') {\n                        valueToSet = String(param.value); // Convert to string for SurveyJS\n                      } else if (param.source === 'csv') {\n                        valueToSet = String(trial[param.value]); // Get from CSV column and convert to string\n                      }\n                      \n                      if (valueToSet !== undefined && valueToSet !== null) {\n                        question.defaultValue = valueToSet;\n                      }\n                    }\n                  }\n                }\n              }\n            } else if (parts.length === 3) {\n              // Format: fieldType::componentName::property (for DynamicPlugin components)\n              const [fieldType, componentName, propName] = parts;\n              \n              if (fieldType && componentName && propName) {\n                // Find the component by name in the field array\n                const fieldArray = trial[fieldType];\n                if (Array.isArray(fieldArray)) {\n                  const compIndex = fieldArray.findIndex(c => c.name === componentName);\n                  if (compIndex !== -1) {\n                    // Apply the override value (from typed or csv)\n                    let valueToSet;\n                    if (param.source === 'typed') {\n                      valueToSet = param.value;\n                    } else if (param.source === 'csv') {\n                      valueToSet = trial[param.value];\n                    }\n                    \n                    if (valueToSet !== undefined && valueToSet !== null) {\n                      fieldArray[compIndex][propName] = valueToSet;\n                    }\n                  }\n                }\n              }\n            } else {\n              // Normal parameter (not nested survey question)\n              if (param.source === 'typed' && param.value !== undefined && param.value !== null) {\n                trial[key] = param.value;\n              } else if (param.source === 'csv' && param.value !== undefined && param.value !== null) {\n                trial[key] = trial[param.value];\n              }\n            }\n          }\n        });\n      }\n      \n    },\n    \n    on_finish: function(data) {\n    \n    \n      const branchDecision = window.ExpBuilderBranching.decide(\n        data, [1796954605693], [], 1796954605693\n      );\n      window.ExpBuilderNavigation?.requestBranch(data, branchDecision);\n  \n  },};\nwindow.ExpBuilderNavigation?.registerTrial(1796954572661, New$20$Trial$20$1_timeline);\n\n    const loop_1796954577351_procedure = {\n      timeline: [New$20$Trial$20$1_timeline],\n      timeline_variables: test_stimuli_loop_1796954577351.length ? test_stimuli_loop_1796954577351 : [{}],\n      get repetitions() {\n    return window.ExpBuilderNavigation?.remainingLoopRepetitions(\"loop_1796954577351\", 1) ?? 1;\n  },\n  randomize_order: false,\n  sample: { type: 'custom', fn: function(indices) {\n    if (window.ExpBuilderNavigation) {\n      return window.ExpBuilderNavigation.sampleLoop(\"loop_1796954577351\", indices, false, false);\n    }\n    return indices;\n  } },\n      \n\n  data: {\n    loop_id: \"loop_1796954577351\"\n  },\n};\nwindow.ExpBuilderNavigation?.registerLoop(\"loop_1796954577351\", loop_1796954577351_procedure, {\"entryItemId\":1796954572661,\"nextItemId\":null});\n\n\n\n\n    \n    const New$20$Trial$20$2_timeline = {\n    type: DynamicPlugin, components: jsPsych.timelineVariable(\"components_New$20$Trial$20$2\"),\nresponse_components: jsPsych.timelineVariable(\"response_components_New$20$Trial$20$2\"),\n\ndata: {\n    rt: \"rt_New$20$Trial$20$2\",\n    trial_id: 1796954605693,\n    builder_id: 1796954605693,\n    trial_name: \"New Trial 2\",\n    isInLoop: true,\n    branches: [],\n    branchConditions: [],\n    defaultNextTrialId: null,\n  },\n    \n    on_start: function(trial) {\n      // Then apply custom parameters from branching conditions (higher priority)\n      const branchParameters = window.ExpBuilderNavigation?.takeParameters(trial.data?.builder_id ?? trial.data?.trial_id);\n\n      if (branchParameters && typeof branchParameters === 'object') {\n        Object.entries(branchParameters).forEach(([key, param]) => {\n          if (param && param.source !== 'none') {\n            // Parse key to check if it's a nested survey question\n            const parts = key.split('::');\n            \n            if (parts.length === 4) {\n              // Format: fieldType::componentName::survey_json::questionName\n              const [fieldType, componentName, propName, questionName] = parts;\n              \n              if (fieldType && componentName && propName === 'survey_json' && questionName) {\n                // Find the component by name in the field array\n                const fieldArray = trial[fieldType];\n                if (Array.isArray(fieldArray)) {\n                  const compIndex = fieldArray.findIndex(c => c.name === componentName);\n                  if (compIndex !== -1 && fieldArray[compIndex].survey_json) {\n                    // Survey questions can live in a root \"elements\" array or\n                    // inside \"pages\"; survey-core ignores page questions when\n                    // both exist.\n                    const findSurveyQuestion = (surveyJson, questionName) => {\n                      if (!surveyJson) return undefined;\n                      const lists = [];\n                      if (Array.isArray(surveyJson.pages)) {\n                        for (const page of surveyJson.pages) {\n                          if (Array.isArray(page && page.elements)) lists.push(page.elements);\n                        }\n                      }\n                      if (Array.isArray(surveyJson.elements)) lists.push(surveyJson.elements);\n                      for (const list of lists) {\n                        const found = list.find((item) => item && item.name === questionName);\n                        if (found) return found;\n                      }\n                      return undefined;\n                    };\n                    const question = findSurveyQuestion(fieldArray[compIndex].survey_json, questionName);\n                    \n                    if (question) {\n                      // Apply the override value (from typed or csv)\n                      let valueToSet;\n                      if (param.source === 'typed') {\n                        valueToSet = String(param.value); // Convert to string for SurveyJS\n                      } else if (param.source === 'csv') {\n                        valueToSet = String(trial[param.value]); // Get from CSV column and convert to string\n                      }\n                      \n                      if (valueToSet !== undefined && valueToSet !== null) {\n                        question.defaultValue = valueToSet;\n                      }\n                    }\n                  }\n                }\n              }\n            } else if (parts.length === 3) {\n              // Format: fieldType::componentName::property (for DynamicPlugin components)\n              const [fieldType, componentName, propName] = parts;\n              \n              if (fieldType && componentName && propName) {\n                // Find the component by name in the field array\n                const fieldArray = trial[fieldType];\n                if (Array.isArray(fieldArray)) {\n                  const compIndex = fieldArray.findIndex(c => c.name === componentName);\n                  if (compIndex !== -1) {\n                    // Apply the override value (from typed or csv)\n                    let valueToSet;\n                    if (param.source === 'typed') {\n                      valueToSet = param.value;\n                    } else if (param.source === 'csv') {\n                      valueToSet = trial[param.value];\n                    }\n                    \n                    if (valueToSet !== undefined && valueToSet !== null) {\n                      fieldArray[compIndex][propName] = valueToSet;\n                    }\n                  }\n                }\n              }\n            } else {\n              // Normal parameter (not nested survey question)\n              if (param.source === 'typed' && param.value !== undefined && param.value !== null) {\n                trial[key] = param.value;\n              } else if (param.source === 'csv' && param.value !== undefined && param.value !== null) {\n                trial[key] = trial[param.value];\n              }\n            }\n          }\n        });\n      }\n      \n    },\n    \n    on_finish: function(data) {\n    \n    \n      const branchDecision = window.ExpBuilderBranching.decide(\n        data, [], [], null\n      );\n      window.ExpBuilderNavigation?.requestBranch(data, branchDecision);\n  \n  },};\nwindow.ExpBuilderNavigation?.registerTrial(1796954605693, New$20$Trial$20$2_timeline);\n\n    const loop_1796953412449_procedure = {\n      timeline: [si_timeline, New$20$Trial_timeline, loop_1796954577351_procedure, New$20$Trial$20$2_timeline],\n      timeline_variables: test_stimuli_loop_1796953412449.length ? test_stimuli_loop_1796953412449 : [{}],\n      get repetitions() {\n    return window.ExpBuilderNavigation?.remainingLoopRepetitions(\"loop_1796953412449\", 1) ?? 1;\n  },\n  randomize_order: false,\n  sample: { type: 'custom', fn: function(indices) {\n    if (window.ExpBuilderNavigation) {\n      return window.ExpBuilderNavigation.sampleLoop(\"loop_1796953412449\", indices, false, false);\n    }\n    return indices;\n  } },\n      \n\n  data: {\n    loop_id: \"loop_1796953412449\"\n  },\n};\nwindow.ExpBuilderNavigation?.registerLoop(\"loop_1796953412449\", loop_1796953412449_procedure, {\"entryItemId\":1796953490548,\"nextItemId\":null});\ntimeline.push(loop_1796953412449_procedure);\n\n\n    window.ExpBuilderNavigation?.attach(jsPsych, timeline);\n    jsPsych.run(timeline);\n",
+        "customCode": "",
+        "customInitJsPsychParams": {
+          "local": {},
+          "public": {}
+        },
+        "customPreInitCode": {
+          "local": "",
+          "public": ""
+        }
+      },
+      "isDevMode": false,
+      "isSaveMode": false,
+      "createdAt": "2026-12-11T01:26:17.866Z",
+      "updatedAt": "2026-12-11T02:27:37.433Z"
+    }
+  ],
   "pluginConfigs": [],
   "sessionResults": [],
   "participantFiles": [],
   "sessionCounters": {},
-  "mutationReceipts": []
+  "mutationReceipts": [
+    {
+      "operation": "create-loop-branch",
+      "idempotencyKey": "7c4912c9-0c65-4d16-a3df-8d46e27db04f",
+      "experimentId": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "payload": "{\"experimentId\":\"1a7973ed-66d7-4ad4-a07a-a5b53da550b1\",\"sourceTrialId\":\"1796952377599\",\"targetScopeId\":\"loop_1796953412449\",\"mode\":\"parallel\"}",
+      "response": {
+        "success": true,
+        "source": {
+          "branches": [
+            1796953490548
+          ],
+          "branchConditions": [],
+          "defaultNextTrialId": 1796953490548,
+          "type": "Trial",
+          "name": "New Trial",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "id": 1796952377599,
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:26:17.599Z",
+          "updatedAt": "2026-12-11T01:44:50.548Z",
+          "columnMapping": {
+            "response_components": {
+              "source": "typed",
+              "value": [
+                {
+                  "type": "ButtonResponseComponent",
+                  "coordinates": {
+                    "x": -60,
+                    "y": -19.2413793103
+                  },
+                  "width": 25.657686513,
+                  "height": 10.904516768,
+                  "zIndex": 2,
+                  "choices": {
+                    "source": "typed",
+                    "value": [
+                      "Si"
+                    ]
+                  },
+                  "button_color": {
+                    "source": "typed",
+                    "value": "#e7e7e7"
+                  },
+                  "button_text_color": {
+                    "source": "typed",
+                    "value": "#000000"
+                  },
+                  "button_border_radius": {
+                    "source": "typed",
+                    "value": 3
+                  },
+                  "button_border_color": {
+                    "source": "typed",
+                    "value": "#999999"
+                  },
+                  "button_border_width": {
+                    "source": "typed",
+                    "value": 1
+                  },
+                  "button_padding": {
+                    "source": "typed",
+                    "value": "6px 14px"
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "ButtonResponseComponent_1"
+                  },
+                  "_button_font_size_runtime_vw": {
+                    "source": "typed",
+                    "value": 4.4921875
+                  },
+                  "component_id": "ButtonResponseComponent-1796953316057"
+                },
+                {
+                  "type": "ButtonResponseComponent",
+                  "coordinates": {
+                    "x": 54.3359375,
+                    "y": -20.1631263958
+                  },
+                  "width": 25.6640625,
+                  "height": 11.4205208101,
+                  "zIndex": 3,
+                  "choices": {
+                    "source": "typed",
+                    "value": [
+                      "No"
+                    ]
+                  },
+                  "button_color": {
+                    "source": "typed",
+                    "value": "#e7e7e7"
+                  },
+                  "button_text_color": {
+                    "source": "typed",
+                    "value": "#000000"
+                  },
+                  "button_border_radius": {
+                    "source": "typed",
+                    "value": 3
+                  },
+                  "button_border_color": {
+                    "source": "typed",
+                    "value": "#999999"
+                  },
+                  "button_border_width": {
+                    "source": "typed",
+                    "value": 1
+                  },
+                  "button_padding": {
+                    "source": "typed",
+                    "value": "6px 14px"
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "ButtonResponseComponent_1_copy"
+                  },
+                  "_button_font_size_runtime_vw": {
+                    "source": "typed",
+                    "value": 4.7265625
+                  },
+                  "component_id": "ButtonResponseComponent-1796953322291-0-u3gwis"
+                }
+              ]
+            }
+          }
+        },
+        "target": {
+          "id": 1796953490548,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:44:50.548Z",
+          "updatedAt": "2026-12-11T01:44:50.548Z"
+        },
+        "trial": {
+          "id": 1796953490548,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:44:50.548Z",
+          "updatedAt": "2026-12-11T01:44:50.548Z"
+        },
+        "route": {
+          "sourceId": 1796952377599,
+          "targetId": 1796953490548,
+          "sourceOwnerId": "loop_1796953412449",
+          "targetOwnerId": "loop_1796953412449",
+          "exitedLoopIds": []
+        },
+        "revision": "2026-12-11T01:44:50.548Z",
+        "graph": {
+          "revision": "2026-12-11T01:44:50.548Z",
+          "root": {
+            "scopeId": null,
+            "entryItemId": "loop_1796953412449",
+            "parentScopeId": null,
+            "items": [
+              {
+                "id": "loop_1796953412449",
+                "type": "loop",
+                "name": "Loop 1",
+                "parentLoopId": null,
+                "trials": [
+                  1796952377599,
+                  1796953490548
+                ],
+                "nextItemId": null
+              }
+            ]
+          },
+          "scopes": {
+            "loop_1796953412449": {
+              "scopeId": "loop_1796953412449",
+              "entryItemId": 1796952377599,
+              "parentScopeId": null,
+              "items": [
+                {
+                  "id": 1796952377599,
+                  "type": "trial",
+                  "name": "New Trial",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796953490548
+                  ],
+                  "defaultNextTrialId": 1796953490548
+                },
+                {
+                  "id": 1796953490548,
+                  "type": "trial",
+                  "name": "New Trial 1",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [],
+                  "defaultNextTrialId": null
+                }
+              ]
+            }
+          },
+          "edges": [
+            {
+              "sourceId": 1796952377599,
+              "targetId": 1796953490548,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            }
+          ],
+          "diagnostics": []
+        },
+        "crossedLoopIds": []
+      },
+      "createdAt": "2026-12-11T01:44:50.548Z"
+    },
+    {
+      "operation": "create-loop-branch",
+      "idempotencyKey": "25611cc5-0488-4d36-b6aa-ad8f704edf36",
+      "experimentId": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "payload": "{\"experimentId\":\"1a7973ed-66d7-4ad4-a07a-a5b53da550b1\",\"sourceTrialId\":\"1796952377599\",\"targetScopeId\":\"loop_1796953412449\",\"mode\":\"parallel\"}",
+      "response": {
+        "success": true,
+        "source": {
+          "branches": [
+            1796953490548,
+            1796953494444
+          ],
+          "branchConditions": [],
+          "defaultNextTrialId": 1796953490548,
+          "type": "Trial",
+          "name": "New Trial",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "id": 1796952377599,
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:26:17.599Z",
+          "updatedAt": "2026-12-11T01:44:54.444Z",
+          "columnMapping": {
+            "response_components": {
+              "source": "typed",
+              "value": [
+                {
+                  "type": "ButtonResponseComponent",
+                  "coordinates": {
+                    "x": -60,
+                    "y": -19.2413793103
+                  },
+                  "width": 25.657686513,
+                  "height": 10.904516768,
+                  "zIndex": 2,
+                  "choices": {
+                    "source": "typed",
+                    "value": [
+                      "Si"
+                    ]
+                  },
+                  "button_color": {
+                    "source": "typed",
+                    "value": "#e7e7e7"
+                  },
+                  "button_text_color": {
+                    "source": "typed",
+                    "value": "#000000"
+                  },
+                  "button_border_radius": {
+                    "source": "typed",
+                    "value": 3
+                  },
+                  "button_border_color": {
+                    "source": "typed",
+                    "value": "#999999"
+                  },
+                  "button_border_width": {
+                    "source": "typed",
+                    "value": 1
+                  },
+                  "button_padding": {
+                    "source": "typed",
+                    "value": "6px 14px"
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "ButtonResponseComponent_1"
+                  },
+                  "_button_font_size_runtime_vw": {
+                    "source": "typed",
+                    "value": 4.4921875
+                  },
+                  "component_id": "ButtonResponseComponent-1796953316057"
+                },
+                {
+                  "type": "ButtonResponseComponent",
+                  "coordinates": {
+                    "x": 54.3359375,
+                    "y": -20.1631263958
+                  },
+                  "width": 25.6640625,
+                  "height": 11.4205208101,
+                  "zIndex": 3,
+                  "choices": {
+                    "source": "typed",
+                    "value": [
+                      "No"
+                    ]
+                  },
+                  "button_color": {
+                    "source": "typed",
+                    "value": "#e7e7e7"
+                  },
+                  "button_text_color": {
+                    "source": "typed",
+                    "value": "#000000"
+                  },
+                  "button_border_radius": {
+                    "source": "typed",
+                    "value": 3
+                  },
+                  "button_border_color": {
+                    "source": "typed",
+                    "value": "#999999"
+                  },
+                  "button_border_width": {
+                    "source": "typed",
+                    "value": 1
+                  },
+                  "button_padding": {
+                    "source": "typed",
+                    "value": "6px 14px"
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "ButtonResponseComponent_1_copy"
+                  },
+                  "_button_font_size_runtime_vw": {
+                    "source": "typed",
+                    "value": 4.7265625
+                  },
+                  "component_id": "ButtonResponseComponent-1796953322291-0-u3gwis"
+                }
+              ]
+            }
+          }
+        },
+        "target": {
+          "id": 1796953494444,
+          "type": "Trial",
+          "name": "New Trial 2",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:44:54.444Z",
+          "updatedAt": "2026-12-11T01:44:54.444Z"
+        },
+        "trial": {
+          "id": 1796953494444,
+          "type": "Trial",
+          "name": "New Trial 2",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:44:54.444Z",
+          "updatedAt": "2026-12-11T01:44:54.444Z"
+        },
+        "route": {
+          "sourceId": 1796952377599,
+          "targetId": 1796953494444,
+          "sourceOwnerId": "loop_1796953412449",
+          "targetOwnerId": "loop_1796953412449",
+          "exitedLoopIds": []
+        },
+        "revision": "2026-12-11T01:44:54.444Z",
+        "graph": {
+          "revision": "2026-12-11T01:44:54.444Z",
+          "root": {
+            "scopeId": null,
+            "entryItemId": "loop_1796953412449",
+            "parentScopeId": null,
+            "items": [
+              {
+                "id": "loop_1796953412449",
+                "type": "loop",
+                "name": "Loop 1",
+                "parentLoopId": null,
+                "trials": [
+                  1796952377599,
+                  1796953490548,
+                  1796953494444
+                ],
+                "nextItemId": null
+              }
+            ]
+          },
+          "scopes": {
+            "loop_1796953412449": {
+              "scopeId": "loop_1796953412449",
+              "entryItemId": 1796952377599,
+              "parentScopeId": null,
+              "items": [
+                {
+                  "id": 1796952377599,
+                  "type": "trial",
+                  "name": "New Trial",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796953490548,
+                    1796953494444
+                  ],
+                  "defaultNextTrialId": 1796953490548
+                },
+                {
+                  "id": 1796953490548,
+                  "type": "trial",
+                  "name": "New Trial 1",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [],
+                  "defaultNextTrialId": null
+                },
+                {
+                  "id": 1796953494444,
+                  "type": "trial",
+                  "name": "New Trial 2",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [],
+                  "defaultNextTrialId": null
+                }
+              ]
+            }
+          },
+          "edges": [
+            {
+              "sourceId": 1796952377599,
+              "targetId": 1796953490548,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796952377599,
+              "targetId": 1796953494444,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            }
+          ],
+          "diagnostics": []
+        },
+        "crossedLoopIds": []
+      },
+      "createdAt": "2026-12-11T01:44:54.445Z"
+    },
+    {
+      "operation": "create-loop-branch",
+      "idempotencyKey": "5840473b-afe9-4cfe-9aef-57a2b442d95c",
+      "experimentId": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "payload": "{\"experimentId\":\"1a7973ed-66d7-4ad4-a07a-a5b53da550b1\",\"sourceTrialId\":\"1796953494444\",\"targetScopeId\":null,\"mode\":\"parallel\"}",
+      "response": {
+        "success": true,
+        "source": {
+          "id": 1796953494444,
+          "type": "Trial",
+          "name": "no",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796953536529,
+          "branches": [
+            1796953536529
+          ],
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:44:54.444Z",
+          "updatedAt": "2026-12-11T01:45:36.529Z"
+        },
+        "target": {
+          "id": 1796953536529,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "createdAt": "2026-12-11T01:45:36.529Z",
+          "updatedAt": "2026-12-11T01:45:36.529Z"
+        },
+        "trial": {
+          "id": 1796953536529,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "createdAt": "2026-12-11T01:45:36.529Z",
+          "updatedAt": "2026-12-11T01:45:36.529Z"
+        },
+        "route": {
+          "sourceId": 1796953494444,
+          "targetId": 1796953536529,
+          "sourceOwnerId": "loop_1796953412449",
+          "targetOwnerId": null,
+          "exitedLoopIds": [
+            "loop_1796953412449"
+          ]
+        },
+        "revision": "2026-12-11T01:45:36.529Z",
+        "graph": {
+          "revision": "2026-12-11T01:45:36.529Z",
+          "root": {
+            "scopeId": null,
+            "entryItemId": "loop_1796953412449",
+            "parentScopeId": null,
+            "items": [
+              {
+                "id": "loop_1796953412449",
+                "type": "loop",
+                "name": "Loop 1",
+                "parentLoopId": null,
+                "trials": [
+                  1796952377599,
+                  1796953490548,
+                  1796953494444
+                ],
+                "nextItemId": null
+              },
+              {
+                "id": 1796953536529,
+                "type": "trial",
+                "name": "New Trial 1",
+                "parentLoopId": null,
+                "branches": [],
+                "defaultNextTrialId": null
+              }
+            ]
+          },
+          "scopes": {
+            "loop_1796953412449": {
+              "scopeId": "loop_1796953412449",
+              "entryItemId": 1796952377599,
+              "parentScopeId": null,
+              "items": [
+                {
+                  "id": 1796952377599,
+                  "type": "trial",
+                  "name": "New Trial",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796953490548,
+                    1796953494444
+                  ],
+                  "defaultNextTrialId": 1796953490548
+                },
+                {
+                  "id": 1796953490548,
+                  "type": "trial",
+                  "name": "si",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [],
+                  "defaultNextTrialId": null
+                },
+                {
+                  "id": 1796953494444,
+                  "type": "trial",
+                  "name": "no",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796953536529
+                  ],
+                  "defaultNextTrialId": 1796953536529
+                }
+              ]
+            }
+          },
+          "edges": [
+            {
+              "sourceId": 1796952377599,
+              "targetId": 1796953490548,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796952377599,
+              "targetId": 1796953494444,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796953494444,
+              "targetId": 1796953536529,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": null,
+              "exitedLoopIds": [
+                "loop_1796953412449"
+              ]
+            }
+          ],
+          "diagnostics": []
+        },
+        "crossedLoopIds": [
+          "loop_1796953412449"
+        ]
+      },
+      "createdAt": "2026-12-11T01:45:36.530Z"
+    },
+    {
+      "operation": "create-loop-branch",
+      "idempotencyKey": "f0b1991d-c887-4664-a986-a07fa8c4f903",
+      "experimentId": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "payload": "{\"experimentId\":\"1a7973ed-66d7-4ad4-a07a-a5b53da550b1\",\"sourceTrialId\":\"1796952377599\",\"targetScopeId\":\"loop_1796953412449\",\"mode\":\"sequential\"}",
+      "response": {
+        "success": true,
+        "source": {
+          "branches": [
+            1796954041057
+          ],
+          "branchConditions": [],
+          "defaultNextTrialId": 1796954041057,
+          "type": "Trial",
+          "name": "New Trial",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "id": 1796952377599,
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:26:17.599Z",
+          "updatedAt": "2026-12-11T01:54:01.057Z",
+          "columnMapping": {
+            "response_components": {
+              "source": "typed",
+              "value": [
+                {
+                  "type": "KeyboardResponseComponent",
+                  "coordinates": {
+                    "x": 4.2978297931,
+                    "y": -44.2418007363
+                  },
+                  "width": 35.7021702069,
+                  "height": 8.92554255172,
+                  "zIndex": 4,
+                  "choices": {
+                    "source": "typed",
+                    "value": [
+                      "x",
+                      "m"
+                    ]
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "KeyboardResponseComponent_1"
+                  },
+                  "component_id": "KeyboardResponseComponent-1796953671157"
+                }
+              ]
+            },
+            "components": {
+              "source": "typed",
+              "value": [
+                {
+                  "type": "TextComponent",
+                  "coordinates": {
+                    "x": 2.84217094304e-14,
+                    "y": 19.9310344828
+                  },
+                  "width": 82.6973338314,
+                  "height": 17.03125,
+                  "zIndex": 5,
+                  "text": {
+                    "source": "typed",
+                    "value": "+"
+                  },
+                  "font_color": {
+                    "source": "typed",
+                    "value": "#000000"
+                  },
+                  "font_family": {
+                    "source": "typed",
+                    "value": "sans-serif"
+                  },
+                  "font_weight": {
+                    "source": "typed",
+                    "value": "normal"
+                  },
+                  "font_style": {
+                    "source": "typed",
+                    "value": "normal"
+                  },
+                  "text_align": {
+                    "source": "typed",
+                    "value": "center"
+                  },
+                  "line_height": {
+                    "source": "typed",
+                    "value": 1.5
+                  },
+                  "background_color": {
+                    "source": "typed",
+                    "value": "transparent"
+                  },
+                  "padding": {
+                    "source": "typed",
+                    "value": "0px"
+                  },
+                  "border_radius": {
+                    "source": "typed",
+                    "value": 0
+                  },
+                  "border_color": {
+                    "source": "typed",
+                    "value": "transparent"
+                  },
+                  "border_width": {
+                    "source": "typed",
+                    "value": 0
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "TextComponent_1"
+                  },
+                  "_font_size_runtime_vw": {
+                    "source": "typed",
+                    "value": 11.1328125
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "target": {
+          "id": 1796954041057,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796953490548,
+          "branches": [
+            1796953490548
+          ],
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:54:01.057Z",
+          "updatedAt": "2026-12-11T01:54:01.057Z"
+        },
+        "trial": {
+          "id": 1796954041057,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796953490548,
+          "branches": [
+            1796953490548
+          ],
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:54:01.057Z",
+          "updatedAt": "2026-12-11T01:54:01.057Z"
+        },
+        "route": {
+          "sourceId": 1796952377599,
+          "targetId": 1796954041057,
+          "sourceOwnerId": "loop_1796953412449",
+          "targetOwnerId": "loop_1796953412449",
+          "exitedLoopIds": []
+        },
+        "revision": "2026-12-11T01:54:01.057Z",
+        "graph": {
+          "revision": "2026-12-11T01:54:01.057Z",
+          "root": {
+            "scopeId": null,
+            "entryItemId": "loop_1796953412449",
+            "parentScopeId": null,
+            "items": [
+              {
+                "id": "loop_1796953412449",
+                "type": "loop",
+                "name": "Loop 1",
+                "parentLoopId": null,
+                "trials": [
+                  1796952377599,
+                  1796954041057,
+                  1796953490548
+                ],
+                "nextItemId": null
+              }
+            ]
+          },
+          "scopes": {
+            "loop_1796953412449": {
+              "scopeId": "loop_1796953412449",
+              "entryItemId": 1796952377599,
+              "parentScopeId": null,
+              "items": [
+                {
+                  "id": 1796952377599,
+                  "type": "trial",
+                  "name": "New Trial",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954041057
+                  ],
+                  "defaultNextTrialId": 1796954041057
+                },
+                {
+                  "id": 1796954041057,
+                  "type": "trial",
+                  "name": "New Trial 1",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796953490548
+                  ],
+                  "defaultNextTrialId": 1796953490548
+                },
+                {
+                  "id": 1796953490548,
+                  "type": "trial",
+                  "name": "si",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [],
+                  "defaultNextTrialId": null
+                }
+              ]
+            }
+          },
+          "edges": [
+            {
+              "sourceId": 1796952377599,
+              "targetId": 1796954041057,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796954041057,
+              "targetId": 1796953490548,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            }
+          ],
+          "diagnostics": []
+        },
+        "crossedLoopIds": []
+      },
+      "createdAt": "2026-12-11T01:54:01.057Z"
+    },
+    {
+      "operation": "create-loop-branch",
+      "idempotencyKey": "e0f28331-8934-4a62-b1bb-58b53939b42a",
+      "experimentId": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "payload": "{\"experimentId\":\"1a7973ed-66d7-4ad4-a07a-a5b53da550b1\",\"sourceTrialId\":\"1796953490548\",\"targetScopeId\":\"loop_1796953412449\",\"mode\":\"parallel\"}",
+      "response": {
+        "success": true,
+        "source": {
+          "id": 1796953490548,
+          "type": "Trial",
+          "name": "si",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796954466831,
+          "branches": [
+            1796954466831
+          ],
+          "parentLoopId": "loop_1796953412449",
+          "createdAt": "2026-12-11T01:44:50.548Z",
+          "updatedAt": "2026-12-11T02:01:06.831Z",
+          "paramsOverride": [
+            {
+              "id": 1796953620757,
+              "rules": [
+                {
+                  "trialId": "1796952377599",
+                  "column": "",
+                  "op": "==",
+                  "value": "x",
+                  "prop": "",
+                  "fieldType": "response_components",
+                  "componentIdx": "KeyboardResponseComponent_1"
+                }
+              ],
+              "paramsToOverride": {
+                "components::TextComponent_1::text": {
+                  "source": "typed",
+                  "value": "Izquierda"
+                }
+              }
+            },
+            {
+              "id": 1796953813120,
+              "rules": [
+                {
+                  "trialId": "1796952377599",
+                  "column": "",
+                  "op": "==",
+                  "value": "m",
+                  "prop": "",
+                  "fieldType": "response_components",
+                  "componentIdx": "KeyboardResponseComponent_1"
+                }
+              ],
+              "paramsToOverride": {
+                "components::TextComponent_1::text": {
+                  "source": "typed",
+                  "value": "D"
+                },
+                "components::TextComponent_1::font_color": {
+                  "source": "typed",
+                  "value": "red"
+                }
+              }
+            }
+          ],
+          "columnMapping": {
+            "components": {
+              "source": "typed",
+              "value": [
+                {
+                  "type": "TextComponent",
+                  "coordinates": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "width": 50.6621666325,
+                  "height": 10.46875,
+                  "zIndex": 1,
+                  "text": {
+                    "source": "typed",
+                    "value": "Text"
+                  },
+                  "font_color": {
+                    "source": "typed",
+                    "value": "#000000"
+                  },
+                  "font_family": {
+                    "source": "typed",
+                    "value": "sans-serif"
+                  },
+                  "font_weight": {
+                    "source": "typed",
+                    "value": "normal"
+                  },
+                  "font_style": {
+                    "source": "typed",
+                    "value": "normal"
+                  },
+                  "text_align": {
+                    "source": "typed",
+                    "value": "center"
+                  },
+                  "line_height": {
+                    "source": "typed",
+                    "value": 1.5
+                  },
+                  "background_color": {
+                    "source": "typed",
+                    "value": "transparent"
+                  },
+                  "padding": {
+                    "source": "typed",
+                    "value": "0px"
+                  },
+                  "border_radius": {
+                    "source": "typed",
+                    "value": 0
+                  },
+                  "border_color": {
+                    "source": "typed",
+                    "value": "transparent"
+                  },
+                  "border_width": {
+                    "source": "typed",
+                    "value": 0
+                  },
+                  "name": {
+                    "source": "typed",
+                    "value": "TextComponent_1"
+                  },
+                  "_font_size_runtime_vw": {
+                    "source": "typed",
+                    "value": 6.7578125
+                  }
+                }
+              ]
+            }
+          },
+          "csvFromLoop": true
+        },
+        "target": {
+          "id": 1796954466831,
+          "type": "Trial",
+          "name": "New Trial",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:01:06.831Z",
+          "updatedAt": "2026-12-11T02:01:06.831Z"
+        },
+        "trial": {
+          "id": 1796954466831,
+          "type": "Trial",
+          "name": "New Trial",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:01:06.831Z",
+          "updatedAt": "2026-12-11T02:01:06.831Z"
+        },
+        "route": {
+          "sourceId": 1796953490548,
+          "targetId": 1796954466831,
+          "sourceOwnerId": "loop_1796953412449",
+          "targetOwnerId": "loop_1796953412449",
+          "exitedLoopIds": []
+        },
+        "revision": "2026-12-11T02:01:06.831Z",
+        "graph": {
+          "revision": "2026-12-11T02:01:06.831Z",
+          "root": {
+            "scopeId": null,
+            "entryItemId": "loop_1796953412449",
+            "parentScopeId": null,
+            "items": [
+              {
+                "id": "loop_1796953412449",
+                "type": "loop",
+                "name": "Loop 1",
+                "parentLoopId": null,
+                "trials": [
+                  1796953490548,
+                  1796954466831
+                ],
+                "nextItemId": null
+              }
+            ]
+          },
+          "scopes": {
+            "loop_1796953412449": {
+              "scopeId": "loop_1796953412449",
+              "entryItemId": 1796953490548,
+              "parentScopeId": null,
+              "items": [
+                {
+                  "id": 1796953490548,
+                  "type": "trial",
+                  "name": "si",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954466831
+                  ],
+                  "defaultNextTrialId": 1796954466831
+                },
+                {
+                  "id": 1796954466831,
+                  "type": "trial",
+                  "name": "New Trial",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [],
+                  "defaultNextTrialId": null
+                }
+              ]
+            }
+          },
+          "edges": [
+            {
+              "sourceId": 1796953490548,
+              "targetId": 1796954466831,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            }
+          ],
+          "diagnostics": []
+        },
+        "crossedLoopIds": []
+      },
+      "createdAt": "2026-12-11T02:01:06.831Z"
+    },
+    {
+      "operation": "create-loop-branch",
+      "idempotencyKey": "10a817d0-8690-4e4c-84cc-f94f09bd1dd8",
+      "experimentId": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "payload": "{\"experimentId\":\"1a7973ed-66d7-4ad4-a07a-a5b53da550b1\",\"sourceTrialId\":\"1796954466831\",\"targetScopeId\":null,\"mode\":\"parallel\"}",
+      "response": {
+        "success": true,
+        "source": {
+          "id": 1796954466831,
+          "type": "Trial",
+          "name": "New Trial",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796954472280,
+          "branches": [
+            1796954472280
+          ],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:01:06.831Z",
+          "updatedAt": "2026-12-11T02:01:12.280Z"
+        },
+        "target": {
+          "id": 1796954472280,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "createdAt": "2026-12-11T02:01:12.280Z",
+          "updatedAt": "2026-12-11T02:01:12.280Z"
+        },
+        "trial": {
+          "id": 1796954472280,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "createdAt": "2026-12-11T02:01:12.280Z",
+          "updatedAt": "2026-12-11T02:01:12.280Z"
+        },
+        "route": {
+          "sourceId": 1796954466831,
+          "targetId": 1796954472280,
+          "sourceOwnerId": "loop_1796953412449",
+          "targetOwnerId": null,
+          "exitedLoopIds": [
+            "loop_1796953412449"
+          ]
+        },
+        "revision": "2026-12-11T02:01:12.280Z",
+        "graph": {
+          "revision": "2026-12-11T02:01:12.280Z",
+          "root": {
+            "scopeId": null,
+            "entryItemId": "loop_1796953412449",
+            "parentScopeId": null,
+            "items": [
+              {
+                "id": "loop_1796953412449",
+                "type": "loop",
+                "name": "Loop 1",
+                "parentLoopId": null,
+                "trials": [
+                  1796953490548,
+                  1796954466831
+                ],
+                "nextItemId": null
+              },
+              {
+                "id": 1796954472280,
+                "type": "trial",
+                "name": "New Trial 1",
+                "parentLoopId": null,
+                "branches": [],
+                "defaultNextTrialId": null
+              }
+            ]
+          },
+          "scopes": {
+            "loop_1796953412449": {
+              "scopeId": "loop_1796953412449",
+              "entryItemId": 1796953490548,
+              "parentScopeId": null,
+              "items": [
+                {
+                  "id": 1796953490548,
+                  "type": "trial",
+                  "name": "si",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954466831
+                  ],
+                  "defaultNextTrialId": 1796954466831
+                },
+                {
+                  "id": 1796954466831,
+                  "type": "trial",
+                  "name": "New Trial",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954472280
+                  ],
+                  "defaultNextTrialId": 1796954472280
+                }
+              ]
+            }
+          },
+          "edges": [
+            {
+              "sourceId": 1796953490548,
+              "targetId": 1796954466831,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796954466831,
+              "targetId": 1796954472280,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": null,
+              "exitedLoopIds": [
+                "loop_1796953412449"
+              ]
+            }
+          ],
+          "diagnostics": []
+        },
+        "crossedLoopIds": [
+          "loop_1796953412449"
+        ]
+      },
+      "createdAt": "2026-12-11T02:01:12.280Z"
+    },
+    {
+      "operation": "create-loop-branch",
+      "idempotencyKey": "6de89faf-52c3-4a83-a1bf-4e4fb1cee876",
+      "experimentId": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "payload": "{\"experimentId\":\"1a7973ed-66d7-4ad4-a07a-a5b53da550b1\",\"sourceTrialId\":\"1796954466831\",\"targetScopeId\":\"loop_1796953412449\",\"mode\":\"parallel\"}",
+      "response": {
+        "success": true,
+        "source": {
+          "id": 1796954466831,
+          "type": "Trial",
+          "name": "New Trial",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796954572661,
+          "branches": [
+            1796954572661
+          ],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:01:06.831Z",
+          "updatedAt": "2026-12-11T02:02:52.661Z"
+        },
+        "target": {
+          "id": 1796954572661,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:02:52.661Z",
+          "updatedAt": "2026-12-11T02:02:52.661Z"
+        },
+        "trial": {
+          "id": 1796954572661,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:02:52.661Z",
+          "updatedAt": "2026-12-11T02:02:52.661Z"
+        },
+        "route": {
+          "sourceId": 1796954466831,
+          "targetId": 1796954572661,
+          "sourceOwnerId": "loop_1796953412449",
+          "targetOwnerId": "loop_1796953412449",
+          "exitedLoopIds": []
+        },
+        "revision": "2026-12-11T02:02:52.661Z",
+        "graph": {
+          "revision": "2026-12-11T02:02:52.661Z",
+          "root": {
+            "scopeId": null,
+            "entryItemId": "loop_1796953412449",
+            "parentScopeId": null,
+            "items": [
+              {
+                "id": "loop_1796953412449",
+                "type": "loop",
+                "name": "Loop 1",
+                "parentLoopId": null,
+                "trials": [
+                  1796953490548,
+                  1796954466831,
+                  1796954572661
+                ],
+                "nextItemId": null
+              }
+            ]
+          },
+          "scopes": {
+            "loop_1796953412449": {
+              "scopeId": "loop_1796953412449",
+              "entryItemId": 1796953490548,
+              "parentScopeId": null,
+              "items": [
+                {
+                  "id": 1796953490548,
+                  "type": "trial",
+                  "name": "si",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954466831
+                  ],
+                  "defaultNextTrialId": 1796954466831
+                },
+                {
+                  "id": 1796954466831,
+                  "type": "trial",
+                  "name": "New Trial",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954572661
+                  ],
+                  "defaultNextTrialId": 1796954572661
+                },
+                {
+                  "id": 1796954572661,
+                  "type": "trial",
+                  "name": "New Trial 1",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [],
+                  "defaultNextTrialId": null
+                }
+              ]
+            }
+          },
+          "edges": [
+            {
+              "sourceId": 1796953490548,
+              "targetId": 1796954466831,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796954466831,
+              "targetId": 1796954572661,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            }
+          ],
+          "diagnostics": []
+        },
+        "crossedLoopIds": []
+      },
+      "createdAt": "2026-12-11T02:02:52.662Z"
+    },
+    {
+      "operation": "create-loop-branch",
+      "idempotencyKey": "821fbe8a-55a4-4fa1-aa31-d6b2f3041047",
+      "experimentId": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "payload": "{\"experimentId\":\"1a7973ed-66d7-4ad4-a07a-a5b53da550b1\",\"sourceTrialId\":\"1796954572661\",\"targetScopeId\":null,\"mode\":\"parallel\"}",
+      "response": {
+        "success": true,
+        "source": {
+          "id": 1796954572661,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796954593397,
+          "branches": [
+            1796954593397
+          ],
+          "parentLoopId": "loop_1796954577351",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:02:52.661Z",
+          "updatedAt": "2026-12-11T02:03:13.397Z"
+        },
+        "target": {
+          "id": 1796954593397,
+          "type": "Trial",
+          "name": "New Trial 2",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "createdAt": "2026-12-11T02:03:13.397Z",
+          "updatedAt": "2026-12-11T02:03:13.397Z"
+        },
+        "trial": {
+          "id": 1796954593397,
+          "type": "Trial",
+          "name": "New Trial 2",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "createdAt": "2026-12-11T02:03:13.397Z",
+          "updatedAt": "2026-12-11T02:03:13.397Z"
+        },
+        "route": {
+          "sourceId": 1796954572661,
+          "targetId": 1796954593397,
+          "sourceOwnerId": "loop_1796954577351",
+          "targetOwnerId": null,
+          "exitedLoopIds": [
+            "loop_1796954577351",
+            "loop_1796953412449"
+          ]
+        },
+        "revision": "2026-12-11T02:03:13.397Z",
+        "graph": {
+          "revision": "2026-12-11T02:03:13.397Z",
+          "root": {
+            "scopeId": null,
+            "entryItemId": "loop_1796953412449",
+            "parentScopeId": null,
+            "items": [
+              {
+                "id": "loop_1796953412449",
+                "type": "loop",
+                "name": "Loop 1",
+                "parentLoopId": null,
+                "trials": [
+                  1796953490548,
+                  1796954466831,
+                  "loop_1796954577351"
+                ],
+                "nextItemId": null
+              },
+              {
+                "id": 1796954593397,
+                "type": "trial",
+                "name": "New Trial 2",
+                "parentLoopId": null,
+                "branches": [],
+                "defaultNextTrialId": null
+              }
+            ]
+          },
+          "scopes": {
+            "loop_1796953412449": {
+              "scopeId": "loop_1796953412449",
+              "entryItemId": 1796953490548,
+              "parentScopeId": null,
+              "items": [
+                {
+                  "id": 1796953490548,
+                  "type": "trial",
+                  "name": "si",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954466831
+                  ],
+                  "defaultNextTrialId": 1796954466831
+                },
+                {
+                  "id": 1796954466831,
+                  "type": "trial",
+                  "name": "New Trial",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954572661
+                  ],
+                  "defaultNextTrialId": 1796954572661
+                },
+                {
+                  "id": "loop_1796954577351",
+                  "type": "loop",
+                  "name": "Nested Loop 1",
+                  "parentLoopId": "loop_1796953412449",
+                  "trials": [
+                    1796954572661
+                  ],
+                  "nextItemId": null
+                }
+              ]
+            },
+            "loop_1796954577351": {
+              "scopeId": "loop_1796954577351",
+              "entryItemId": 1796954572661,
+              "parentScopeId": "loop_1796953412449",
+              "items": [
+                {
+                  "id": 1796954572661,
+                  "type": "trial",
+                  "name": "New Trial 1",
+                  "parentLoopId": "loop_1796954577351",
+                  "branches": [
+                    1796954593397
+                  ],
+                  "defaultNextTrialId": 1796954593397
+                }
+              ]
+            }
+          },
+          "edges": [
+            {
+              "sourceId": 1796953490548,
+              "targetId": 1796954466831,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796954466831,
+              "targetId": 1796954572661,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796954577351",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796954572661,
+              "targetId": 1796954593397,
+              "sourceOwnerId": "loop_1796954577351",
+              "targetOwnerId": null,
+              "exitedLoopIds": [
+                "loop_1796954577351",
+                "loop_1796953412449"
+              ]
+            }
+          ],
+          "diagnostics": []
+        },
+        "crossedLoopIds": [
+          "loop_1796954577351",
+          "loop_1796953412449"
+        ]
+      },
+      "createdAt": "2026-12-11T02:03:13.397Z"
+    },
+    {
+      "operation": "create-loop-branch",
+      "idempotencyKey": "3c17f656-760b-4112-80ec-f94961989fbb",
+      "experimentId": "1a7973ed-66d7-4ad4-a07a-a5b53da550b1",
+      "payload": "{\"experimentId\":\"1a7973ed-66d7-4ad4-a07a-a5b53da550b1\",\"sourceTrialId\":\"1796954572661\",\"targetScopeId\":\"loop_1796953412449\",\"mode\":\"parallel\"}",
+      "response": {
+        "success": true,
+        "source": {
+          "id": 1796954572661,
+          "type": "Trial",
+          "name": "New Trial 1",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": 1796954605693,
+          "branches": [
+            1796954605693
+          ],
+          "parentLoopId": "loop_1796954577351",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:02:52.661Z",
+          "updatedAt": "2026-12-11T02:03:25.693Z"
+        },
+        "target": {
+          "id": 1796954605693,
+          "type": "Trial",
+          "name": "New Trial 2",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:03:25.693Z",
+          "updatedAt": "2026-12-11T02:03:25.693Z"
+        },
+        "trial": {
+          "id": 1796954605693,
+          "type": "Trial",
+          "name": "New Trial 2",
+          "plugin": "plugin-dynamic",
+          "parameters": {},
+          "trialCode": "",
+          "branchConditions": [],
+          "defaultNextTrialId": null,
+          "branches": [],
+          "parentLoopId": "loop_1796953412449",
+          "csvFromLoop": true,
+          "createdAt": "2026-12-11T02:03:25.693Z",
+          "updatedAt": "2026-12-11T02:03:25.693Z"
+        },
+        "route": {
+          "sourceId": 1796954572661,
+          "targetId": 1796954605693,
+          "sourceOwnerId": "loop_1796954577351",
+          "targetOwnerId": "loop_1796953412449",
+          "exitedLoopIds": [
+            "loop_1796954577351"
+          ]
+        },
+        "revision": "2026-12-11T02:03:25.693Z",
+        "graph": {
+          "revision": "2026-12-11T02:03:25.693Z",
+          "root": {
+            "scopeId": null,
+            "entryItemId": "loop_1796953412449",
+            "parentScopeId": null,
+            "items": [
+              {
+                "id": "loop_1796953412449",
+                "type": "loop",
+                "name": "Loop 1",
+                "parentLoopId": null,
+                "trials": [
+                  1796953490548,
+                  1796954466831,
+                  "loop_1796954577351",
+                  1796954605693
+                ],
+                "nextItemId": null
+              }
+            ]
+          },
+          "scopes": {
+            "loop_1796953412449": {
+              "scopeId": "loop_1796953412449",
+              "entryItemId": 1796953490548,
+              "parentScopeId": null,
+              "items": [
+                {
+                  "id": 1796953490548,
+                  "type": "trial",
+                  "name": "si",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954466831
+                  ],
+                  "defaultNextTrialId": 1796954466831
+                },
+                {
+                  "id": 1796954466831,
+                  "type": "trial",
+                  "name": "New Trial",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [
+                    1796954572661
+                  ],
+                  "defaultNextTrialId": 1796954572661
+                },
+                {
+                  "id": "loop_1796954577351",
+                  "type": "loop",
+                  "name": "Nested Loop 1",
+                  "parentLoopId": "loop_1796953412449",
+                  "trials": [
+                    1796954572661
+                  ],
+                  "nextItemId": null
+                },
+                {
+                  "id": 1796954605693,
+                  "type": "trial",
+                  "name": "New Trial 2",
+                  "parentLoopId": "loop_1796953412449",
+                  "branches": [],
+                  "defaultNextTrialId": null
+                }
+              ]
+            },
+            "loop_1796954577351": {
+              "scopeId": "loop_1796954577351",
+              "entryItemId": 1796954572661,
+              "parentScopeId": "loop_1796953412449",
+              "items": [
+                {
+                  "id": 1796954572661,
+                  "type": "trial",
+                  "name": "New Trial 1",
+                  "parentLoopId": "loop_1796954577351",
+                  "branches": [
+                    1796954605693
+                  ],
+                  "defaultNextTrialId": 1796954605693
+                }
+              ]
+            }
+          },
+          "edges": [
+            {
+              "sourceId": 1796953490548,
+              "targetId": 1796954466831,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796954466831,
+              "targetId": 1796954572661,
+              "sourceOwnerId": "loop_1796953412449",
+              "targetOwnerId": "loop_1796954577351",
+              "exitedLoopIds": []
+            },
+            {
+              "sourceId": 1796954572661,
+              "targetId": 1796954605693,
+              "sourceOwnerId": "loop_1796954577351",
+              "targetOwnerId": "loop_1796953412449",
+              "exitedLoopIds": [
+                "loop_1796954577351"
+              ]
+            }
+          ],
+          "diagnostics": []
+        },
+        "crossedLoopIds": [
+          "loop_1796954577351"
+        ]
+      },
+      "createdAt": "2026-12-11T02:03:25.694Z"
+    }
+  ]
 }
