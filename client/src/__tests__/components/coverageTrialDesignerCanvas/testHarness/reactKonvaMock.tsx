@@ -12,6 +12,7 @@ vi.mock("react-konva", async () => {
     return {
       x: () => position.x,
       y: () => position.y,
+      getAbsoluteScale: () => ({ x: scaleX, y: scaleY }),
       position: (next: typeof position) => { position = next; },
       scale: (next: { x: number; y: number }) => { scaleX = next.x; scaleY = next.y; },
       rotation: () => (props.rotation ?? 0) + 5,
@@ -30,6 +31,14 @@ vi.mock("react-konva", async () => {
     const node = nodeApi(props);
     React.useImperativeHandle(ref, () => node);
     const event = { target: node };
+    const transform = () => {
+      const resizedScale = { x: node.scaleX(), y: node.scaleY() };
+      node.scale({ x: 1, y: 1 });
+      props.onTransformStart?.(event);
+      node.scale(resizedScale);
+      props.onTransform?.(event);
+      props.onTransformEnd?.(event);
+    };
     return (
       <div data-testid={`konva-group-${props.x}-${props.y}`}>
         <button onClick={props.onClick}>select group</button>
@@ -45,7 +54,7 @@ vi.mock("react-konva", async () => {
         </button>
         <button onClick={() => props.onDragMove?.(event)}>drag move</button>
         <button onClick={() => props.onDragEnd?.(event)}>drag end</button>
-        <button onClick={() => props.onTransformEnd?.()}>transform end</button>
+        <button onClick={transform}>transform end</button>
         {props.children}
       </div>
     );

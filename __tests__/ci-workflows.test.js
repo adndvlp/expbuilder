@@ -95,6 +95,17 @@ describe("build workflow Linux publish compilers", () => {
     expect(run).toMatch(/echo "CXX=g\+\+-14" >> "\$GITHUB_ENV"/);
   });
 
+  test("loads Firebase's re2 dependency before packaging Linux x64", () => {
+    const steps = workflow.jobs["linux-x64"].steps;
+    const pinIndex = steps.findIndex((step) => step.name === "Pin GCC 14 for native module rebuilds");
+    const verifyIndex = steps.findIndex((step) => step.name === "Verify re2 and native build diagnostics");
+    const buildIndex = steps.findIndex((step) => step.name === "Build client");
+
+    expect(verifyIndex).toBeGreaterThan(pinIndex);
+    expect(verifyIndex).toBeLessThan(buildIndex);
+    expect(steps[verifyIndex].run).toContain('fromSuperstatic("re2")');
+  });
+
   test("keeps the compiler pin out of the other jobs", () => {
     for (const jobName of ["test", "tag", "mac", "win"]) {
       const steps = workflow.jobs[jobName]?.steps ?? [];

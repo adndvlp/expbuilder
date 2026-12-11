@@ -244,6 +244,26 @@ jobs:
           echo "CC=gcc-14" >> "$GITHUB_ENV"
           echo "CXX=g++-14" >> "$GITHUB_ENV"
 
+      - name: Verify re2 and native build diagnostics
+        shell: bash
+        run: |
+          node --version
+          npm --version
+          command -v "$CC"
+          command -v "$CXX"
+          "$CC" --version
+          "$CXX" --version
+          npm ls --all firebase-tools superstatic re2
+          node --input-type=commonjs <<'NODE'
+          const assert = require("node:assert/strict");
+          const { createRequire } = require("node:module");
+          const fromFirebase = createRequire(require.resolve("firebase-tools/lib/bin/firebase.js"));
+          const fromSuperstatic = createRequire(fromFirebase.resolve("superstatic"));
+          const RE2 = fromSuperstatic("re2");
+          assert.equal(new RE2("^expbuilder$").test("expbuilder"), true);
+          console.log(`Loaded re2 ${fromSuperstatic("re2/package.json").version} on ${process.arch}`);
+          NODE
+
       - name: Build client
         run: npm ci --prefix client && npm run build --prefix client
 
