@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference path="./css-tree.d.ts" />
 
 interface FirebaseConfig {
   apiKey: string;

@@ -59,8 +59,9 @@ test('one check runs unit, measurement and comparison once, keeps evidence and n
 test('the default check selects the measured oauth-export-fix baseline and strict policy without regenerating the reference', async t => {
   const f = await fixture(t);
   const result = await checkCosts({ output: f.output }, { run: f.run });
-  assert.equal(path.basename(result.baseline), 'persistence-oauth-export-fix-shared-fixture-2026-12-03');
+  assert.equal(path.basename(result.baseline), 'persistence-oauth-export-fix-firestore-7-2026-12-11');
   const reference = JSON.parse(await readFile(path.join(result.baseline, 'reference.json')));
+  assert.ok(reference.revision.startsWith('fde3657'));
   const functionsLock = JSON.parse(await readFile(new URL('../../api/functions/package-lock.json', import.meta.url)));
   assert.equal(reference.repeatability.conditions.fixture.storageMethod.sdk.version,
     functionsLock.packages['node_modules/@google-cloud/firestore'].version);

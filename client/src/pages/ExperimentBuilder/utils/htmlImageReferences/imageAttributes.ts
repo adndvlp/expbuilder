@@ -1,4 +1,6 @@
-import { parse, string as cssString, walk } from "css-tree";
+import parse from "css-tree/parser";
+import { string as cssString } from "css-tree/utils";
+import walk from "css-tree/walker";
 
 export type TextEdit = { start: number; end: number; value: string };
 export type ResolveImage = (reference: string, field: string) => string;

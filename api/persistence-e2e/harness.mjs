@@ -17,6 +17,7 @@ import { handleGoogleDrive } from '../mock-providers/providers/google-drive.mjs'
 import { handleDropbox } from '../mock-providers/providers/dropbox.mjs';
 import { handleOsf } from '../mock-providers/providers/osf.mjs';
 import { handleGithub } from '../mock-providers/providers/github.mjs';
+import { selectNodeInputs } from '../../benchmarks/persistence/node-inputs.mjs';
 import { deliveries } from './task-queue.mjs';
 import { createPublicGenerator } from './public-generator.mjs';
 
@@ -25,7 +26,8 @@ export async function startHarness({ benchmark, storageResults = false, mountSto
       || !process.env.FIRESTORE_EMULATOR_HOST?.startsWith('127.0.0.1:') || !process.env.FIREBASE_DATABASE_EMULATOR_HOST?.startsWith('127.0.0.1:')) throw new Error('This harness requires isolated demo emulators');
   const servers = [], faults = [], errors = [], root = process.env.PERSISTENCE_E2E_ROOT, temp = process.env.PERSISTENCE_E2E_TEMP;
   const nativeNow = Date.now; let offset = 0;
-  if (!benchmark) Date.now = () => nativeNow() + offset;
+  const now = () => nativeNow() + offset;
+  if (!benchmark) selectNodeInputs(null, { now });
   const listen = async handler => {
     const server = http.createServer(handler); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     servers.push(server); return `http://127.0.0.1:${server.address().port}`;
@@ -107,7 +109,7 @@ export async function startHarness({ benchmark, storageResults = false, mountSto
       if (benchmark) { await benchmark.pump(); return; }
       await reconcileSessionTimeouts(); await reconcileSessionExports();
       for (const delivery of deliveries.splice(0)) {
-        if (delivery.due > Date.now()) { deliveries.push(delivery); continue; }
+        if (delivery.due > now()) { deliveries.push(delivery); continue; }
         try {
           if (delivery.name.includes('processSessionExportTask')) await processSessionExport(delivery.data);
           else await handleSessionTimeoutTask(delivery.data);
@@ -177,7 +179,8 @@ export async function startHarness({ benchmark, storageResults = false, mountSto
     requests, hold(sequence) { heldSequence = sequence; }, release() { releaseHeld?.(); releaseHeld = null; },
     loseNextAppend() { dropAppend = true; }, advance(ms) { if (benchmark?.advance) benchmark.advance(ms); else offset += ms; }, resetClock() { offset = 0; }, refreshLifecycle,
     async close() { clearInterval(timer); while (pumping) await new Promise(resolve => setTimeout(resolve, 20)); await browser.close();
-      await db.terminate(); await adminApp.delete(); Date.now = nativeNow;
+      await db.terminate(); await adminApp.delete();
+      if (!benchmark) selectNodeInputs(null);
       for (const server of servers) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     } };
 }

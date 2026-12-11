@@ -2,7 +2,7 @@
 
 Implementa los contratos, observadores y cálculo de la [SDD](../docs/cost-benchmarking-sdd.md). Funciona con Node 22 o posterior, sin dependencias nuevas ni credenciales de nube.
 
-El benchmark conecta el guardado público actual con emuladores y proveedores locales. El check usa la revisión `fde3657` de la referencia de OAuth, medida de nuevo con el arnés actual. La comparación de sus 23 escenarios con el código actual obtuvo cero incidencias con `no-increases.json`. [Referencia comparable](references/persistence-oauth-export-fix-shared-fixture-2026-12-03/README.md) · [Captura original](references/persistence-oauth-export-fix-2026-11-26/README.md)
+El benchmark conecta el guardado público actual con emuladores y proveedores locales. El check usa la revisión `fde3657` de la referencia de OAuth, medida con el arnés actual y Firestore 7.11.6. La comparación de sus 23 escenarios con la rama obtuvo cero incidencias con `no-increases.json`. [Referencia con Firestore 7.11.6](references/persistence-oauth-export-fix-firestore-7-2026-12-11/README.md) · [Referencia anterior con Firestore 6.6.0](references/persistence-oauth-export-fix-shared-fixture-2026-12-03/README.md)
 
 ## Ejecutar
 
@@ -245,7 +245,7 @@ Con las dependencias y bundles indicados arriba, Node 22.22.2 o posterior de la 
 
     npm run benchmark:cost:check -- --output /tmp/cost-check
 
-Ejecuta las pruebas unitarias de benchmarking, los 23 escenarios y la comparación con `persistence-oauth-export-fix-shared-fixture-2026-12-03` y la política estricta `no-increases.json`. Admite `--baseline`, `--policy` y `--normalization` como rutas locales. La política seleccionada queda en `run.json`. El destino debe ser nuevo y estar separado de las capturas.
+Ejecuta las pruebas unitarias de benchmarking, los 23 escenarios y la comparación con `persistence-oauth-export-fix-firestore-7-2026-12-11` y la política estricta `no-increases.json`. Admite `--baseline`, `--policy` y `--normalization` como rutas locales. La política seleccionada queda en `run.json`. El destino debe ser nuevo y estar separado de las capturas.
 
 Para revisar otra política o verificar el ejecutor con una captura ya obtenida:
 
