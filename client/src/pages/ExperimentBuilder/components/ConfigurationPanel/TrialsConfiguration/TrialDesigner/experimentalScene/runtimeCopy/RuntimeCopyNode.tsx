@@ -6,6 +6,7 @@ import type { HtmlSceneNode, HtmlSceneNodeMetric } from "../sceneModel";
 import { renderRuntimeCopy } from "../runtimePreviewDom";
 import { getApiBaseUrl } from "../../../../../../../../lib/apiBaseUrl";
 import type { UploadedFile } from "../../../../../../utils/mapFileToUrl";
+import { getComponentMediaField } from "../../../../../../utils/codegen/mediaFields";
 import type { CsvRow } from "../../../Csv/useCsvData";
 import { isLikertEnabled } from "../../sliderLikertConfig";
 import type { SurveyResizeOverlay } from "../surveyResizeTransaction";
@@ -49,6 +50,9 @@ export default function RuntimeCopyNode({
   const isSurvey = node.type === "SurveyComponent";
   const usesCsvRow =
     isSurvey ||
+    Object.keys(node.component.config ?? {}).some((field) =>
+      getComponentMediaField(node.type, field),
+    ) ||
     (node.type === "SliderResponseComponent" &&
       isLikertEnabled(node.component.config));
   const previewRow = usesCsvRow ? csvPreviewRow : undefined;
@@ -69,11 +73,12 @@ export default function RuntimeCopyNode({
         host,
         node.component,
         node.previewViewport,
-        (value) =>
+        (value, mediaType) =>
           resolveMediaPreviewUrl(value, {
             apiUrl: API_URL,
             experimentID,
-            uploadedFiles: isSurvey ? undefined : uploadedFiles,
+            uploadedFiles: isSurvey || mediaType ? undefined : uploadedFiles,
+            mediaType,
           }),
         { row: previewRow, uploadedFiles },
       );
@@ -108,7 +113,9 @@ export default function RuntimeCopyNode({
     // configuración persistida solo para la representación; el modelo y el
     // estado persistido no se tocan (misma instancia de SurveyModel).
     surveyLayoutRef.current?.({
-      survey_width: transientSurvey ? transientSurvey.survey_width : survey_width,
+      survey_width: transientSurvey
+        ? transientSurvey.survey_width
+        : survey_width,
       survey_height: transientSurvey
         ? transientSurvey.survey_height
         : survey_height,

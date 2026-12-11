@@ -11,6 +11,7 @@ import type {
 export type ExperimentBaseCodeOptions = {
   experimentID: string;
   uploadedFiles?: UploadedFile[];
+  validateMedia?: boolean;
   getTrial: GetTrialFn;
   getLoopTimeline: GetLoopTimelineFn;
   getLoop: GetLoopFn;
@@ -22,6 +23,7 @@ export type ExperimentBaseCodeOptions = {
 export async function generateExperimentBaseCode({
   experimentID,
   uploadedFiles = [],
+  validateMedia,
   getTrial,
   getLoopTimeline,
   getLoop,
@@ -42,7 +44,7 @@ export async function generateExperimentBaseCode({
     getTrial,
     getLoopTimeline,
     getLoop,
-    { apiBaseUrl, fetchImpl, graph, throwOnError: true },
+    { apiBaseUrl, fetchImpl, graph, throwOnError: true, validateMedia },
   );
   return [
     generateExecutionAddressManifestCode(graph),

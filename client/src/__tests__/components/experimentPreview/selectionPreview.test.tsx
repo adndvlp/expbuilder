@@ -1,14 +1,49 @@
-import { render, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import {
   previewMocks,
   registerExperimentPreviewLifecycle,
   requestBodyFromLastPreviewPost,
 } from "./testHarness";
 import ExperimentPreview from "../../../pages/ExperimentBuilder/components/ExperimentPreview";
+import { ExperimentMediaCatalogContext } from "../../../pages/ExperimentBuilder/contexts/ExperimentMediaCatalogContext";
+import { MediaReferenceError } from "../../../pages/ExperimentBuilder/utils/codegen/mediaFields";
 
 describe("ExperimentPreview selected item previews", () => {
   registerExperimentPreviewLifecycle();
+
+  it("waits for the active experiment's catalog and reports a missing image before posting", async () => {
+    previewMocks.devMode = { isDevMode: false, isSaveMode: false, code: "" };
+    previewMocks.trialsContext.selectedTrial = { id: 3, name: "Picture Trial" };
+    const files = [{ name: "good.png", url: "img/good.png", type: "img" }];
+    const loadFiles = vi.fn(async () => files);
+    const error = new MediaReferenceError("bad.png", "missing", {
+      trial: "Picture Trial",
+      field: "stimulus",
+      row: 2,
+      column: "photo",
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    previewMocks.generateSingleTrialCode.mockRejectedValueOnce(error);
+
+    render(
+      <ExperimentMediaCatalogContext.Provider value={loadFiles}>
+        <ExperimentPreview autoStart />
+      </ExperimentMediaCatalogContext.Provider>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(error.message);
+    expect(previewMocks.generateSingleTrialCode).toHaveBeenCalledWith(
+      previewMocks.trialsContext.selectedTrial,
+      files,
+      "test-exp-123",
+      previewMocks.getTrial,
+      previewMocks.getLoopTimeline,
+      previewMocks.getLoop,
+      { validateMedia: true },
+    );
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
 
   it("wraps a selected trial preview with participant bootstrap code", async () => {
     previewMocks.devMode = { isDevMode: false, isSaveMode: true, code: "" };
@@ -28,6 +63,7 @@ describe("ExperimentPreview selected item previews", () => {
         previewMocks.getTrial,
         previewMocks.getLoopTimeline,
         previewMocks.getLoop,
+        { validateMedia: false },
       );
     });
 
@@ -39,21 +75,37 @@ describe("ExperimentPreview selected item previews", () => {
     expect(body.generatedCode).toContain(
       "const localOutbox = _createLocalOutbox",
     );
-    expect(body.generatedCode).toContain("sessionStorage.setItem(_previewSessionKey");
-    expect(body.generatedCode).toContain("localStorage.setItem(_previewSessionKey");
-    expect(body.generatedCode).toContain("storedSessionId || _newPreviewSessionId()");
-    expect(body.generatedCode).toContain("'/api/session-results/' + \"test-exp-123\"");
+    expect(body.generatedCode).toContain(
+      "sessionStorage.setItem(_previewSessionKey",
+    );
+    expect(body.generatedCode).toContain(
+      "localStorage.setItem(_previewSessionKey",
+    );
+    expect(body.generatedCode).toContain(
+      "storedSessionId || _newPreviewSessionId()",
+    );
+    expect(body.generatedCode).toContain(
+      "'/api/session-results/' + \"test-exp-123\"",
+    );
     expect(body.generatedCode).toContain("localOutbox.enqueue(data)");
     expect(body.generatedCode).toContain("void localOutbox.flush().catch");
     expect(body.generatedCode).toContain("expectedEventCount: stats.total");
     expect(body.generatedCode).toContain(
       "body.storedEventCount !== stats.total",
     );
-    expect(body.generatedCode).toContain("const finishCompleted = await completePreviewSession()")
-    expect(body.generatedCode).toContain("setTimeout(attemptPreviewCompletion, retryAfter)")
+    expect(body.generatedCode).toContain(
+      "const finishCompleted = await completePreviewSession()",
+    );
+    expect(body.generatedCode).toContain(
+      "setTimeout(attemptPreviewCompletion, retryAfter)",
+    );
     expect(body.generatedCode).toContain("const singleTrial = {};");
-    expect(body.generatedCode).toContain('RESUME_TRIAL_KEY = "expbuilder:preview:test-exp-123:Choice Trial:resume-trial"');
-    expect(body.generatedCode).toContain("window.ExpBuilderNavigation.attachPreview(jsPsych, timeline)");
+    expect(body.generatedCode).toContain(
+      'RESUME_TRIAL_KEY = "expbuilder:preview:test-exp-123:Choice Trial:resume-trial"',
+    );
+    expect(body.generatedCode).toContain(
+      "window.ExpBuilderNavigation.attachPreview(jsPsych, timeline)",
+    );
     expect(body.generatedCode).toContain("jsPsych.run(timeline);");
   });
 
@@ -81,6 +133,7 @@ describe("ExperimentPreview selected item previews", () => {
         previewMocks.getTrial,
         previewMocks.getLoopTimeline,
         previewMocks.getLoop,
+        { validateMedia: false },
       );
     });
 
@@ -88,7 +141,9 @@ describe("ExperimentPreview selected item previews", () => {
     expect(body.generatedCode).toContain('"Practice Loop_result_"');
     expect(body.generatedCode).toContain("const singleLoop = {};");
     expect(body.generatedCode).toContain("window.ExpBuilderBranching = {");
-    expect(body.generatedCode).toContain("window.ExpBuilderNavigation = Object.freeze");
+    expect(body.generatedCode).toContain(
+      "window.ExpBuilderNavigation = Object.freeze",
+    );
   });
 
   it("uses an empty experiment id for a trial without a route id", async () => {
@@ -110,6 +165,7 @@ describe("ExperimentPreview selected item previews", () => {
         previewMocks.getTrial,
         previewMocks.getLoopTimeline,
         previewMocks.getLoop,
+        { validateMedia: false },
       );
     });
   });
@@ -132,6 +188,7 @@ describe("ExperimentPreview selected item previews", () => {
         previewMocks.getTrial,
         previewMocks.getLoopTimeline,
         previewMocks.getLoop,
+        { validateMedia: false },
       );
     });
   });

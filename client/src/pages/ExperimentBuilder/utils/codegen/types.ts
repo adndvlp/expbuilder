@@ -17,6 +17,12 @@ export type UploadedFile = {
   type?: string;
 };
 
+export type TrialCodegenOptions = {
+  apiBaseUrl?: string;
+  fetchImpl?: typeof fetch;
+  validateMedia?: boolean;
+};
+
 export type GeneratedTrialResult = {
   code: string;
   mappedJson: Record<string, any>[];
@@ -25,6 +31,7 @@ export type GeneratedTrialResult = {
 export type PluginParameterDefinition = {
   key: string;
   type?: unknown;
+  metadataType?: string;
   default?: unknown;
 };
 

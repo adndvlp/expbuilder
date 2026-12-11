@@ -30,8 +30,7 @@ describe("MappedJson", () => {
         { key: "choices", type: "string_array" },
         { key: "trial_duration", type: "number" },
       ],
-      csvJson: [{ stimulus: "image-a.png", stimulus_file: "image-a.png" }],
-      parameters: [],
+      csvJson: [{ stimulus: "wrong.png", stimulus_file: "image-a.png" }],
     });
 
     expect(mappedJson).toEqual([
@@ -54,13 +53,12 @@ describe("MappedJson", () => {
       trialNameSanitized: "trial_a",
       activeParameters: [{ key: "stimulus", type: "html_string" }],
       csvJson: [],
-      parameters: [{ key: "stimulus", type: "html_string" }],
     });
 
     expect(mappedJson).toEqual([{ stimulus_trial_a: "<p>Hello</p>" }]);
   });
 
-  it("expands comma-separated non-html typed values into multiple mapped rows", () => {
+  it("expands comma-separated typed scalar media into multiple mapped rows", () => {
     const { mappedJson } = MappedJson({
       isInLoop: false,
       uploadedFiles: [],
@@ -79,12 +77,6 @@ describe("MappedJson", () => {
         { key: "missing", type: "string" },
       ],
       csvJson: [],
-      parameters: [
-        { key: "stimulus", type: "image" },
-        { key: "mask", type: "image" },
-        { key: "prompt", type: "html_string" },
-        { key: "missing", type: "string" },
-      ],
     });
 
     expect(mappedJson).toEqual([

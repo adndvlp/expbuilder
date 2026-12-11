@@ -4,13 +4,14 @@ import { generateBranchCustomParametersCode } from "./branchCustomParamsGenerato
 
 export function generateOnStartCode(options: {
   paramsOverride?: ParamsOverrideCondition[];
+  mediaOverridesVariable?: string;
   isInLoop?: boolean;
   getVarName: (baseName: string) => string;
   customOnStart?: string;
 }): string {
-  const { paramsOverride, customOnStart } = options;
+  const { paramsOverride, customOnStart, mediaOverridesVariable } = options;
 
-  const paramsOverrideCode = generateParamsOverrideCode(paramsOverride);
+  const paramsOverrideCode = generateParamsOverrideCode(paramsOverride, mediaOverridesVariable);
   const branchCustomParamsCode = generateBranchCustomParametersCode();
   const trimmedCustom = customOnStart?.trim() || "";
 

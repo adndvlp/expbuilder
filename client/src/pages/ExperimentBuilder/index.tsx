@@ -13,6 +13,7 @@ import { usePanelResize } from "./hooks/usePanelResize";
 import ExperimentAppearanceProvider from "./providers/ExperimentAppearanceProvider";
 import TrialsProvider from "./providers/TrialsProvider";
 import UrlProvider from "./providers/UrlProvider";
+import { ExperimentMediaCatalogContext } from "./contexts/ExperimentMediaCatalogContext";
 import { getApiBaseUrl } from "../../lib/apiBaseUrl";
 
 function ExperimentBuilder() {
@@ -23,6 +24,7 @@ function ExperimentBuilder() {
   const panels = usePanelResize();
   const {
     uploadedFiles,
+    loadUploadedFiles,
     fileInputRef,
     folderInputRef,
     uploadStatus,
@@ -40,7 +42,7 @@ function ExperimentBuilder() {
     fetchExperiment();
   }, [API_URL, id, navigate]);
 
-  return (
+  const workspace = (
     <ErrorBoundary>
       <TrialsProvider>
         <UrlProvider>
@@ -146,6 +148,12 @@ function ExperimentBuilder() {
         </UrlProvider>
       </TrialsProvider>
     </ErrorBoundary>
+  );
+
+  return (
+    <ExperimentMediaCatalogContext.Provider value={loadUploadedFiles}>
+      {workspace}
+    </ExperimentMediaCatalogContext.Provider>
   );
 }
 

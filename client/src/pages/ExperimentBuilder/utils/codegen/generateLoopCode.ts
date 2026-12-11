@@ -3,11 +3,13 @@ import type { TimelineItem } from "../../components/ConfigurationPanel/TrialsCon
 import { Loop } from "../../components/ConfigurationPanel/types";
 import { getMergePointIds, isMergePoint } from "../branchGraphUtils";
 import { generateTrialCode } from "./generateTrialCode";
+import { MediaReferenceError } from "./mediaFields";
 import {
   GetLoopFn,
   GetLoopTimelineFn,
   GetTrialFn,
   TrialWithCode,
+  TrialCodegenOptions,
   UploadedFile,
 } from "./types";
 
@@ -18,7 +20,7 @@ export async function generateLoopCode(
   getTrial: GetTrialFn,
   getLoopTimeline: GetLoopTimelineFn,
   getLoop: GetLoopFn,
-  codegenOptions: { apiBaseUrl?: string; fetchImpl?: typeof fetch } = {},
+  codegenOptions: TrialCodegenOptions = {},
 ): Promise<string> {
   try {
     // Fetch full loop data (including loopConditions and isConditionalLoop)
@@ -168,6 +170,7 @@ export async function generateLoopCode(
 
     return genLoopCode();
   } catch (error) {
+    if (error instanceof MediaReferenceError) throw error;
     console.error(`Error generating code for loop ${loop.id}:`, error);
     return "";
   }

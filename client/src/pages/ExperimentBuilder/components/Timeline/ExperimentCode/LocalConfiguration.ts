@@ -20,6 +20,7 @@ type Props = {
   fetchExtensions: () => Promise<string>;
   branchingEvaluation: string;
   uploadedFiles: UploadedFile[];
+  loadUploadedFiles?: () => Promise<UploadedFile[]>;
   getTrial: GetTrialFn;
   getLoopTimeline: GetLoopTimelineFn;
   getLoop: GetLoopFn;
@@ -32,6 +33,7 @@ export default function LocalConfiguration({
   fetchExtensions,
   branchingEvaluation,
   uploadedFiles,
+  loadUploadedFiles,
   getTrial,
   getLoopTimeline,
   getLoop,
@@ -48,6 +50,7 @@ export default function LocalConfiguration({
   const { generatedBaseCode } = ExperimentBase({
     experimentID,
     uploadedFiles,
+    loadUploadedFiles,
     getTrial,
     getLoopTimeline,
     getLoop,

@@ -4,6 +4,12 @@ import { Model } from "survey-core";
 import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
 import type { CsvRow } from "../../Csv/useCsvData";
 import type { UploadedFile } from "../../../../../utils/codegen/types";
+import {
+  getComponentMediaField,
+  readMediaBinding,
+  resolveBoundMedia,
+} from "../../../../../utils/codegen/mediaFields";
+import type { MediaFolder } from "../../../../../utils/mapFileToUrl";
 import { Survey } from "survey-react-ui";
 import {
   resolveSurveyDefinition,
@@ -43,7 +49,7 @@ type RuntimeCopy = {
   updateSurveyLayout?: (config: SurveyLayoutConfig) => void;
 };
 
-type AssetResolver = (value: string) => string;
+type AssetResolver = (value: string, mediaType?: MediaFolder) => string;
 type ComponentCsvPreview = {
   row?: CsvRow;
   uploadedFiles: readonly UploadedFile[];
@@ -53,12 +59,37 @@ function resolveComponentConfig(
   component: TrialComponent,
   previewViewport: PreviewViewport,
   resolveAsset: AssetResolver,
+  csvPreview?: ComponentCsvPreview,
 ) {
   const config: Record<string, any> = {};
 
   Object.entries(component.config || {}).forEach(([key, entry]) => {
     if (entry && typeof entry === "object" && entry.source === "none") return;
-    config[key] = resolvePreviewParam(entry, undefined);
+    const media = getComponentMediaField(component.type, key);
+    if (!media) {
+      config[key] = resolvePreviewParam(entry, undefined);
+      return;
+    }
+    const value = readMediaBinding(entry, csvPreview?.row);
+    const resolved = resolveBoundMedia(
+      value,
+      csvPreview?.uploadedFiles ?? [],
+      media,
+    );
+    const assetUrl = (source: unknown) =>
+      typeof source === "string" && source.trim()
+        ? resolveAsset(source, media.mediaType)
+        : "";
+    config[key] = Array.isArray(resolved)
+      ? resolved.map(assetUrl).filter(Boolean)
+      : assetUrl(resolved);
+    if (
+      component.type === "ImageComponent" &&
+      entry?.source === "csv" &&
+      !config[key]
+    ) {
+      config[key] = imagePlaceholder;
+    }
   });
 
   config.name = config.name || component.id;
@@ -110,37 +141,12 @@ function resolveComponentConfig(
       ? (Number(config.height) / 100) * previewViewport.width
       : undefined;
 
-  if (component.type === "ImageComponent") {
-    const stimulusConfig = component.config?.stimulus;
-    const usesCsvColumn =
-      stimulusConfig &&
-      typeof stimulusConfig === "object" &&
-      stimulusConfig.source === "csv";
-
-    config.stimulus = usesCsvColumn
-      ? imagePlaceholder
-      : resolveAsset(String(config.stimulus || ""));
-  }
-
-  if (component.type === "VideoComponent") {
-    const sources = Array.isArray(config.stimulus)
-      ? config.stimulus
-      : [config.stimulus].filter(Boolean);
-    config.stimulus = sources.map((source: unknown) =>
-      resolveAsset(String(source)),
-    );
-  }
-
   if (component.type === "ButtonResponseComponent") {
     const choices = normalizePreviewChoices(config.choices ?? "Button");
     config.choices = choices.map((choice: unknown) => {
       const value = String(choice);
       return isImageUrl(value) ? resolveAsset(value) : value;
     });
-  }
-
-  if (component.type === "SketchpadComponent" && config.background_image) {
-    config.background_image = resolveAsset(String(config.background_image));
   }
 
   return config;
@@ -218,6 +224,7 @@ export function renderRuntimeCopy(
     component,
     previewViewport,
     resolveAsset,
+    csvPreview,
   );
   const context: RenderContext = { coordinateMode: "none", previewViewport };
   if (

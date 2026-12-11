@@ -1,5 +1,13 @@
 import { getApiBaseUrl } from "../../../../../../lib/apiBaseUrl";
 import type { UploadedFile } from "../../../../utils/codegen/types";
+import {
+  resolveMediaReference,
+  type MediaFolder,
+} from "../../../../utils/mapFileToUrl";
+import {
+  MediaReferenceError,
+  type MediaLocation,
+} from "../../../../utils/codegen/mediaFields";
 
 const legacyLoopbackUrl =
   /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\//i;
@@ -18,46 +26,6 @@ export function normalizeSurveyImageLink(link: unknown): string {
   return mediaPath.test(path) ? path : link;
 }
 
-export function mapSurveyImageLinks(
-  surveyJson: Record<string, unknown>,
-  resolveLink: (link: string) => string = (link) => link,
-  resolveColumn?: (column: string) => string,
-): Record<string, unknown> {
-  const mapLink = (link: unknown) => {
-    if (typeof link !== "string") return link;
-    const normalized = normalizeSurveyImageLink(link);
-    return mediaPath.test(normalized) ? resolveLink(normalized) : normalized;
-  };
-
-  const visit = (node: unknown): unknown => {
-    if (!node || typeof node !== "object" || Array.isArray(node)) return node;
-    const copy = { ...node } as Record<string, unknown>;
-    if (resolveColumn) {
-      const column = copy.imageLinkColumn;
-      delete copy.imageLinkColumn;
-      if (typeof column === "string" && column.trim()) {
-        copy.imageLink = resolveColumn(column);
-      }
-    }
-
-    const link = copy.imageLink;
-    if (link && typeof link === "object" && !Array.isArray(link)) {
-      copy.imageLink = Object.fromEntries(
-        Object.entries(link).map(([locale, url]) => [locale, mapLink(url)]),
-      );
-    } else if (typeof link === "string") {
-      copy.imageLink = mapLink(link);
-    }
-    for (const key of ["pages", "elements", "templateElements", "choices"]) {
-      const children = copy[key];
-      if (Array.isArray(children)) copy[key] = children.map(visit);
-    }
-    return copy;
-  };
-
-  return visit(surveyJson) as Record<string, unknown>;
-}
-
 function normalizeCsvMediaPath(link: string): string {
   return normalizeSurveyImageLink(link).replace(
     /^(?:\.\/|\/)(?=(?:img|vid)\/)/,
@@ -65,41 +33,13 @@ function normalizeCsvMediaPath(link: string): string {
   );
 }
 
-function resolveCsvImageLink(
-  value: unknown,
-  uploadedFiles: readonly UploadedFile[],
-): string {
-  if (typeof value !== "string" || !value.trim()) return "";
-
-  const link = normalizeCsvMediaPath(value.trim());
-  if (httpUrl.test(link)) {
-    try {
-      return new URL(link).href;
-    } catch {
-      return "";
-    }
-  }
-
-  for (const file of uploadedFiles) {
-    const url = normalizeCsvMediaPath(file.url ?? "");
-    const folder = url.match(mediaPath)?.[0];
-    if (!folder) continue;
-
-    if (
-      link === url ||
-      (file.name && (link === file.name || link === folder + file.name))
-    ) {
-      return url;
-    }
-  }
-  return "";
-}
-
 export function resolveSurveyImageColumns(
   surveyJson: unknown,
   row: Record<string, unknown> | undefined,
   uploadedFiles: readonly UploadedFile[],
   resolveLink?: (link: string) => string,
+  location?: MediaLocation,
+  csvRow?: number,
 ): unknown {
   const serialized = typeof surveyJson === "string";
   let definition = surveyJson;
@@ -118,16 +58,101 @@ export function resolveSurveyImageColumns(
     return surveyJson;
   }
 
-  const resolved = mapSurveyImageLinks(
-    definition as Record<string, unknown>,
-    resolveLink,
-    (column) => {
-      const value =
+  const surveyFiles = uploadedFiles.flatMap((file) => {
+    const url = normalizeCsvMediaPath(file.url ?? "");
+    return mediaPath.test(url) ? [{ ...file, url }] : [];
+  });
+  const visit = (
+    node: unknown,
+    question = "",
+    optional = false,
+    expectedType?: MediaFolder,
+  ): unknown => {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return node;
+    const copy = { ...node } as Record<string, unknown>;
+    const name = typeof copy.name === "string" ? copy.name : question;
+    const mediaType =
+      copy.contentMode === "video"
+        ? "vid"
+        : copy.contentMode === "image"
+          ? "img"
+          : expectedType;
+    const column =
+      typeof copy.imageLinkColumn === "string" && copy.imageLinkColumn.trim()
+        ? copy.imageLinkColumn
+        : undefined;
+    delete copy.imageLinkColumn;
+
+    const mapLink = (value: unknown): unknown => {
+      if (typeof value !== "string" || !value.trim())
+        return column ? "" : value;
+      const normalized = normalizeCsvMediaPath(value);
+      const legacyPath = normalizeCsvMediaPath(value.trim());
+      const link =
+        legacyPath !== value.trim() && normalized === value
+          ? legacyPath
+          : normalized;
+      const resolution = resolveMediaReference(link, surveyFiles, {
+        mediaType,
+      });
+      if (resolution.status === "resolved")
+        return resolveLink?.(resolution.url) ?? resolution.url;
+      if ("url" in resolution) {
+        if (column && httpUrl.test(value.trim())) {
+          try {
+            new URL(value.trim());
+          } catch {
+            return "";
+          }
+        }
+        return resolution.url;
+      }
+      if (location && !optional) {
+        throw new MediaReferenceError(value, resolution.status, {
+          ...location,
+          field: [location.field, name, "imageLink"].filter(Boolean).join("."),
+          ...(column ? { column, row: csvRow } : {}),
+        });
+      }
+      return column || (location && optional)
+        ? ""
+        : mediaPath.test(link)
+          ? (resolveLink?.(link) ?? link)
+          : link;
+    };
+
+    if (column) {
+      copy.imageLink = mapLink(
         row && Object.prototype.hasOwnProperty.call(row, column)
           ? row[column]
-          : undefined;
-      return resolveCsvImageLink(value, uploadedFiles);
-    },
-  );
+          : undefined,
+      );
+    } else if (
+      copy.imageLink &&
+      typeof copy.imageLink === "object" &&
+      !Array.isArray(copy.imageLink)
+    ) {
+      copy.imageLink = Object.fromEntries(
+        Object.entries(copy.imageLink).map(([locale, link]) => [
+          locale,
+          mapLink(link),
+        ]),
+      );
+    } else if (typeof copy.imageLink === "string") {
+      copy.imageLink = mapLink(copy.imageLink);
+    }
+
+    for (const key of ["pages", "elements", "templateElements", "choices"]) {
+      const children = copy[key];
+      if (Array.isArray(children)) {
+        copy[key] = children.map((child) =>
+          visit(child, name, key === "choices", mediaType),
+        );
+      }
+    }
+    return copy;
+  };
+
+  const resolved = visit(definition);
   return serialized ? JSON.stringify(resolved) : resolved;
 }

@@ -1,4 +1,9 @@
-import { mapFileToUrl } from "../../../../../utils/mapFileToUrl";
+import {
+  getComponentMediaField,
+  mediaLocation,
+  readMediaBinding,
+  resolveBoundMedia,
+} from "../../../../../utils/codegen/mediaFields";
 import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
 
 // Helper para procesar componentes - remover valores undefined/null y mapear archivos
@@ -6,6 +11,7 @@ export function processDynamicComponents(
   components: any[],
   row: Record<string, any> | undefined,
   uploadedFiles: any[],
+  location?: { trial: string; row?: number },
 ) {
   if (!Array.isArray(components)) return components;
 
@@ -23,6 +29,10 @@ export function processDynamicComponents(
       }
 
       const propValue = processedComp[prop];
+      if (getComponentMediaField(comp.type, prop)) {
+        processedComp[prop] = readMediaBinding(propValue, row);
+        return;
+      }
 
       // Si la propiedad está en formato {source, value}, procesarla
       if (
@@ -80,40 +90,30 @@ export function processDynamicComponents(
         processedComp.survey_json,
         row,
         uploadedFiles,
+        undefined,
+        mediaLocation(
+          location,
+          `${processedComp.name || comp.type}.survey_json`,
+          comp.survey_json,
+        ),
+        location?.row,
       );
     }
 
-    // Luego, mapear archivos multimedia en componentes (stimulus, src, etc.)
-    // IMPORTANTE: Esto debe ejecutarse DESPUÉS de resolver columnas CSV
-    // Detectar propiedades que pueden contener rutas de archivos
-    const mediaProperties = [
-      "stimulus",
-      "src",
-      "source",
-      "audio",
-      "video",
-      "image",
-    ];
-
-    if (uploadedFiles.length > 0) {
-      mediaProperties.forEach((prop) => {
-        if (prop in processedComp) {
-          const value = processedComp[prop];
-          const mappedValue = mapFileToUrl(value, uploadedFiles);
-
-          // VideoComponent requiere que stimulus sea un array
-          // Si el componente es VideoComponent y stimulus es string, convertir a array
-          if (
-            comp.type === "VideoComponent" &&
-            prop === "stimulus" &&
-            typeof mappedValue === "string"
-          ) {
-            processedComp[prop] = [mappedValue];
-          } else {
-            processedComp[prop] = mappedValue;
-          }
-        }
-      });
+    for (const [key, value] of Object.entries(processedComp)) {
+      const field = getComponentMediaField(comp.type, key);
+      if (field) {
+        processedComp[key] = resolveBoundMedia(
+          value,
+          uploadedFiles,
+          field,
+          mediaLocation(
+            location,
+            `${processedComp.name || comp.type}.${key}`,
+            comp[key],
+          ),
+        );
+      }
     }
 
     return processedComp;

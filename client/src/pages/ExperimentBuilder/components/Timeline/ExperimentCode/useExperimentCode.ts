@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { ExperimentMediaCatalogContext } from "../../../contexts/ExperimentMediaCatalogContext";
 import {
   fetchExperimentNameByID,
   useExperimentID,
@@ -20,6 +21,7 @@ export type { UploadedFile } from "../../../utils/codegen/types";
 export function useExperimentCode(uploadedFiles: UploadedFile[] = []) {
   const [experimentName, setExperimentName] = useState("Experiment");
   const experimentID = useExperimentID();
+  const loadUploadedFiles = useContext(ExperimentMediaCatalogContext);
 
   useEffect(() => {
     if (experimentID) {
@@ -52,6 +54,7 @@ export function useExperimentCode(uploadedFiles: UploadedFile[] = []) {
     fetchExtensions,
     branchingEvaluation: branchingEvaluationRuntimeCode,
     uploadedFiles,
+    loadUploadedFiles: loadUploadedFiles ?? undefined,
     getTrial,
     getLoopTimeline,
     getLoop,

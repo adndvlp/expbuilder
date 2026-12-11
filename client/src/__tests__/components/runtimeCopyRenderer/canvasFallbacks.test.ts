@@ -123,7 +123,7 @@ describe("runtime copy: canvas-backed component fallbacks", () => {
     expect(directInput.querySelectorAll("input")).toHaveLength(1);
   });
 
-  it("shows the image placeholder when stimulus is assigned to a CSV column", () => {
+  it("shows the selected CSV image in the designer when the preview row is available", () => {
     installCanvasContext();
     const loadedSources: string[] = [];
 
@@ -152,17 +152,37 @@ describe("runtime copy: canvas-backed component fallbacks", () => {
     const resolveAsset = vi.fn((value: string) => `/assets/${value}`);
     const host = document.createElement("div");
 
-    const image = renderRuntimeCopy(
+    const imageComponent = component("ImageComponent", {
+      stimulus: { source: "csv", value: "image_column" },
+    });
+    const placeholder = renderRuntimeCopy(
       host,
-      component("ImageComponent", {
-        stimulus: { source: "csv", value: "image_column" },
-      }),
+      imageComponent,
       previewViewport,
       resolveAsset,
     );
-
     expect(loadedSources).toEqual([imagePlaceholder]);
     expect(resolveAsset).not.toHaveBeenCalled();
+    placeholder.destroy();
+
+    const image = renderRuntimeCopy(
+      host,
+      imageComponent,
+      previewViewport,
+      resolveAsset,
+      {
+        row: { image_column: "photo #1.png", stimulus: "wrong.png" },
+        uploadedFiles: [
+          { name: "photo #1.png", url: "img/photo%20%231.png", type: "img" },
+        ],
+      },
+    );
+
+    expect(loadedSources).toEqual([
+      imagePlaceholder,
+      "/assets/img/photo%20%231.png",
+    ]);
+    expect(resolveAsset).toHaveBeenCalledWith("img/photo%20%231.png", "img");
     expect(image.element.querySelector("canvas")?.style.width).toBe("64px");
 
     image.destroy();

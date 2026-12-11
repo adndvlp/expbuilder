@@ -199,6 +199,7 @@ export function useFileUpload({ folder }: UseFileUploadProps) {
     catalogStatus,
     catalogError,
     uploadStatus,
+    loadUploadedFiles,
     setUploadedFiles,
     handleFileUpload,
     handleDeleteFile,

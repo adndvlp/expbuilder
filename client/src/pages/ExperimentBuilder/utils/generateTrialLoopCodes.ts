@@ -4,11 +4,13 @@ import type { ExperimentGraphSnapshot } from "../modules/experiment-graph/types"
 import { getMergePointIds, isMergePoint } from "./branchGraphUtils";
 import { generateLoopCode } from "./codegen/generateLoopCode";
 import { generateTrialCode } from "./codegen/generateTrialCode";
+import { MediaReferenceError } from "./codegen/mediaFields";
 import { getApiBaseUrl } from "../../../lib/apiBaseUrl";
 import {
   GetLoopFn,
   GetLoopTimelineFn,
   GetTrialFn,
+  TrialCodegenOptions,
   UploadedFile,
 } from "./codegen/types";
 
@@ -18,9 +20,7 @@ export {
 } from "./codegen/columnValues";
 export type { UploadedFile } from "./codegen/types";
 
-export type TimelineCodegenOptions = {
-  apiBaseUrl?: string;
-  fetchImpl?: typeof fetch;
+export type TimelineCodegenOptions = TrialCodegenOptions & {
   throwOnError?: boolean;
   graph?: ExperimentGraphSnapshot;
 };
@@ -83,7 +83,7 @@ export async function generateAllCodes(
 
     return codes;
   } catch (error) {
-    if (options.throwOnError) throw error;
+    if (options.throwOnError || error instanceof MediaReferenceError) throw error;
     console.error("Error generating codes:", error);
     return [];
   }
@@ -96,6 +96,7 @@ export async function generateSingleTrialCode(
   getTrial: GetTrialFn,
   getLoopTimeline?: GetLoopTimelineFn,
   getLoop?: GetLoopFn,
+  options?: TrialCodegenOptions,
 ): Promise<string> {
   const fullTrial = await getTrial(trial.id);
 
@@ -115,6 +116,7 @@ export async function generateSingleTrialCode(
         getTrial,
         getLoopTimeline,
         getLoop,
+        options,
       );
     }
   }
@@ -124,6 +126,10 @@ export async function generateSingleTrialCode(
     uploadedFiles,
     experimentID,
     getTrial,
+    false,
+    undefined,
+    false,
+    options,
   );
   return result.code;
 }
@@ -135,6 +141,7 @@ export async function generateSingleLoopCode(
   getTrial: GetTrialFn,
   getLoopTimeline: GetLoopTimelineFn,
   getLoop: GetLoopFn,
+  options?: TrialCodegenOptions,
 ): Promise<string> {
   return generateLoopCode(
     loop,
@@ -143,5 +150,6 @@ export async function generateSingleLoopCode(
     getTrial,
     getLoopTimeline,
     getLoop,
+    options,
   );
 }

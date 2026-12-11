@@ -146,6 +146,7 @@ export interface FieldDefinition {
   label: string;
   key: string;
   type: FieldType;
+  metadataType?: string;
   default: DefaultValue;
 }
 

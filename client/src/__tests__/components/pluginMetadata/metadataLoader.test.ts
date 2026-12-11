@@ -37,6 +37,7 @@ describe("plugin metadata mapping and loading", () => {
         key: "stimulus_audio",
         label: "Stimulus Audio",
         type: "string",
+        metadataType: "audio",
         default: null,
       },
       {
@@ -61,6 +62,7 @@ describe("plugin metadata mapping and loading", () => {
         key: "stimuli",
         label: "Stimuli",
         type: "string_array",
+        metadataType: "image_array",
         default: [],
       },
       {

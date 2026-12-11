@@ -2,8 +2,23 @@ import type { ParamsOverrideCondition } from "../../../types";
 
 export function generateParamsOverrideCode(
   paramsOverride?: ParamsOverrideCondition[],
+  mediaOverridesVariable?: string,
 ): string {
   if (!paramsOverride?.length) return "";
+  const readMediaOverrides = mediaOverridesVariable
+    ? `
+        const mediaOverrides = jsPsych.evaluateTimelineVariable(${JSON.stringify(mediaOverridesVariable)})
+          ?.[paramsOverrideConditions.indexOf(matchedOverride)];
+        const hasMediaOverride = (key) => mediaOverrides && Object.prototype.hasOwnProperty.call(mediaOverrides, key);`
+    : "";
+  const resolveValue = mediaOverridesVariable
+    ? "hasMediaOverride(key) ? mediaOverrides[key] : resolveOverrideValue(param)"
+    : "resolveOverrideValue(param)";
+  const setComponentProp = mediaOverridesVariable
+    ? `if (component && hasMediaOverride(key)) {
+              trial[fieldType] = fieldArray.map(item => item === component ? { ...item, [propName]: valueToSet } : item);
+            } else if (component) component[propName] = valueToSet;`
+    : "if (component) component[propName] = valueToSet;";
 
   return `
       const paramsOverrideConditions = ${JSON.stringify(paramsOverride)};
@@ -15,7 +30,7 @@ export function generateParamsOverrideCode(
         )
       );
 
-      if (matchedOverride && matchedOverride.paramsToOverride) {
+      if (matchedOverride && matchedOverride.paramsToOverride) {${readMediaOverrides}
         const resolveOverrideValue = (param) => {
           if (param.source === 'typed') return param.value;
           if (param.source === 'csv') return trial[param.value];
@@ -42,7 +57,7 @@ export function generateParamsOverrideCode(
 
         for (const [key, param] of Object.entries(matchedOverride.paramsToOverride)) {
           if (!param || param.source === 'none') continue;
-          const valueToSet = resolveOverrideValue(param);
+          const valueToSet = ${resolveValue};
           if (valueToSet === undefined || valueToSet === null) continue;
 
           const parts = key.split('::');
@@ -61,7 +76,7 @@ export function generateParamsOverrideCode(
             const fieldArray = trial[fieldType];
             if (!Array.isArray(fieldArray)) continue;
             const component = fieldArray.find(item => item.name === componentName);
-            if (component) component[propName] = valueToSet;
+            ${setComponentProp}
             continue;
           }
 

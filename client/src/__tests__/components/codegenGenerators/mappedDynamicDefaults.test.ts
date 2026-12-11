@@ -17,7 +17,6 @@ describe("MappedJson", () => {
       trialNameSanitized: "trial_a",
       activeParameters: [],
       csvJson: undefined as any,
-      parameters: [],
     });
 
     expect(mappedJson).toEqual([{ components: [], response_components: [] }]);
@@ -62,7 +61,6 @@ describe("MappedJson", () => {
       trialNameSanitized: "trial_a",
       activeParameters: [],
       csvJson: [{ image_file: "hero.png", button_label: "Continue" }],
-      parameters: [],
     });
 
     expect(mappedJson).toEqual([

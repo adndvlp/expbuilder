@@ -34,7 +34,6 @@ it.each([false, true])(
       trialNameSanitized: "responsive",
       activeParameters: [],
       csvJson: [{ label: "First" }, { label: "Second" }],
-      parameters: [],
     });
     const suffix = isInLoop ? "_responsive" : "";
     for (const [index, row] of mappedJson.entries()) {

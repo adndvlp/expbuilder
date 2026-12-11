@@ -10,12 +10,14 @@ import {
   generateExperimentBaseCode,
   renderExperimentBaseCode,
 } from "./services/generateExperimentBaseCode";
+import { MediaReferenceError } from "../../../utils/codegen/mediaFields";
 
 const API_URL = getApiBaseUrl();
 
 type Props = {
   experimentID: string | undefined;
   uploadedFiles: UploadedFile[];
+  loadUploadedFiles?: () => Promise<UploadedFile[]>;
   getTrial: GetTrialFn;
   getLoopTimeline: GetLoopTimelineFn;
   getLoop: GetLoopFn;
@@ -25,16 +27,19 @@ type Props = {
 export default function ExperimentBase({
   experimentID,
   uploadedFiles,
+  loadUploadedFiles,
   getTrial,
   getLoopTimeline,
   getLoop,
   appearance,
 }: Props) {
   const generatedBaseCode = async () => {
+    const files = loadUploadedFiles ? await loadUploadedFiles() : uploadedFiles;
     try {
       return await generateExperimentBaseCode({
         experimentID: experimentID || "",
-        uploadedFiles,
+        uploadedFiles: files,
+        validateMedia: Boolean(loadUploadedFiles),
         getTrial,
         getLoopTimeline,
         getLoop,
@@ -42,8 +47,9 @@ export default function ExperimentBase({
         apiBaseUrl: API_URL,
       });
     } catch (error) {
+      if (error instanceof MediaReferenceError) throw error;
       console.error("Error generating codes:", error);
-      return renderExperimentBaseCode([], uploadedFiles, appearance);
+      return renderExperimentBaseCode([], files, appearance);
     }
   };
   return { generatedBaseCode };

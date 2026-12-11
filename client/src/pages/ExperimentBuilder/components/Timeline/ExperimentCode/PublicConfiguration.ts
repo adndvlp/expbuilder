@@ -32,6 +32,7 @@ type Props = {
   fetchExtensions: () => Promise<string>;
   branchingEvaluation: string;
   uploadedFiles: UploadedFile[];
+  loadUploadedFiles?: () => Promise<UploadedFile[]>;
   experimentName: string;
   storage: string | undefined;
   getTrial: GetTrialFn;
@@ -46,6 +47,7 @@ export default function PublicConfiguration({
   fetchExtensions,
   branchingEvaluation,
   uploadedFiles,
+  loadUploadedFiles,
   storage,
   getTrial,
   getLoopTimeline,
@@ -58,6 +60,7 @@ export default function PublicConfiguration({
   const { generatedBaseCode } = ExperimentBase({
     experimentID,
     uploadedFiles,
+    loadUploadedFiles,
     getTrial,
     getLoopTimeline,
     getLoop,

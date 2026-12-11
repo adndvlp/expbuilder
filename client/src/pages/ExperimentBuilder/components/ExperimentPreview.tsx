@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useContext, useEffect, useState, useRef } from "react";
 import type { PreviewViewport } from "./ConfigurationPanel/TrialsConfiguration/TrialDesigner/types";
 import useExperimentAppearance from "../hooks/useExperimentAppearance";
 import useUrl from "../hooks/useUrl";
@@ -12,6 +12,8 @@ import useDevMode from "../hooks/useDevMode";
 import { useExperimentCode } from "./Timeline/ExperimentCode/useExperimentCode";
 import { buildSelectedPreviewCode } from "./experiment-preview/selectedPreviewPersistence";
 import { getApiBaseUrl } from "../../../lib/apiBaseUrl";
+import { ExperimentMediaCatalogContext } from "../contexts/ExperimentMediaCatalogContext";
+import { MediaReferenceError } from "../utils/codegen/mediaFields";
 const API_URL = getApiBaseUrl();
 
 type UploadedFile = { name: string; url: string; type: string };
@@ -35,6 +37,8 @@ function ExperimentPreview({
   const [started, setStarted] = useState(autoStart);
   const [key, setKey] = useState(autoStart ? 1 : 0);
   const [previewFailed, setPreviewFailed] = useState(false);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const loadUploadedFiles = useContext(ExperimentMediaCatalogContext);
 
   const { isDevMode, isSaveMode, code } = useDevMode();
 
@@ -81,6 +85,7 @@ function ExperimentPreview({
   }, [previewViewport?.width, previewViewport?.height, started]);
 
   const handleStart = () => {
+    setMediaError(null);
     setStarted(true);
     setKey((prev) => prev + 1);
   };
@@ -107,22 +112,28 @@ function ExperimentPreview({
         if (!selectedTrial && !selectedLoop) return;
         /* v8 ignore stop */
 
+        const files = loadUploadedFiles
+          ? await loadUploadedFiles()
+          : uploadedFiles;
+        const codegenOptions = { validateMedia: Boolean(loadUploadedFiles) };
         const generatedCode = selectedTrial
           ? await generateSingleTrialCode(
               selectedTrial,
-              uploadedFiles,
+              files,
               experimentID || "",
               generators.getTrial,
               generators.getLoopTimeline,
               generators.getLoop,
+              codegenOptions,
             )
           : await generateSingleLoopCode(
               selectedLoop!,
               experimentID || "",
-              uploadedFiles,
+              files,
               generators.getTrial,
               generators.getLoopTimeline,
               generators.getLoop,
+              codegenOptions,
             );
 
         if (!generatedCode) {
@@ -160,6 +171,7 @@ function ExperimentPreview({
 
       if (active) {
         setPreviewFailed(false);
+        setMediaError(null);
         setKey((prev) => prev + 1);
       }
     };
@@ -170,6 +182,7 @@ function ExperimentPreview({
       }
       console.error("Error generating experiment preview:", error);
       setPreviewFailed(true);
+      setMediaError(error instanceof MediaReferenceError ? error.message : null);
     });
 
     return () => {
@@ -187,6 +200,7 @@ function ExperimentPreview({
     experimentID,
     appearance,
     uploadedFiles,
+    loadUploadedFiles,
   ]);
 
   // Crear URL con parámetros únicos para evitar caché
@@ -233,7 +247,9 @@ function ExperimentPreview({
               background: "var(--neutral-light, #e5e7eb)",
             }}
           >
-            {autoStart && key === 1 ? (
+            {mediaError ? (
+              <div role="alert">{mediaError}</div>
+            ) : autoStart && key === 1 ? (
               previewFailed ? (
                 <div role="alert">
                   Could not build the preview. Stop Demo and try again.

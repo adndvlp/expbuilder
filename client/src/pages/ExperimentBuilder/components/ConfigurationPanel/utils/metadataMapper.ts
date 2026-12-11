@@ -35,6 +35,7 @@ export function mapMetadataToFields(
     label: key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()),
     key,
     type: resolveFieldType(param.type),
+    ...(/^(?:image|audio|video)(?:_array)?$/.test(param.type) ? { metadataType: param.type } : {}),
     default:
       param.default === "__undefined__" ? undefined : (param.default ?? null),
   }));

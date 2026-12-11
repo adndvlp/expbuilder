@@ -13,6 +13,7 @@ import {
 } from "./TrialCodeGenerators";
 import { generateStimuliSetupCode } from "./services/generateStimuliSetupCode";
 import { generateTrialProps } from "./services/generateTrialProps";
+import { prepareMediaOverrides } from "./services/prepareMediaOverrides";
 import {
   stringifyWithFunctions,
   toCamelCase,
@@ -37,6 +38,7 @@ type Props = {
   columnMapping: ColumnMapping;
   uploadedFiles: any[]; // Archivos del Timeline para mapear nombres a URLs
   csvJson: any[];
+  validateMedia?: boolean;
   trialName: string;
   includesExtensions: boolean;
   extensions: string;
@@ -65,6 +67,7 @@ export function useTrialCode({
   columnMapping,
   uploadedFiles,
   csvJson,
+  validateMedia,
   trialName,
   data,
   includesExtensions,
@@ -108,10 +111,22 @@ export function useTrialCode({
     pluginName,
     columnMapping,
     trialNameSanitized,
+    trialName,
+    validateMedia,
     activeParameters,
     csvJson,
-    parameters,
     getColumnValue,
+  });
+  const mediaOverridesVariable = prepareMediaOverrides({
+    conditions: paramsOverride,
+    variableName: `__expbuilderMediaOverrides_${trialNameSanitized}_${id ?? ""}`,
+    suffix: isInLoop ? `_${trialNameSanitized}` : "",
+    plugin: pluginName,
+    parameters,
+    rows: mappedJson,
+    csv: csvJson,
+    files: uploadedFiles,
+    trial: validateMedia ? trialName : undefined,
   });
 
   const pluginNameImport = toCamelCase(pluginName);
@@ -162,6 +177,7 @@ export function useTrialCode({
     const initializeCode = generateInitializeCode(customInitialize);
     const onStartCode = generateOnStartCode({
       paramsOverride,
+      mediaOverridesVariable,
       isInLoop,
       getVarName,
       customOnStart,

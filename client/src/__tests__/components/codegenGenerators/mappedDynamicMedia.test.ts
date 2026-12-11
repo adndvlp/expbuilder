@@ -58,7 +58,6 @@ describe("MappedJson", () => {
           duration: 250,
         },
       ],
-      parameters: [],
     });
 
     expect(mappedJson).toEqual([
@@ -111,7 +110,6 @@ describe("MappedJson", () => {
         { key: undefined as any, type: "string" },
       ],
       csvJson: [{ video_file: "movie.mp4" }],
-      parameters: [],
     });
 
     expect(mappedJson).toEqual([
@@ -144,7 +142,6 @@ describe("MappedJson", () => {
           ],
         },
       ],
-      parameters: [],
     });
 
     expect(mappedJson).toEqual([

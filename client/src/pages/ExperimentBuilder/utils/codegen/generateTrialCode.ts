@@ -5,7 +5,8 @@ import { getEffectiveTrialCsv } from "../../components/ConfigurationPanel/Trials
 import { generateExtensionCode } from "../generateExtensionCode";
 import { resolveColumnValue } from "./columnValues";
 import { toCodeIdentifier } from "./codeIdentifier";
-import { GeneratedTrialResult, GetTrialFn, UploadedFile } from "./types";
+import type { GeneratedTrialResult, GetTrialFn, TrialCodegenOptions, UploadedFile } from "./types";
+import { MediaReferenceError } from "./mediaFields";
 
 export async function generateTrialCode(
   trial: Trial,
@@ -15,7 +16,7 @@ export async function generateTrialCode(
   isInLoop: boolean = false,
   loopCsvJson?: Record<string, any>[],
   isMergePointInScope: boolean = false,
-  codegenOptions: { apiBaseUrl?: string; fetchImpl?: typeof fetch } = {},
+  codegenOptions: TrialCodegenOptions = {},
 ): Promise<GeneratedTrialResult> {
   try {
     // Fetch full trial data using getTrial
@@ -161,6 +162,7 @@ export async function generateTrialCode(
       getColumnValue,
       columnMapping: fullTrial.columnMapping || {},
       uploadedFiles,
+      validateMedia: codegenOptions.validateMedia,
       csvJson: effectiveCsv.csvJson || [],
       trialName: fullTrial.name,
       data,
@@ -185,6 +187,7 @@ export async function generateTrialCode(
       mappedJson: mappedJson,
     };
   } catch (error) {
+    if (error instanceof MediaReferenceError) throw error;
     console.error(`Error generating code for trial ${trial.id}:`, error);
     return {
       code: "",
