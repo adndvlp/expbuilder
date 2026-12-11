@@ -6,7 +6,7 @@ import {
   snapshot,
   SURVEY_BOX,
 } from "./survey-sizing-designer-helpers";
-import { writeGestureMetrics } from "./survey-sizing-designer-helpers";
+import { attachSurveyMetrics } from "../../runtime-e2e/support/surveySizingEvidence";
 import {
   dragHandle,
   getFixedPointHelpers,
@@ -26,7 +26,7 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
 
   test("H-03: keeps the opposite corner fixed on a rotated survey during live resize", async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.goto("/e2e/harness/survey-designer.html");
     await selectSurvey(page);
     const width = page.getByRole("spinbutton", { name: "Width", exact: true });
@@ -135,7 +135,7 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
         expectedHeightDelta: 100,
       },
     ];
-    const metrics: Record<string, unknown> = {};
+    const metrics: Record<string, unknown> = { sceneScale: (await snapshot(page)).scale };
     for (const {
       anchor,
       deltaU,
@@ -293,6 +293,6 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
       expect(Number(await height.inputValue())).toBe(committed.box.offsetH);
     }
 
-    writeGestureMetrics("rotated", metrics);
+    await attachSurveyMetrics(testInfo, page, "survey-gesture-rotated", metrics);
   });
 });

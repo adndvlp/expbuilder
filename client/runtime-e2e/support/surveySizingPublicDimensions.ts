@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type TestInfo } from "@playwright/test";
+import { attachSurveyScreenshot } from "./surveySizingEvidence";
 import {
   assertSurveySizingContract,
   collectSurveyMetrics,
@@ -26,6 +27,7 @@ export type DimensionsResult = {
  */
 export async function runPublicDimensions(
   page: Page,
+  testInfo: TestInfo,
 ): Promise<DimensionsResult> {
   // (a) Survey corto 760×520: contrato completo en viewport NORMAL y ESTRECHO.
   await expect(page.locator(".sd-root-modern")).toBeVisible();
@@ -58,10 +60,7 @@ export async function runPublicDimensions(
   ).toBeVisible();
   await expect(page.getByText("Experiment complete. Thank you!")).not.toBeVisible();
   // Captura ligera representativa.
-  await page.screenshot({
-    path: "/tmp/F4-public-short-760x520.png",
-    fullPage: false,
-  });
+  await attachSurveyScreenshot(testInfo, page, "public-survey-short-760x520");
   await page.getByPlaceholder("Short answer").first().fill("short kept");
   await page.getByRole("button", { name: "Complete", exact: true }).first().click();
 

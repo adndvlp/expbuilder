@@ -1,3 +1,4 @@
+import { attachSurveyMetrics } from "../support/surveySizingEvidence";
 import { expect, test, type Page } from "@playwright/test";
 import { RuntimeObserver } from "../runtime/RuntimeObserver";
 import { runtimeApiBaseUrl, loadPersistedSession } from "../support/session";
@@ -16,16 +17,15 @@ import { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import {
   assertSurveySizingContract,
   collectSurveyMetrics,
-  writeParitySection,
   type SurveyMetrics,
 } from "../support/surveySizingMetrics";
 
 test("[RUNTIME-SURVEY-SIZING-PARITY] measures the common one-question fixture in Run Demo and local execution", async ({
   page,
-}) => {
+}, testInfo) => {
   // H-03: fixture común reproducible (una pregunta, sin tema ni escala) igual
   // al escenario `?scenario=parity` del diseñador. Registra mediciones reales
-  // en docs/verification/survey-sizing/F2-parity.json.
+  // en el escenario de paridad del diseñador.
   const parityJson = {
     elements: [
       { type: "text", name: "only", title: "Only question", placeholder: "Answer" },
@@ -176,7 +176,7 @@ test("[RUNTIME-SURVEY-SIZING-PARITY] measures the common one-question fixture in
     });
   }
 
-  writeParitySection("runtime", parity);
+  await attachSurveyMetrics(testInfo, page, "survey-parity-runtime", parity);
   await runtime.assertNoRuntimeFailures();
 });
 

@@ -14,8 +14,10 @@ import { surveyOverflowFixture } from "../fixtures/surveySizingOverflow";
 import "../../src/index.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 
-const usesImageCsv = new URLSearchParams(window.location.search).has("csv");
-const scenario = new URLSearchParams(window.location.search).get("scenario");
+const query = new URLSearchParams(window.location.search);
+const experimentId = query.get("experimentId") ?? "survey-designer";
+const usesImageCsv = query.has("csv");
+const scenario = query.get("scenario");
 const csvRows = [
   { photo: "face-a.png", left_photo: "face-b.png", right_photo: "" },
   { photo: "face-b.png", left_photo: "face-a.png", right_photo: "face-b.png" },
@@ -215,7 +217,7 @@ const responseComponents = () =>
       ];
 
 const initialTrial: Trial = {
-  id: 1,
+  id: Number(query.get("trialId") ?? 1),
   name: "Survey trial",
   type: "trial",
   plugin: "plugin-dynamic",
@@ -273,11 +275,11 @@ function Harness() {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <MemoryRouter initialEntries={["/survey-designer"]}>
+  <MemoryRouter initialEntries={[`/${experimentId}`]}>
     <UrlContext.Provider
       value={{
         experimentUrl: "",
-        trialUrl: "/survey-designer/preview",
+        trialUrl: `/${experimentId}/preview`,
         setExperimentUrl() {},
         setTrialUrl() {},
       }}

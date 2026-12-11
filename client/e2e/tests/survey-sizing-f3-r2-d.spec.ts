@@ -6,7 +6,7 @@ import {
   snapshot,
   SURVEY_BOX,
 } from "./survey-sizing-designer-helpers";
-import { writeGestureMetrics } from "./survey-sizing-designer-helpers";
+import { attachSurveyMetrics } from "../../runtime-e2e/support/surveySizingEvidence";
 import {
   dragHandle,
   getFixedPointHelpers,
@@ -26,7 +26,7 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
 
   test("H-09: conserves the Auto-axis center during natural reflow with several questions", async ({
     page,
-  }) => {
+  }, testInfo) => {
     // Fixture v3: seis preguntas. Al reducir el ancho, el alto NATURAL crece
     // (más wrapping) alrededor del centro vertical; el commit no debe saltar.
     await page.goto("/e2e/harness/survey-designer.html?scenario=v3");
@@ -252,7 +252,8 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
     });
     expect(Math.abs((redoCenter ?? 0) - (diagCenterBefore ?? 0))).toBeLessThanOrEqual(1);
 
-    writeGestureMetrics("reflow", {
+    await attachSurveyMetrics(testInfo, page, "survey-gesture-reflow", {
+      sceneScale: before.scale,
       before: before.box,
       during: during.box,
       committed: committed.box,

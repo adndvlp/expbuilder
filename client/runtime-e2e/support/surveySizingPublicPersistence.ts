@@ -1,19 +1,20 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type TestInfo } from "@playwright/test";
 import { RuntimeObserver } from "../runtime/RuntimeObserver";
 import type { Upload } from "../../src/pages/ExperimentBuilder/components/Timeline/ExperimentCode/services/__tests__/publicBatchTestHarness";
 import type { SurveyMetrics } from "./surveySizingMetrics";
 import type { DimensionsResult } from "./surveySizingPublicDimensions";
 import type { ServedPublicResource } from "./publishScenarioArtifact";
-import { writePublicMetrics } from "./surveySizingPublicFixtures";
+import { attachSurveyMetrics, attachSurveyScreenshot } from "./surveySizingEvidence";
 
 /**
  * Comprobación final de persistencia del escenario público F4 (ocho eventos,
  * respuestas conservadas, contrato RT y una única finalización) y registro de
- * la evidencia (`public` en F4-public-metrics.json). Extraída del escenario
+ * la evidencia en los artefactos de Playwright. Extraída del escenario
  * continuo por el límite de líneas del CI, sin cambios de comportamiento.
  */
 export async function assertPublicPersistence(args: {
   page: Page;
+  testInfo: TestInfo;
   runtime: RuntimeObserver;
   uploads: Upload[];
   servedHashes: ServedPublicResource[];
@@ -22,7 +23,7 @@ export async function assertPublicPersistence(args: {
   dimensions: DimensionsResult;
   twinState: Awaited<ReturnType<typeof import("./surveySizingPublicIsolation").runPublicIsolation>>["twinState"];
 }) {
-  const { page, runtime, uploads, servedHashes, dynamicScriptRequests, privateRefs, dimensions, twinState } = args;
+  const { page, testInfo, runtime, uploads, servedHashes, dynamicScriptRequests, privateRefs, dimensions, twinState } = args;
 
   await runtime.waitForPersistence();
   const events = uploads
@@ -72,7 +73,7 @@ export async function assertPublicPersistence(args: {
   await runtime.assertNoRuntimeFailures();
 
   // Evidencia ligera + métricas tipadas.
-  await page.screenshot({ path: "/tmp/F4-public-finish.png", fullPage: false });
+  await attachSurveyScreenshot(testInfo, page, "public-survey-finish");
   const section: {
     expectedDynamicUrl: string;
     dynamicScriptRequests: number;
@@ -125,5 +126,5 @@ export async function assertPublicPersistence(args: {
     },
     singleCompletion: completions.length,
   };
-  writePublicMetrics("public", section);
+  await attachSurveyMetrics(testInfo, page, "public-survey-metrics", section);
 }

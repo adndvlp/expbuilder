@@ -1,12 +1,15 @@
 import { expect, type Page } from "@playwright/test";
+import type Konva from "konva";
+
+declare const window: Window & { Konva: typeof Konva };
 
 export async function handlePosition(page: Page, name: string) {
   const locate = () =>
     page.evaluate((anchorName) => {
       const stage = window.Konva.stages[0];
-      const anchor = stage.findOne(`.${anchorName}`);
-      const position = anchor?.getAbsolutePosition();
-      if (!position) return null;
+      const anchor = stage.findOne<Konva.Shape>(`.${anchorName}`);
+      if (!anchor) return null;
+      const position = anchor.getAbsolutePosition();
       // getIntersection hace una búsqueda en espiral por antialiasing y puede
       // devolver un vecino; basta con que el ancla esté en el punto.
       const hits = stage.getAllIntersections(position) ?? [];
@@ -38,9 +41,8 @@ export const F3_ANCHORS = [
 export async function konvaSelectionMetrics(page: Page) {
   return page.evaluate(() => {
     const stage = window.Konva.stages[0];
-    const group = stage.findOne("#survey-1");
-    const rects = group?.find?.("Rect") ?? [];
-    const rect = rects[0];
+    const group = stage.findOne<Konva.Group>("#survey-1");
+    const rect = group?.find<Konva.Rect>("Rect")[0];
     if (!rect || !group) return null;
     return {
       logicalWidth: Math.round(rect.width() * group.scaleX()),
@@ -55,7 +57,7 @@ export async function guideLineCount(page: Page) {
   return page.evaluate(() => {
     const stage = window.Konva.stages[0];
     return stage
-      .find("Line")
+      .find<Konva.Line>("Line")
       .filter((line) => line.stroke() === "#0ea5e9").length;
   });
 }
@@ -79,7 +81,7 @@ export async function rotateSurveyQuarter(page: Page) {
     const rotater = await handlePosition(page, "rotater");
     const pivot = await page.evaluate(() => {
       const stage = window.Konva.stages[0];
-      const group = stage.findOne("#survey-1");
+      const group = stage.findOne("#survey-1")!;
       const position = group.getAbsolutePosition();
       const bounds = stage.content.getBoundingClientRect();
       return {
@@ -138,7 +140,7 @@ export function getFixedPointHelpers(page: Page) {
     page.evaluate(
       ({ localX, localY }) => {
         const stage = window.Konva.stages[0];
-        const group = stage.findOne("#survey-1");
+        const group = stage.findOne("#survey-1")!;
         const point = group
           .getAbsoluteTransform()
           .point({ x: localX, y: localY });
@@ -152,8 +154,8 @@ export function getFixedPointHelpers(page: Page) {
   const measureOpposite = async (frac: { x: number; y: number }) => {
     const dims = await page.evaluate(() => {
       const stage = window.Konva.stages[0];
-      const group = stage.findOne("#survey-1");
-      const rect = group.findOne("Rect");
+      const group = stage.findOne<Konva.Group>("#survey-1")!;
+      const rect = group.findOne<Konva.Rect>("Rect")!;
       return { width: rect.width(), height: rect.height() };
     });
     return fixedPoint(frac.x * dims.width, frac.y * dims.height);

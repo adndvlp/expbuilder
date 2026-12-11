@@ -1,3 +1,4 @@
+import { attachSurveyMetrics } from "../../runtime-e2e/support/surveySizingEvidence";
 import { mockSurveyDesigner } from "../harness/surveyDesignerRoutes";
 import { expect, test } from "@playwright/test";
 import {
@@ -9,7 +10,6 @@ import {
 import {
   assertSurveySizingContract,
   collectSurveyMetrics,
-  writeParitySection,
 } from "../../runtime-e2e/support/surveySizingMetrics";
 
 test.describe("Survey sizing F2-r2 (canvas parity)", () => {
@@ -20,7 +20,7 @@ test.describe("Survey sizing F2-r2 (canvas parity)", () => {
 
   test("H-03 / AC-10: records designer measurements of the common parity fixture", async ({
     page,
-  }) => {
+  }, testInfo) => {
     // Mismo fixture que [RUNTIME-SURVEY-SIZING-PARITY]: una pregunta, sin tema
     // ni escala, min_width 620, Width 760 y Height 520/900.
     await page.goto("/e2e/harness/survey-designer.html?scenario=parity");
@@ -90,7 +90,7 @@ test.describe("Survey sizing F2-r2 (canvas parity)", () => {
       });
     }
 
-    writeParitySection("designer", parity);
+    await attachSurveyMetrics(testInfo, page, "survey-parity-designer", parity);
   });
 });
 

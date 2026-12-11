@@ -32,7 +32,7 @@ import { assertPublicPersistence } from "../support/surveySizingPublicPersistenc
  */
 test("[RUNTIME-SURVEY-SIZING-PUBLIC-ARTIFACT] the published experiment uses the prepared public artifact end to end", async ({
   page,
-}) => {
+}, testInfo) => {
   const author = new ScenarioAuthor(runtimeApiBaseUrl);
   await author.createExperiment(`survey-f4-public-${Date.now()}`);
 
@@ -89,7 +89,7 @@ test("[RUNTIME-SURVEY-SIZING-PUBLIC-ARTIFACT] the published experiment uses the 
   });
   expect(privateRefs, "sin referencias privadas del editor").toEqual([]);
 
-  const dimensions = await runPublicDimensions(page);
+  const dimensions = await runPublicDimensions(page, testInfo);
   const { twinState } = await runPublicIsolation(page);
 
   // Una sola carga del script del DynamicPlugin.
@@ -98,6 +98,7 @@ test("[RUNTIME-SURVEY-SIZING-PUBLIC-ARTIFACT] the published experiment uses the 
   // Persistencia final: 8 eventos, respuestas, RT y una única finalización.
   await assertPublicPersistence({
     page,
+    testInfo,
     runtime,
     uploads,
     servedHashes,

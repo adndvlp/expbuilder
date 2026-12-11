@@ -1,6 +1,3 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { expect, type Page } from "@playwright/test";
 
 /**
@@ -155,28 +152,6 @@ export async function collectSurveyMetrics(
       ).length,
     };
   }, { boxSelector });
-}
-
-const parityPath = fileURLToPath(
-  new URL("../../../docs/verification/survey-sizing/F2-parity.json", import.meta.url),
-);
-
-/** Fusiona una sección de entorno en F2-parity.json (evidencia H-03). */
-export function writeParitySection(
-  environment: string,
-  section: unknown,
-): void {
-  const existing = (() => {
-    try {
-      return JSON.parse(readFileSync(parityPath, "utf8"));
-    } catch {
-      return {};
-    }
-  })();
-  existing[environment] = section;
-  existing.updatedAt = new Date().toISOString();
-  mkdirSync(dirname(parityPath), { recursive: true });
-  writeFileSync(parityPath, `${JSON.stringify(existing, null, 2)}\n`);
 }
 
 export type SurveyMetrics = Awaited<ReturnType<typeof collectSurveyMetrics>>;

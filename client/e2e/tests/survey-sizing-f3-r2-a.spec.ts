@@ -6,7 +6,7 @@ import {
   snapshot,
   SURVEY_BOX,
 } from "./survey-sizing-designer-helpers";
-import { writeGestureMetrics } from "./survey-sizing-designer-helpers";
+import { attachSurveyMetrics, attachSurveyScreenshot } from "../../runtime-e2e/support/surveySizingEvidence";
 import {
   dragHandle,
   getFixedPointHelpers,
@@ -26,7 +26,7 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
 
   test("H-01: clamps all four limits across frames with box, host, root and selection in sync", async ({
     page,
-  }) => {
+  }, testInfo) => {
     let saveCount = 0;
     await page.route("**/survey-designer/save", async (route) => {
       saveCount += 1;
@@ -83,12 +83,7 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
     metrics.sceneScale = sceneScale;
     metrics.sceneRotationUnits = "Grados (Group.rotation); radianes (boxes de Konva)";
     metrics.saveCountDuringGesture = 0;
-    // Captura ligera ANTES del gesto (H-12): se escribe en archivo.
-    await page.screenshot({
-      path: "../../docs/verification/survey-sizing/F3-before.png",
-      clip: scene!,
-    });
-    await page.screenshot({ path: "/tmp/F3-before.png", clip: scene! });
+    await attachSurveyScreenshot(testInfo, page, "survey-before-resize", scene!);
 
     // ——— Ancho mínimo: 300 → 280 ———
     await setSurveySize(page, 300, null);
@@ -99,16 +94,7 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
     // Konva; para alcanzar el mínimo se arrastra lo justo (el clamp lo fija).
     await dragHandle(page, "middle-right", -10, 0, 4);
     metrics.minWidthDuring = await syncAt(280, null);
-    await page.screenshot({
-      path: "../../docs/verification/survey-sizing/F3-during-minwidth.png",
-      clip: scene!,
-    });
-    // Copia de escenario en /tmp para empaquetar de forma atómica (el
-    // entorno puede revertir archivos de docs entre comandos).
-    await page.screenshot({
-      path: "/tmp/F3-during-minwidth.png",
-      clip: scene!,
-    });
+    await attachSurveyScreenshot(testInfo, page, "survey-at-min-width", scene!);
     await page.mouse.up();
     metrics.minWidthCommitted = await syncAt(280, null);
     expect(Number(await width.inputValue())).toBe(280);
@@ -189,7 +175,7 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
       return group ? group.rotation() : null;
     });
 
-    writeGestureMetrics("limits", metrics);
+    await attachSurveyMetrics(testInfo, page, "survey-gesture-limits", metrics);
   });
 
   test("H-02: redo stack survives multiple operations and is invalidated by new mutations", async ({

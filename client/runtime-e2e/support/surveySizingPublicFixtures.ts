@@ -1,15 +1,6 @@
 import type { Page } from "@playwright/test";
-import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import { typed } from "../support/responsiveScene";
-
-const PUBLIC_METRICS_PATH = fileURLToPath(
-  new URL(
-    "../../../docs/verification/survey-sizing/F4-public-metrics.json",
-    import.meta.url,
-  ),
-);
 
 /**
  * ¿Está el elemento completamente dentro del área visible del scroll
@@ -84,16 +75,3 @@ export const longSurveyJson = (count: number) => ({
     },
   ],
 });
-
-export function writePublicMetrics(section: string, data: unknown) {
-  const existing = (() => {
-    try {
-      return JSON.parse(readFileSync(PUBLIC_METRICS_PATH, "utf8"));
-    } catch {
-      return {};
-    }
-  })();
-  existing[section] = data;
-  existing.updatedAt = new Date().toISOString();
-  writeFileSync(PUBLIC_METRICS_PATH, `${JSON.stringify(existing, null, 2)}\n`);
-}

@@ -16,7 +16,6 @@ import { ScenarioAuthor } from "../authoring/ScenarioAuthor";
 import {
   assertSurveySizingContract,
   collectSurveyMetrics,
-  writeParitySection,
   type SurveyMetrics,
 } from "../support/surveySizingMetrics";
 

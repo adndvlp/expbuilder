@@ -22,6 +22,7 @@ export const runtimeScenarios = {
   "RUNTIME-SURVEY-SIZING-SCALE-ISOLATION": "survey-sizing-runtime-axes-scale.spec.ts",
   "RUNTIME-SURVEY-SIZING-RT": "survey-sizing-runtime-rt.spec.ts",
   "RUNTIME-SURVEY-SIZING-PARITY": "survey-sizing-runtime-parity.spec.ts",
+  "RUNTIME-SURVEY-SIZING-RESIZE-DEMO": "survey-sizing-resize-demo.spec.ts",
   "RUNTIME-SURVEY-CSV-DEMO": "survey-image-csv-runtime.spec.ts",
   "RUNTIME-SURVEY-CSV-LOCAL": "survey-image-csv-runtime.spec.ts",
   "RUNTIME-SURVEY-CSV-PUBLIC": "survey-image-csv-runtime.spec.ts",

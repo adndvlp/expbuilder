@@ -9,7 +9,6 @@ import { loadPersistedSession, runtimeApiBaseUrl } from "../support/session";
 import {
   assertSurveySizingContract,
   collectSurveyMetrics,
-  writeParitySection,
   type SurveyMetrics,
 } from "../support/surveySizingMetrics";
 

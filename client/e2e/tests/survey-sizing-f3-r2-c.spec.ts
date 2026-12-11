@@ -6,7 +6,7 @@ import {
   snapshot,
   SURVEY_BOX,
 } from "./survey-sizing-designer-helpers";
-import { writeGestureMetrics } from "./survey-sizing-designer-helpers";
+import { attachSurveyMetrics } from "../../runtime-e2e/support/surveySizingEvidence";
 import {
   dragHandle,
   getFixedPointHelpers,
@@ -26,7 +26,7 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
 
   test("H-14: native rotation commits real Konva rotation with history, autosave and reopen", async ({
     page,
-  }) => {
+  }, testInfo) => {
     let saveCount = 0;
     await page.route("**/survey-designer/save", async (route) => {
       saveCount += 1;
@@ -182,7 +182,8 @@ test.describe("Survey sizing F3-r2 (audit corrections)", () => {
       .toBeLessThanOrEqual(12);
     await expect.poll(async () => angleDiff(await domRotation(), rot180)).toBeLessThanOrEqual(12);
 
-    writeGestureMetrics("rotation", {
+    await attachSurveyMetrics(testInfo, page, "survey-gesture-rotation", {
+      sceneScale: (await snapshot(page)).scale,
       rot90,
       rot180,
       resizedWidth: resizedW,
