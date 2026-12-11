@@ -50,6 +50,11 @@
     },
     "babel-plugin-istanbul": "8.0.0",
     "ejs": "6.0.1",
+    "firebase-tools": {
+      "superstatic": {
+        "re2": "1.27.2"
+      }
+    },
     "jest-config": {
       "glob": "13.0.6"
     },
