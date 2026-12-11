@@ -50,6 +50,7 @@ export default function RuntimeCopyNode({
   const isSurvey = node.type === "SurveyComponent";
   const usesCsvRow =
     isSurvey ||
+    node.type === "HtmlComponent" ||
     node.type === "ButtonResponseComponent" ||
     Object.keys(node.component.config ?? {}).some((field) =>
       getComponentMediaField(node.type, field),

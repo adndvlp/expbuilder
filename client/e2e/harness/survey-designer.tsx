@@ -18,12 +18,13 @@ const query = new URLSearchParams(window.location.search);
 const experimentId = query.get("experimentId") ?? "survey-designer";
 const usesImageCsv = query.has("csv");
 const scenario = query.get("scenario");
+const usesHtmlImages = scenario === "html-images";
 const csvRows = [
   { photo: "face-a.png", left_photo: "face-b.png", right_photo: "" },
   { photo: "face-b.png", left_photo: "face-a.png", right_photo: "face-b.png" },
 ];
 const csvColumns = usesImageCsv ? Object.keys(csvRows[0]) : [];
-const uploadedFiles = usesImageCsv
+const uploadedFiles = usesImageCsv || usesHtmlImages
   ? ["fixed.png", "face-a.png", "face-b.png"].map((name) => ({
       name,
       type: "img",
@@ -56,10 +57,6 @@ const imageQuestions = [
   },
 ];
 
-/**
- * Fixtures deterministas por escenario para la matriz de verificación §7 del
- * SDD trialdesigner-survey-sizing-sdd (V1–V5, V8, V9 aplicables a canvas).
- */
 const textQuestions = (count: number, required = false) =>
   Array.from({ length: count }, (_value, index) => ({
     type: "text",
@@ -69,6 +66,14 @@ const textQuestions = (count: number, required = false) =>
   }));
 
 const scenarioSurveys: Record<string, Record<string, unknown>> = {
+  "html-images": {
+    elements: [{
+      type: "html",
+      name: "illustration",
+      title: "Illustration",
+      html: '<img src="face-a.png" alt="Survey illustration" style="width:80px">',
+    }],
+  },
   overflow: surveyOverflowFixture(true),
   "overflow-no-fit": surveyOverflowFixture(false),
   v3: {
@@ -170,11 +175,6 @@ const surveyJsonForScenario = () => {
   return scenario && scenarioSurveys[scenario] ? scenarioSurveys[scenario] : base;
 };
 
-/**
- * Fixtures multi-componente para AC-09 (aislamiento entre instancias, H-02):
- * Survey A con alto explícito y Survey B en Auto con tema propio, sin
- * solaparse en la escena (coordinates -33 / +33 sobre la escena 2560×1450).
- */
 const scenarioComponents: Record<string, () => unknown[]> = {
   two: () => [
     {

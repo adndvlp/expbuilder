@@ -271,6 +271,7 @@ function QuestionEditor({
       {/* GrapesJS HTML Editor Modal */}
       <GrapesHtmlEditor
         isOpen={isHtmlEditorOpen}
+        uploadedFiles={uploadedFiles}
         onClose={() => setIsHtmlEditorOpen(false)}
         value={question.html || ""}
         onChange={(html) => onUpdate({ html })}

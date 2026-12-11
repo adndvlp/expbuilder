@@ -8,6 +8,7 @@ import {
   MediaReferenceError,
   type MediaLocation,
 } from "../../../../utils/codegen/mediaFields";
+import { resolveHtmlImages } from "../../../../utils/htmlImageReferences";
 
 const legacyLoopbackUrl =
   /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\//i;
@@ -142,7 +143,34 @@ export function resolveSurveyImageColumns(
       copy.imageLink = mapLink(copy.imageLink);
     }
 
-    for (const key of ["pages", "elements", "templateElements", "choices"]) {
+    if ("html" in copy) {
+      const htmlLocation = location
+        ? {
+            ...location,
+            field: [location.field, name, "html"].filter(Boolean).join("."),
+          }
+        : undefined;
+      const resolveHtml = (html: unknown) =>
+        resolveHtmlImages(html, uploadedFiles, htmlLocation, resolveLink);
+      const html = copy.html;
+      copy.html =
+        html && typeof html === "object" && !Array.isArray(html)
+          ? Object.fromEntries(
+              Object.entries(html).map(([locale, value]) => [
+                locale,
+                resolveHtml(value),
+              ]),
+            )
+          : resolveHtml(html);
+    }
+
+    for (const key of [
+      "pages",
+      "elements",
+      "templateElements",
+      "detailElements",
+      "choices",
+    ]) {
       const children = copy[key];
       if (Array.isArray(children)) {
         copy[key] = children.map((child) =>

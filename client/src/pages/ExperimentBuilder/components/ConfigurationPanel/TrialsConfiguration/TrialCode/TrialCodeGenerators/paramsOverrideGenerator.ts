@@ -1,4 +1,5 @@
 import type { ParamsOverrideCondition } from "../../../types";
+import { stringifyScriptJson } from "../../../../../utils/codegen/scriptJson";
 
 export function generateParamsOverrideCode(
   paramsOverride?: ParamsOverrideCondition[],
@@ -21,7 +22,7 @@ export function generateParamsOverrideCode(
     : "if (component) component[propName] = valueToSet;";
 
   return `
-      const paramsOverrideConditions = ${JSON.stringify(paramsOverride)};
+      const paramsOverrideConditions = ${stringifyScriptJson(paramsOverride)};
       const previousTrialData = jsPsych.data.get().values();
       const matchedOverride = paramsOverrideConditions.find(condition =>
         window.ExpBuilderBranching.evaluateReferencedCondition(

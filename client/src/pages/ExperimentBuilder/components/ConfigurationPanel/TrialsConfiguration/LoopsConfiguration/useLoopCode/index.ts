@@ -6,6 +6,7 @@ import {
   isLoopData,
 } from "./services/timelineItemIdentity";
 import { toCodeIdentifier } from "../../../../../utils/codegen/codeIdentifier";
+import { stringifyScriptJson } from "../../../../../utils/codegen/scriptJson";
 
 type Props = {
   id: string | undefined;
@@ -104,7 +105,7 @@ export default function useLoopCode({
       code += `
     let test_stimuli_${loopIdSanitized} = [];
     
-    const test_stimuli_previous_${loopIdSanitized} = ${JSON.stringify(unifiedStimuli, null, 2)};
+    const test_stimuli_previous_${loopIdSanitized} = ${stringifyScriptJson(unifiedStimuli, 2)};
     if (typeof participantNumber === "number" && Number.isInteger(participantNumber) && participantNumber > 0) {
       const stimuliOrders = ${JSON.stringify(stimuliOrders)};
       const categoryData = ${JSON.stringify(categoryData)};
@@ -180,7 +181,7 @@ export default function useLoopCode({
     } else {
       code = `
 
-    const test_stimuli_${loopIdSanitized} = ${JSON.stringify(unifiedStimuli, null, 2)};`;
+    const test_stimuli_${loopIdSanitized} = ${stringifyScriptJson(unifiedStimuli, 2)};`;
     }
 
     const procedureResult = LoopProcedureCode({

@@ -206,6 +206,7 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
       {/* HTML Modal */}
       <GrapesHtmlEditor
         isOpen={isHtmlModalOpen}
+        uploadedFiles={uploadedFiles}
         onClose={closeHtmlModal}
         title={`Edit HTML Content - ${parameters.find((p) => p.key === currentHtmlKey)?.label || ""}`}
         value={(() => {

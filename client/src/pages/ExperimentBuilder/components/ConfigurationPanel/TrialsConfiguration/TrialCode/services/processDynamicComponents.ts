@@ -5,6 +5,7 @@ import {
   resolveBoundMedia,
   validateButtonImages,
 } from "../../../../../utils/codegen/mediaFields";
+import { resolveHtmlImages } from "../../../../../utils/htmlImageReferences";
 import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
 
 // Helper para procesar componentes - remover valores undefined/null y mapear archivos
@@ -30,7 +31,10 @@ export function processDynamicComponents(
       }
 
       const propValue = processedComp[prop];
-      if (getComponentMediaField(comp.type, prop)) {
+      if (
+        getComponentMediaField(comp.type, prop) ||
+        (comp.type === "HtmlComponent" && prop === "stimulus")
+      ) {
         processedComp[prop] = readMediaBinding(propValue, row);
         return;
       }
@@ -94,6 +98,18 @@ export function processDynamicComponents(
           location,
           `${processedComp.name || comp.type}.choices`,
           comp.choices,
+        ),
+      );
+    }
+
+    if (comp.type === "HtmlComponent" && "stimulus" in processedComp) {
+      processedComp.stimulus = resolveHtmlImages(
+        processedComp.stimulus,
+        uploadedFiles,
+        mediaLocation(
+          location,
+          `${processedComp.name || comp.type}.stimulus`,
+          comp.stimulus,
         ),
       );
     }

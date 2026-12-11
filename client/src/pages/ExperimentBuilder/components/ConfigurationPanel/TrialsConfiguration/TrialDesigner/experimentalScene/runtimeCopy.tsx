@@ -10,6 +10,7 @@ import {
   resolveBoundMedia,
 } from "../../../../../utils/codegen/mediaFields";
 import type { MediaFolder } from "../../../../../utils/mapFileToUrl";
+import { resolveHtmlImages } from "../../../../../utils/htmlImageReferences";
 import { Survey } from "survey-react-ui";
 import {
   resolveSurveyDefinition,
@@ -63,7 +64,15 @@ function resolveComponentConfig(
     if (entry && typeof entry === "object" && entry.source === "none") return;
     const media = getComponentMediaField(component.type, key);
     if (!media) {
-      config[key] = resolvePreviewParam(entry, undefined);
+      config[key] =
+        component.type === "HtmlComponent" && key === "stimulus"
+          ? resolveHtmlImages(
+              readMediaBinding(entry, csvPreview?.row),
+              csvPreview?.uploadedFiles ?? [],
+              undefined,
+              (url) => resolveAsset(url, "img"),
+            )
+          : resolvePreviewParam(entry, undefined);
       return;
     }
     const value = readMediaBinding(entry, csvPreview?.row);
@@ -166,7 +175,8 @@ function renderPreviewSurveyComponent(
     config.survey_function(survey);
   }
   const widthModeOverridden = survey.widthMode !== initialWidthMode;
-  if (theme && typeof survey.applyTheme === "function") survey.applyTheme(theme);
+  if (theme && typeof survey.applyTheme === "function")
+    survey.applyTheme(theme);
   if (
     typeof config.validation_function === "function" &&
     typeof survey.onValidateQuestion?.add === "function"
@@ -258,7 +268,10 @@ export function renderRuntimeCopy(
             ? renderPreviewTextComponent(container, config, context)
             : component.type === "ButtonResponseComponent"
               ? renderPreviewButtonComponent(container, config, context, {
-                  choices: readMediaBinding(component.config?.choices, csvPreview?.row),
+                  choices: readMediaBinding(
+                    component.config?.choices,
+                    csvPreview?.row,
+                  ),
                   catalog: csvPreview?.uploadedFiles ?? [],
                   resolveAsset: (url) => resolveAsset(url, "img"),
                 })

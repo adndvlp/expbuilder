@@ -6,6 +6,10 @@ import {
   resolveBoundMedia,
 } from "../../../../utils/codegen/mediaFields";
 import type { UploadedFile } from "../../../../utils/codegen/types";
+import {
+  isHtmlParameterType,
+  resolveHtmlImages,
+} from "../../../../utils/htmlImageReferences";
 import { processDynamicComponents } from "./services/processDynamicComponents";
 import { resolveSurveyImageColumns } from "../utils/surveyImageLinks";
 
@@ -106,6 +110,12 @@ export default function MappedJson({
           undefined,
           fieldLocation,
           csvRow,
+        );
+      } else if (isHtmlParameterType(parameter.type)) {
+        result[outputKey(key)] = resolveHtmlImages(
+          value,
+          uploadedFiles,
+          fieldLocation,
         );
       } else {
         result[outputKey(key)] = value;

@@ -1,3 +1,5 @@
+import { stringifyScriptJson } from "../../../../../utils/codegen/scriptJson";
+
 export function toCamelCase(str: string): string {
   if (!str) return "";
   return str
@@ -80,7 +82,7 @@ export function stringifyWithFunctions(
     }
 
     // Default JSON stringify
-    return JSON.stringify(val);
+    return stringifyScriptJson(val) ?? "undefined";
   };
 
   return (

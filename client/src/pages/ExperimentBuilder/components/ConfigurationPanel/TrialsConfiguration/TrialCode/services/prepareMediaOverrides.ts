@@ -11,6 +11,11 @@ import type {
   PluginParameterDefinition,
   UploadedFile,
 } from "../../../../../utils/codegen/types";
+import {
+  isHtmlParameterType,
+  resolveHtmlImages,
+} from "../../../../../utils/htmlImageReferences";
+import { resolveSurveyImageColumns } from "../../utils/surveyImageLinks";
 
 type Options = {
   conditions?: ParamsOverrideCondition[];
@@ -51,11 +56,13 @@ export function prepareMediaOverrides({
         const parts = key.split("::");
         let field;
         let buttonChoices = false;
+        let html = false;
+        let survey = false;
         if (parts.length === 1) {
-          field = getPluginMediaField(
-            plugin,
-            parameters.find((parameter) => parameter.key === key),
-          );
+          const parameter = parameters.find((entry) => entry.key === key);
+          field = getPluginMediaField(plugin, parameter);
+          html = isHtmlParameterType(parameter?.type);
+          survey = key === "survey_json";
         } else if (parts.length === 3 && plugin === "plugin-dynamic") {
           const [group, name, property] = parts;
           const components = row[`${group}${suffix}`];
@@ -66,16 +73,35 @@ export function prepareMediaOverrides({
             buttonChoices =
               component.type === "ButtonResponseComponent" &&
               property === "choices";
+            html =
+              component.type === "HtmlComponent" && property === "stimulus";
+            survey =
+              component.type === "SurveyComponent" &&
+              property === "survey_json";
             field = getComponentMediaField(component.type, property);
           }
         }
-        if (!field && !buttonChoices) continue;
+        if (!field && !buttonChoices && !html && !survey) continue;
         const value = readMediaBinding(binding, csvRow);
         const fieldLocation = mediaLocation(
           location,
           `override ${key}`,
           binding,
         );
+        if (html || survey) {
+          const resolved = html
+            ? resolveHtmlImages(value, files, fieldLocation)
+            : resolveSurveyImageColumns(
+                value,
+                csvRow,
+                files,
+                undefined,
+                fieldLocation,
+                location?.row,
+              );
+          values.push([key, resolved ?? null]);
+          continue;
+        }
         if (buttonChoices) validateButtonImages(value, files, fieldLocation);
         const resolved = field
           ? resolveBoundMedia(value, files, field, fieldLocation)

@@ -8,6 +8,13 @@ import { makeGrapesHtmlPortable } from "./portableHtml";
 import { HTML_EDITOR_STYLE_MANAGER } from "./GrapesHtmlEditor/editorConfig";
 import { registerHtmlBlocks } from "./GrapesHtmlEditor/registerBlocks";
 import { applyRuntimeCanvasContext } from "./GrapesHtmlEditor/runtimeCanvas";
+import { createCanvasImageProjection } from "./GrapesHtmlEditor/canvasImages";
+import { useExperimentID } from "../../../../../hooks/useExperimentID";
+import { createHtmlImageResolver } from "../../../../../utils/htmlImageReferences";
+import { resolveMediaPreviewUrl } from "../../../../../utils/resolveMediaPreviewUrl";
+import type { UploadedFile } from "../../../../../utils/codegen/types";
+
+const EMPTY_FILES: UploadedFile[] = [];
 
 interface GrapesHtmlEditorProps {
   isOpen: boolean;
@@ -16,6 +23,7 @@ interface GrapesHtmlEditorProps {
   onChange: (html: string) => void;
   onAutoSave?: (html: string) => void;
   title?: string;
+  uploadedFiles?: readonly UploadedFile[];
 }
 
 const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
@@ -25,11 +33,26 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
   onChange,
   onAutoSave,
   title = "Visual HTML Editor (GrapesJS)",
+  uploadedFiles = EMPTY_FILES,
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const grapesInstance = useRef<any>(null);
   const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [saveIndicator, setSaveIndicator] = useState(false);
+  const experimentID = useExperimentID();
+  const resolveImage = useRef(createHtmlImageResolver([]));
+  const canvasImages = useRef<ReturnType<
+    typeof createCanvasImageProjection
+  > | null>(null);
+
+  useEffect(() => {
+    resolveImage.current = createHtmlImageResolver(
+      uploadedFiles,
+      undefined,
+      (url) => resolveMediaPreviewUrl(url, { experimentID }),
+    );
+    canvasImages.current?.refresh();
+  }, [experimentID, uploadedFiles]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -39,6 +62,8 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
       if (autoSaveTimeoutRef.current) {
         clearTimeout(autoSaveTimeoutRef.current);
       }
+      canvasImages.current?.dispose();
+      canvasImages.current = null;
       grapesInstance.current.destroy();
       grapesInstance.current = null;
     };
@@ -80,9 +105,19 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
       styleManager: HTML_EDITOR_STYLE_MANAGER,
     });
 
-    const applyCanvasContext = () =>
-      applyRuntimeCanvasContext(grapesInstance.current);
+    const editor = grapesInstance.current;
+    const projection = createCanvasImageProjection((value, field) =>
+      resolveImage.current(value, field),
+    );
+    canvasImages.current = projection;
+    const projectCanvas = () =>
+      projection.setDocument(editor.Canvas.getDocument?.());
+    const applyCanvasContext = () => {
+      applyRuntimeCanvasContext(editor);
+      projectCanvas();
+    };
     grapesInstance.current.on("load", applyCanvasContext);
+    grapesInstance.current.on("canvas:frame:load:body", projectCanvas);
     applyCanvasContext();
     registerHtmlBlocks(grapesInstance.current.BlockManager);
 
