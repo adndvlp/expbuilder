@@ -176,4 +176,19 @@ describe("SurveyBuilder shell", () => {
     fireEvent.click(screen.getByText("Cancel"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("preserves the open survey when an earlier value is echoed by persistence", () => {
+    const props = { onClose: vi.fn(), onChange: vi.fn() };
+    const { rerender } = render(
+      <SurveyBuilder {...props} isOpen value={{ title: "Original survey" }} />,
+    );
+    fireEvent.click(screen.getByText("Change survey"));
+    rerender(<SurveyBuilder {...props} isOpen value={{ title: "Earlier save" }} />);
+
+    expect(screen.getByTestId("survey-preview")).toHaveTextContent("Changed survey");
+    fireEvent.click(screen.getByText("Save Survey"));
+    expect(props.onChange).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Changed survey",
+    }));
+  });
 });

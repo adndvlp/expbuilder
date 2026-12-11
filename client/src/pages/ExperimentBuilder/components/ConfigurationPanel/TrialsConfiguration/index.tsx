@@ -151,7 +151,7 @@ function TrialsConfig({ pluginName, uploadedFiles = EMPTY_FILES }: Props) {
             delete rest[key];
             return rest;
           })();
-    await saveField("columnMapping", updatedMapping);
+    return saveField("columnMapping", updatedMapping);
   };
 
   // Guardar extensions (recibe valores como parámetros para evitar closures)
@@ -230,6 +230,7 @@ function TrialsConfig({ pluginName, uploadedFiles = EMPTY_FILES }: Props) {
         {isDynamicPlugin ? (
           <div className="mb-4">
             <TabContent
+              key={selectedTrial?.id}
               pluginName={pluginName}
               parameters={parameters}
               columnMapping={columnMapping}
@@ -245,6 +246,7 @@ function TrialsConfig({ pluginName, uploadedFiles = EMPTY_FILES }: Props) {
           </div>
         ) : (
           <ParameterMapper
+            key={selectedTrial?.id}
             pluginName={pluginName}
             parameters={parameters}
             columnMapping={columnMapping}

@@ -61,6 +61,7 @@ export async function checkComponentCodeEditor(
   await frame.locator("body").press("ControlOrMeta+Shift+z");
   await expect(pasted).toHaveCSS("color", "rgb(78, 90, 12)");
   await expect(pasted).toHaveCSS("padding-left", "12px");
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Save HTML", exact: true }).click();
 }
 

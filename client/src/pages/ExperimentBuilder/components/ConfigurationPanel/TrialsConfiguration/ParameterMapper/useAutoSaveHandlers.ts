@@ -1,19 +1,22 @@
 import React from "react";
 import { ColumnMappingEntry, Parameter } from ".";
+import type { ParameterMapperProps } from "./types";
 
 type Props = {
   parameters: Parameter[];
   setColumnMapping: React.Dispatch<
     React.SetStateAction<Record<string, ColumnMappingEntry>>
   >;
-  onSave?: ((key: string, value: any) => void) | undefined;
+  onSave?: ParameterMapperProps["onSave"];
   currentHtmlKey: string;
+  htmlParameterValue: unknown;
   currentButtonKey: string;
   currentSurveyKey: string;
 };
 
 export default function useAutoSaveHandlers({
   currentHtmlKey,
+  htmlParameterValue,
   parameters,
   setColumnMapping,
   currentButtonKey,
@@ -24,9 +27,12 @@ export default function useAutoSaveHandlers({
     if (currentHtmlKey) {
       const param = parameters.find((p) => p.key === currentHtmlKey);
       const isHtmlArray = param?.type === "html_string_array";
+      const otherItems = Array.isArray(htmlParameterValue)
+        ? htmlParameterValue.slice(1)
+        : [];
       const newValue = {
         source: "typed" as const,
-        value: isHtmlArray ? [htmlValue] : htmlValue,
+        value: isHtmlArray ? [htmlValue, ...otherItems] : htmlValue,
       };
 
       setColumnMapping((prev) => ({
@@ -34,10 +40,7 @@ export default function useAutoSaveHandlers({
         [currentHtmlKey]: newValue,
       }));
 
-      // Autoguardar después de cambiar HTML
-      if (onSave) {
-        setTimeout(() => onSave(currentHtmlKey, newValue), 100);
-      }
+      return onSave?.(currentHtmlKey, newValue);
     }
   };
 
@@ -106,10 +109,7 @@ export default function useAutoSaveHandlers({
         [currentSurveyKey]: newValue,
       }));
 
-      // Autoguardar después de cambiar survey
-      if (onSave) {
-        setTimeout(() => onSave(currentSurveyKey, newValue), 100);
-      }
+      onSave?.(currentSurveyKey, newValue);
     }
   };
 

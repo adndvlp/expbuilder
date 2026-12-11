@@ -65,15 +65,9 @@ describe("Survey Builder ratings and content fields", () => {
       />,
     );
 
-    fireEvent.change(
-      screen.getByPlaceholderText("<p>Your HTML content...</p>"),
-      {
-        target: { value: "<p>Typed HTML</p>" },
-      },
-    );
-    expect(screen.getByTestId("question-json")).toHaveTextContent(
-      "<p>Typed HTML</p>",
-    );
+    const source = screen.getByRole("textbox", { name: "HTML Content" });
+    expect(source).toHaveAttribute("readonly");
+    expect(source).toHaveValue("<p>Existing</p>");
 
     fireEvent.click(screen.getByText("Visual Editor"));
     expect(

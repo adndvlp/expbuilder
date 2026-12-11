@@ -67,7 +67,13 @@ const textQuestions = (count: number, required = false) =>
   }));
 
 const scenarioSurveys: Record<string, Record<string, unknown>> = {
-  "html-images": htmlImageSurvey,
+  "html-images": {
+    locale: "es",
+    elements: htmlImageSurvey.elements.map((element) => ({
+      ...element,
+      html: { default: "<p>Default illustration</p>", es: element.html },
+    })),
+  },
   overflow: surveyOverflowFixture(true),
   "overflow-no-fit": surveyOverflowFixture(false),
   v3: {

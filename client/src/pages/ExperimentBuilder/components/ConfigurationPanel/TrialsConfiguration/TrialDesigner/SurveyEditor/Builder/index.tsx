@@ -27,6 +27,8 @@ const CustomSurveyEditor: React.FC<CustomSurveyEditorProps> = ({
     () => collectSurveyQuestions(surveyJson) as unknown as Question[],
     [surveyJson],
   );
+  const surveyLocale =
+    typeof surveyJson.locale === "string" ? surveyJson.locale : undefined;
 
   const { addQuestion, updateQuestion, deleteQuestion, moveQuestion } =
     useQuestionActions({ questions, onChange, surveyJson });
@@ -200,6 +202,7 @@ const CustomSurveyEditor: React.FC<CustomSurveyEditorProps> = ({
                 canMoveDown={index < questions.length - 1}
                 uploadedFiles={uploadedFiles}
                 csvColumns={csvColumns}
+                surveyLocale={surveyLocale}
               />
             ))}
           </div>

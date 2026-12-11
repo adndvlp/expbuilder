@@ -1,6 +1,6 @@
 # SDD de edición de HTML y CSS en HTML Builder
 
-**Estado** · Puntos 1 y 2 implementados y verificados en `bug-fix`, sobre la base `0869b44`. Los puntos 3 y 4 describen la integración completa del guardado y su validación.
+**Estado** · Puntos 1 a 3 implementados y verificados en `bug-fix`. Queda pendiente la matriz completa de verificación del punto 4.
 
 ## Objetivo
 
@@ -47,9 +47,15 @@ Pasaron 91 pruebas dirigidas del cliente y tres escenarios de Chromium. La prueb
 
 ## 3. Integrar el guardado del componente HTML y de Survey
 
-Usar la misma serialización en el botón **Save HTML** y en el autoguardado vigente. Se puede autoguardar a partir de una aplicación válida en el parámetro del ensayo, después de completar todo el cambio de lienzo. Un borrador abierto, cancelado o inválido produce cero escrituras. Al cerrar el editor, cancelar temporizadores pendientes del fragmento para que una escritura retrasada no se aplique al siguiente campo abierto. Guardar manualmente y autoguardar la misma edición deben dejar el mismo valor final. [Editor y guardado actual](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/GrapesEditors/GrapesHtmlEditor.tsx#L73) · [Parámetros del ensayo](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/ParameterMapper/index.tsx#L207)
+Usar la misma serialización en el botón **Save HTML** y en el autoguardado vigente. Se puede autoguardar a partir de una aplicación válida en el parámetro del ensayo, después de completar todo el cambio de lienzo. Un borrador abierto, cancelado o inválido produce cero escrituras. Al cerrar el editor, cancelar temporizadores pendientes del fragmento para que una escritura retrasada no se aplique al siguiente campo abierto. Guardar manualmente y autoguardar la misma edición deben dejar el mismo valor final. [Serialización del lienzo](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/GrapesEditors/GrapesHtmlEditor/saveCanvas.ts) · [Parámetros del ensayo](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/ParameterMapper/index.tsx#L209)
 
-En Survey, **Save HTML** confirma el contenido en la pregunta. La encuesta conserva su flujo de guardado actual y su previsualización lee ese valor. Editar una pregunta o variante aplica el cambio solo a la variante elegida. El textarea existente puede seguir mostrando la fuente para consulta y abrir el mismo modo HTML/CSS. El cambio abarca los campos que ya usan `GrapesHtmlEditor` y conserva la forma del valor de cada campo. [Editor de preguntas](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Builder/QuestionEditor/index.tsx#L272)
+En Survey, **Save HTML** confirma el contenido en la pregunta. La encuesta conserva su flujo de guardado actual y su previsualización lee ese valor. Editar una pregunta o variante aplica el cambio solo a la variante elegida. El textarea existente puede seguir mostrando la fuente para consulta y abrir el mismo modo HTML/CSS. El cambio abarca los campos que ya usan `GrapesHtmlEditor` y conserva la forma del valor de cada campo. [Editor de la fuente y el idioma](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Builder/QuestionEditor/HtmlSettings.tsx)
+
+**Save HTML** espera el resultado de un autoguardado en curso. Si ya se guardó el mismo valor, cierra el editor. Si falló, vuelve a intentar el guardado. Editar un campo HTML de tipo arreglo actualiza su primer elemento y conserva el resto. En preguntas con HTML localizado, el selector muestra las variantes existentes y selecciona inicialmente el idioma de la encuesta cuando está disponible. [Pruebas de persistencia](../client/src/__tests__/components/htmlParameterPersistence.test.tsx)
+
+### Verificación del punto 3
+
+Pasaron 128 pruebas dirigidas del cliente y tres escenarios en Chromium 159 con un worker. Los casos comprueban que cerrar el editor cancela el guardado pendiente, que **Save HTML** evita un guardado duplicado y que puede reintentar un autoguardado fallido. En el navegador se comprobó el autoguardado del componente HTML y el CSS aplicado a la variante española en el lienzo y en la vista previa de Survey. El valor guardado conserva la variante predeterminada y la referencia original de la imagen. [Escenario de navegador](../client/runtime-e2e/scenarios/html-image-runtime.spec.ts)
 
 ## 4. Verificar el recorrido completo
 

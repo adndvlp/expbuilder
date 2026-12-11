@@ -21,7 +21,7 @@ type InstructionsConfigProps = {
     React.SetStateAction<Record<string, ColumnMappingEntry>>
   >;
   csvColumns: string[];
-  onSave?: (key: string, value: unknown) => Promise<void>;
+  onSave?: (key: string, value: unknown) => void;
 };
 
 const InstructionsConfig: React.FC<InstructionsConfigProps> = ({

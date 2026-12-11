@@ -89,6 +89,7 @@ function Webgazer({ webgazerPlugins }: Props) {
     if (success) {
       showSaveIndicator(fieldName);
     }
+    return success;
   };
 
   // Guardar el código generado (se llama después de cada cambio)
@@ -116,8 +117,9 @@ function Webgazer({ webgazerPlugins }: Props) {
             return rest;
           })();
 
-    await saveField("columnMapping", updatedMapping);
+    const success = await saveField("columnMapping", updatedMapping);
     await saveTrialCode();
+    return success;
   };
 
   // Guardar Instructions (complejo porque depende de múltiples fases)
@@ -226,6 +228,7 @@ function Webgazer({ webgazerPlugins }: Props) {
               <>
                 {/* Parameter section */}
                 <ParameterMapper
+                  key={selectedTrial?.id}
                   pluginName={phase.pluginName}
                   parameters={phase.fieldGroups.parameters}
                   columnMapping={phase.columnMapping}

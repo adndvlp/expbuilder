@@ -1,17 +1,37 @@
-import { Dispatch, SetStateAction } from "react";
+import { useId, useState } from "react";
 import { BiEdit } from "react-icons/bi";
-import { Question } from "../types";
+import GrapesHtmlEditor from "../../../GrapesEditors/GrapesHtmlEditor";
+import type { Question, UploadedFile } from "../types";
 
 type Props = {
-  question: Question;
+  html: Question["html"];
+  surveyLocale?: string;
   onUpdate: (updates: Partial<Question>) => void;
-  setIsHtmlEditorOpen: Dispatch<SetStateAction<boolean>>;
+  uploadedFiles?: UploadedFile[];
 };
 
-function HtmlSettings({ question, onUpdate, setIsHtmlEditorOpen }: Props) {
+function HtmlSettings({ html, surveyLocale, onUpdate, uploadedFiles }: Props) {
+  const sourceId = useId();
+  const [selectedLocale, setSelectedLocale] = useState<string>();
+  const [editingLocale, setEditingLocale] = useState<string>();
+  const variants = html && typeof html === "object" ? html : undefined;
+  const locales = [
+    "default",
+    ...Object.keys(variants ?? {}).filter(
+      (locale) => locale !== "default" && typeof variants?.[locale] === "string",
+    ),
+  ];
+  const locale =
+    [selectedLocale, surveyLocale, surveyLocale?.split("-")[0]].find(
+      (candidate) => candidate !== undefined && locales.includes(candidate),
+    ) ?? "default";
+  const readSource = (key: string) =>
+    typeof html === "string" ? html : (variants?.[key] ?? "");
+
   return (
     <div style={{ marginBottom: "12px" }}>
       <label
+        htmlFor={sourceId}
         style={{
           display: "block",
           marginBottom: "6px",
@@ -22,10 +42,25 @@ function HtmlSettings({ question, onUpdate, setIsHtmlEditorOpen }: Props) {
       >
         HTML Content
       </label>
+      {locales.length > 1 && (
+        <label>
+          HTML language{" "}
+          <select
+            value={locale}
+            onChange={(event) => setSelectedLocale(event.target.value)}
+          >
+            {locales.map((key) => (
+              <option key={key} value={key}>
+                {key === "default" ? "Default" : key}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div style={{ display: "flex", gap: "8px", alignItems: "start" }}>
         <textarea
-          value={question.html || ""}
-          onChange={(e) => onUpdate({ html: e.target.value })}
+          id={sourceId}
+          value={readSource(locale)}
           placeholder="<p>Your HTML content...</p>"
           rows={4}
           style={{
@@ -43,7 +78,7 @@ function HtmlSettings({ question, onUpdate, setIsHtmlEditorOpen }: Props) {
         />
         <button
           type="button"
-          onClick={() => setIsHtmlEditorOpen(true)}
+          onClick={() => setEditingLocale(locale)}
           style={{
             padding: "8px 16px",
             background:
@@ -64,6 +99,20 @@ function HtmlSettings({ question, onUpdate, setIsHtmlEditorOpen }: Props) {
           Visual Editor
         </button>
       </div>
+      {editingLocale !== undefined && (
+        <GrapesHtmlEditor
+          isOpen
+          value={readSource(editingLocale)}
+          onClose={() => setEditingLocale(undefined)}
+          onChange={(source) =>
+            onUpdate({
+              html: variants ? { ...variants, [editingLocale]: source } : source,
+            })
+          }
+          title="Design HTML Content"
+          uploadedFiles={uploadedFiles}
+        />
+      )}
     </div>
   );
 }

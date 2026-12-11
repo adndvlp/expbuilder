@@ -15,7 +15,7 @@ type Props = {
   uploadedFiles: UploadedFile[];
   saveIndicator: boolean;
   savingField: string | null;
-  saveColumnMapping: (key: string, value: any) => Promise<void>;
+  saveColumnMapping: (key: string, value: any) => Promise<boolean | void>;
   setColumnMapping: Dispatch<SetStateAction<ColumnMapping>>;
   saveField: (fieldName: string, value: any) => Promise<boolean>;
 };

@@ -91,12 +91,14 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
     closeSurveyModal,
   } = useParameterModals();
 
+  const htmlParameterValue = columnMapping[currentHtmlKey]?.value;
   const { handleHtmlChange, handleButtonHtmlChange, handleSurveyChange } =
     useAutoSaveHandlers({
       parameters,
       setColumnMapping,
       currentButtonKey,
       currentHtmlKey,
+      htmlParameterValue,
       currentSurveyKey,
       onSave,
     });
@@ -205,13 +207,14 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
 
       {/* HTML Modal */}
       <GrapesHtmlEditor
+        key={currentHtmlKey}
         isOpen={isHtmlModalOpen}
         uploadedFiles={uploadedFiles}
         onClose={closeHtmlModal}
         title={`Edit HTML Content - ${parameters.find((p) => p.key === currentHtmlKey)?.label || ""}`}
         value={(() => {
           const param = parameters.find((p) => p.key === currentHtmlKey);
-          const currentValue = columnMapping[currentHtmlKey]?.value;
+          const currentValue = htmlParameterValue;
           if (param?.type === "html_string_array") {
             return Array.isArray(currentValue) &&
               currentValue.length > 0 &&
@@ -222,7 +225,7 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
           return typeof currentValue === "string" ? currentValue : "";
         })()}
         onChange={handleHtmlChange}
-        onAutoSave={handleHtmlChange}
+        autoSave
       />
 
       {/* Button HTML Modal */}

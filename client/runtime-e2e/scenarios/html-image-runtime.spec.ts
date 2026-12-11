@@ -266,6 +266,7 @@ test("[RUNTIME-HTML-IMAGE-EDITOR] displays the image in the Survey editor and Gr
       .locator("..");
     await expectImage(livePreview, "Survey illustration", firstPath);
     await editor.getByText("Illustration", { exact: true }).click();
+    await expect(editor.getByLabel("HTML language")).toHaveValue("es");
     const openCanvas = editor.getByRole("button", { name: "Visual Editor" });
     await openCanvas.click();
     const picture = frame.getByAltText("Survey illustration");
@@ -278,22 +279,21 @@ test("[RUNTIME-HTML-IMAGE-EDITOR] displays the image in the Survey editor and Gr
       .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
     await page.getByRole("button", { name: "Save HTML", exact: true }).click();
-    await expect(editor.locator("textarea[readonly]")).toHaveValue(
-      /src="face-a.png"/,
-    );
+    await expect(editor.getByLabel("HTML Content")).toHaveValue(/src="face-a.png"/);
+    await expect(livePreview.getByAltText("Survey illustration")).toHaveCSS("opacity", "0.5");
     await openCanvas.click();
     await expect
       .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
     await page.getByRole("button", { name: "Save HTML", exact: true }).click();
     await page.getByRole("button", { name: "Save Survey" }).click();
+    const editedSource = /opacity:\s*\.5[^<]*<\/style><img src="face-a\.png"/;
     await expect
-      .poll(
-        () =>
-          saved?.response_components?.value?.[0]?.survey_json?.value
-            ?.elements?.[0]?.html,
-      )
-      .toMatch(/opacity:\s*\.5[^<]*<\/style><img src="face-a\.png"/);
+      .poll(() => saved?.response_components?.value?.[0]?.survey_json?.value?.elements?.[0]?.html)
+      .toEqual({
+        default: "<p>Default illustration</p>",
+        es: expect.stringMatching(editedSource),
+      });
   } finally {
     await vite.close();
   }

@@ -88,6 +88,42 @@ describe("Survey Builder structure and question orchestration", () => {
     ).toBeInTheDocument();
   });
 
+  it("updates the chosen HTML language on one question in a paged survey", () => {
+    const question = {
+      type: "html",
+      name: "example",
+      title: "HTML example",
+      html: { default: "<p>Default</p>", es: "<p>Español</p>" },
+    };
+    const sibling = { type: "html", name: "other", html: "<p>Other</p>" };
+    const onChange = vi.fn();
+    render(
+      <SurveyHarness
+        initial={{ locale: "es-MX", pages: [{ elements: [question, sibling] }] }}
+        onChange={onChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("HTML example"));
+    const language = screen.getByRole("combobox", { name: "HTML language" });
+    expect(language).toHaveValue("es");
+    fireEvent.change(language, { target: { value: "default" } });
+    expect(screen.getByRole("textbox", { name: "HTML Content" })).toHaveValue(question.html.default);
+    fireEvent.click(screen.getByText("Visual Editor"));
+    fireEvent.click(screen.getByText("Close visual HTML"));
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("Visual Editor"));
+    fireEvent.click(screen.getByText("Apply visual HTML"));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({
+      locale: "es-MX",
+      pages: [{ elements: [
+        { ...question, html: { ...question.html, default: "<section>Visual HTML</section>" } },
+        sibling,
+      ] }],
+    });
+  });
+
   it("toggles, moves and deletes questions through CustomSurveyEditor", () => {
     render(
       <SurveyHarness

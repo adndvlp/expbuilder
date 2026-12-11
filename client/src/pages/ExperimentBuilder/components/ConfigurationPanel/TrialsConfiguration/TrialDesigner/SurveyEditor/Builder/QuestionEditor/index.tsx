@@ -1,7 +1,5 @@
 import { FiChevronDown, FiChevronUp } from "react-icons/fi";
-import GrapesHtmlEditor from "../../../GrapesEditors/GrapesHtmlEditor";
 import type { ChoiceField, Question, UploadedFile } from "../types";
-import { useState } from "react";
 import Choices from "./Choices";
 import RatingScale from "./RatingScale";
 import ActionButtons from "./ActionButtons";
@@ -44,6 +42,7 @@ type QuestionEditorProps = {
   canMoveDown: boolean;
   uploadedFiles?: UploadedFile[];
   csvColumns?: string[];
+  surveyLocale?: string;
 };
 
 function QuestionEditor({
@@ -64,8 +63,8 @@ function QuestionEditor({
   canMoveDown,
   uploadedFiles = [],
   csvColumns = [],
+  surveyLocale,
 }: QuestionEditorProps) {
-  const [isHtmlEditorOpen, setIsHtmlEditorOpen] = useState(false);
   const needsChoices = [
     "radiogroup",
     "checkbox",
@@ -174,9 +173,11 @@ function QuestionEditor({
           {/* HTML Settings */}
           {isHtml && (
             <HtmlSettings
-              question={question}
+              key={question.name}
+              html={question.html}
+              surveyLocale={surveyLocale}
               onUpdate={onUpdate}
-              setIsHtmlEditorOpen={setIsHtmlEditorOpen}
+              uploadedFiles={uploadedFiles}
             />
           )}
 
@@ -268,15 +269,6 @@ function QuestionEditor({
         </div>
       )}
 
-      {/* GrapesJS HTML Editor Modal */}
-      <GrapesHtmlEditor
-        isOpen={isHtmlEditorOpen}
-        uploadedFiles={uploadedFiles}
-        onClose={() => setIsHtmlEditorOpen(false)}
-        value={question.html || ""}
-        onChange={(html) => onUpdate({ html })}
-        title="Design HTML Content"
-      />
     </div>
   );
 }

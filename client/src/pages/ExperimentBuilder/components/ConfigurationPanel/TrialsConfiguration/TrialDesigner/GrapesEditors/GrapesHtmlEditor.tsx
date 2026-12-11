@@ -1,11 +1,10 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
-import juice from "juice";
+import { useLayoutEffect } from "react";
 import grapesjs from "grapesjs";
 import "grapesjs/dist/css/grapes.min.css";
 import "./grapesjs-theme.css";
 import "./GrapesHtmlEditor/htmlEditor.css";
 import Modal from "../../ParameterMapper/Modal";
-import { makeGrapesHtmlPortable } from "./portableHtml";
 import { HTML_EDITOR_STYLE_MANAGER } from "./GrapesHtmlEditor/editorConfig";
 import { registerHtmlBlocks } from "./GrapesHtmlEditor/registerBlocks";
 import { applyRuntimeCanvasContext } from "./GrapesHtmlEditor/runtimeCanvas";
@@ -16,7 +15,6 @@ import { resolveMediaPreviewUrl } from "../../../../../utils/resolveMediaPreview
 import type { UploadedFile } from "../../../../../utils/codegen/types";
 import {
   readHtmlBuilderFragment,
-  writeHtmlBuilderFragment,
   type HtmlBuilderSource,
 } from "../../../../../utils/htmlBuilderFragment/format";
 
@@ -29,17 +27,17 @@ import {
   trackCode,
   type CodeMode,
 } from "./GrapesHtmlEditor/codeTransaction";
+import { saveCanvas, type HtmlSaveSession, type SaveHtml } from "./GrapesHtmlEditor/saveCanvas";
 
-const EMPTY_FILES: UploadedFile[] = [];
 const CodePanel = lazy(() => import("./GrapesHtmlEditor/CodePanel"));
+const EMPTY_FILES: UploadedFile[] = [];
 const emptySource: HtmlBuilderSource = { html: "", css: "" };
-
 interface GrapesHtmlEditorProps {
   isOpen: boolean;
   onClose: () => void;
   value?: string;
-  onChange: (html: string) => void;
-  onAutoSave?: (html: string) => void;
+  onChange: SaveHtml;
+  autoSave?: boolean;
   title?: string;
   uploadedFiles?: readonly UploadedFile[];
 }
@@ -49,28 +47,38 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
   onClose,
   value = "",
   onChange,
-  onAutoSave,
+  autoSave = false,
   title = "Visual HTML Editor (GrapesJS)",
   uploadedFiles = EMPTY_FILES,
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const codeButton = useRef<HTMLButtonElement>(null);
   const grapesInstance = useRef<ReturnType<typeof grapesjs.init> | null>(null);
-  const opened = useRef<{
-    value: string;
-    source: ReturnType<typeof canvasSource>;
-    lastSaved: string;
-  } | null>(null);
-  const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const opened = useRef<HtmlSaveSession | null>(null);
+  const autoSaveTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const saveIndicatorTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const saveOptions = useRef({ autoSave, onChange });
   const [saveIndicator, setSaveIndicator] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [codeSource, setCodeSource] = useState<HtmlBuilderSource>();
   const experimentID = useExperimentID();
   const resolveImage = useRef(createHtmlImageResolver([]));
   const canvasImages = useRef<ReturnType<
     typeof createCanvasImageProjection
   > | null>(null);
+
+  useLayoutEffect(() => {
+    saveOptions.current = { autoSave, onChange };
+  }, [autoSave, onChange]);
+
+  useLayoutEffect(
+    () => () => {
+      opened.current = null;
+      cancelAutoSave();
+    },
+    [isOpen],
+  );
 
   useEffect(() => {
     resolveImage.current = createHtmlImageResolver(
@@ -85,58 +93,51 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
     if (!isOpen) return;
     setSaveError(null);
     setSaveIndicator(false);
+    setSaving(false);
     setCodeSource(undefined);
     try {
       initGrapes();
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : String(error));
     }
-    // Cleanup on close
     return () => {
-      if (autoSaveTimeoutRef.current) {
-        clearTimeout(autoSaveTimeoutRef.current);
-      }
       if (saveIndicatorTimeoutRef.current)
         clearTimeout(saveIndicatorTimeoutRef.current);
       canvasImages.current?.dispose();
       canvasImages.current = null;
-      grapesInstance.current?.destroy();
+      const editor = grapesInstance.current;
       grapesInstance.current = null;
-      opened.current = null;
+      editor?.destroy();
     };
     // eslint-disable-next-line
   }, [isOpen]);
 
-  const getProcessedHtml = () => {
+  function cancelAutoSave() {
+    clearTimeout(autoSaveTimeoutRef.current);
+    autoSaveTimeoutRef.current = undefined;
+  }
+
+  const save = async (session: HtmlSaveSession) => {
+    while (session.pending && opened.current === session) {
+      // A requested save can retry a previous failed autosave.
+      await session.pending.catch(() => {});
+    }
     const editor = grapesInstance.current;
-    const session = opened.current;
-    if (!editor || !session) return undefined;
-    const accepted = getAcceptedCode(editor);
-    if (accepted) return writeHtmlBuilderFragment(readCode(editor, accepted));
-    const source = canvasSource(editor, false);
-    if (
-      source.html === session.source.html &&
-      source.css === session.source.css
-    )
-      return session.value;
-    return makeGrapesHtmlPortable(juice.inlineContent(source.html, source.css));
+    if (!editor || opened.current !== session) return false;
+    return saveCanvas(editor, session, saveOptions.current.onChange);
   };
 
   const triggerAutoSave = () => {
-    if (!onAutoSave) return;
-    if (autoSaveTimeoutRef.current) {
-      clearTimeout(autoSaveTimeoutRef.current);
-    }
-
-    autoSaveTimeoutRef.current = setTimeout(() => {
+    if (!opened.current || !saveOptions.current.autoSave) return;
+    cancelAutoSave();
+    autoSaveTimeoutRef.current = setTimeout(async () => {
+      autoSaveTimeoutRef.current = undefined;
       const session = opened.current;
       if (!session) return;
       try {
-        const html = getProcessedHtml();
+        const changed = await save(session);
+        if (opened.current !== session || !changed) return;
         setSaveError(null);
-        if (html === undefined || html === session.lastSaved) return;
-        onAutoSave(html);
-        session.lastSaved = html;
         setSaveIndicator(true);
         if (saveIndicatorTimeoutRef.current)
           clearTimeout(saveIndicatorTimeoutRef.current);
@@ -145,7 +146,8 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
           1500,
         );
       } catch (error) {
-        setSaveError(error instanceof Error ? error.message : String(error));
+        if (opened.current === session)
+          setSaveError(error instanceof Error ? error.message : String(error));
       }
     }, 1000); // Debounce 1s to avoid heavy processing too often
   };
@@ -188,20 +190,29 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
     applyCanvasContext();
     registerHtmlBlocks(grapesInstance.current.BlockManager);
 
-    // Hook events for autosave
-    grapesInstance.current.on("update", triggerAutoSave);
+    editor.on("update", () => {
+      if (grapesInstance.current === editor) triggerAutoSave();
+    });
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    const session = opened.current;
+    if (!session || saving) return;
+    cancelAutoSave();
+    setSaving(true);
     try {
-      const html = getProcessedHtml();
-      if (html === undefined) return;
-      const session = opened.current;
-      if (html !== session?.value || html !== session.lastSaved) onChange(html);
-      onClose();
+      await save(session);
+      if (opened.current === session) closeEditor();
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : String(error));
+      if (opened.current === session)
+        setSaveError(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (opened.current === session) setSaving(false);
     }
+  };
+  const closeEditor = () => {
+    cancelAutoSave();
+    onClose();
   };
 
   const emptyCanvas = (editor: ReturnType<typeof grapesjs.init>) => {
@@ -212,7 +223,6 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
       current.html === session.source.html && current.css === session.source.css
     );
   };
-
   const openCode = () => {
     const editor = grapesInstance.current;
     if (editor)
@@ -234,12 +244,12 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={codeSource ? closeCode : onClose}
+      onClose={codeSource ? closeCode : closeEditor}
       title={title}
       suppressDesignerShortcuts
     >
       <div className="expbuilder-html-editor">
-        <div className="expbuilder-html-editor__visual" inert={!!codeSource}>
+        <div className="expbuilder-html-editor__visual" inert={!!codeSource || saving}>
           {saveIndicator && (
             <div className="expbuilder-html-editor__saved" role="status">
               Saved
@@ -283,5 +293,4 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
     </Modal>
   );
 };
-
 export default GrapesHtmlEditor;

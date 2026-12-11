@@ -35,5 +35,5 @@ export type Question = {
   imageFit?: "none" | "contain" | "cover" | "fill";
   contentMode?: "auto" | "image" | "video" | "youtube";
   // HTML type properties
-  html?: string;
+  html?: string | Record<string, string>;
 };

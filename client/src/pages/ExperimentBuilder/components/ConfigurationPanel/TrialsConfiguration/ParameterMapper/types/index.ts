@@ -30,5 +30,5 @@ export type ParameterMapperProps = {
     componentId: string,
     config: Record<string, any>,
   ) => void;
-  onSave?: (key: string, value: any) => void;
+  onSave?: (key: string, value: any) => void | Promise<boolean | void>;
 };

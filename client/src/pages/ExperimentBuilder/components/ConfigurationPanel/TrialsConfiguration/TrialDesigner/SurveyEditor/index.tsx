@@ -1,5 +1,5 @@
 // Custom Survey Builder - Editor visual con preview en tiempo real
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import Modal from "../../ParameterMapper/Modal";
 import CustomSurveyEditor from "./Builder";
 import SurveyPreview from "./Preview";
@@ -45,27 +45,25 @@ const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
     };
   }, []);
 
-  useEffect(() => {
-    if (isOpen) {
-      // Parse initial value
-      let initialJson: Record<string, unknown>;
-      if (typeof value === "string") {
-        try {
-          initialJson = value.trim()
-            ? JSON.parse(value)
-            : { title: "My Survey", elements: [] };
-        } catch {
-          initialJson = { title: "My Survey", elements: [] };
-        }
-      } else {
-        initialJson =
-          Object.keys(value).length > 0
-            ? (value as Record<string, unknown>)
-            : { title: "My Survey", elements: [] };
+  const loadSurvey = useEffectEvent(() => {
+    const empty = { title: "My Survey", elements: [] };
+    let initialJson: Record<string, unknown>;
+    if (typeof value === "string") {
+      try {
+        initialJson = value.trim() ? JSON.parse(value) : empty;
+      } catch {
+        initialJson = empty;
       }
-      setSurveyJson(initialJson);
+    } else {
+      initialJson = Object.keys(value).length > 0 ? value : empty;
     }
-  }, [isOpen, value]);
+    setSurveyJson(initialJson);
+  });
+
+  useEffect(() => {
+    // Keep the open draft if a previous autosave updates the parent value.
+    if (isOpen) loadSurvey();
+  }, [isOpen]);
 
   const handleSave = () => {
     if (autoSaveTimeoutRef.current) clearTimeout(autoSaveTimeoutRef.current);

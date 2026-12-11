@@ -8,7 +8,7 @@ import {
 } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/format";
 import { createEditorMock, mockNextEditor } from "./grapesEditors/testHarness";
 
-it("reopens a marked document without saving it and retains the stylesheet after edits", () => {
+it("reopens a marked document without saving it and retains the stylesheet after edits", async () => {
   vi.useFakeTimers();
   try {
     const source = {
@@ -20,13 +20,12 @@ it("reopens a marked document without saving it and retains the stylesheet after
     editor.getHtml.mockReturnValue(`<body>${source.html}</body>`);
     editor.getCss.mockReturnValue(source.css);
     mockNextEditor(editor);
-    const onAutoSave = vi.fn();
     const onChange = vi.fn();
     render(
       <GrapesHtmlEditor
         isOpen
         value={saved}
-        onAutoSave={onAutoSave}
+        autoSave
         onChange={onChange}
         onClose={vi.fn()}
       />,
@@ -35,17 +34,20 @@ it("reopens a marked document without saving it and retains the stylesheet after
       expect.objectContaining({ components: source.html }),
     );
     expect(editor.addStyle).toHaveBeenCalledWith(source.css);
-    act(() => {
+    await act(async () => {
       editor.handlers.update();
       vi.advanceTimersByTime(1000);
     });
-    expect(onAutoSave).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
     editor.getHtml.mockReturnValue('<body><p class="card">Edited</p></body>');
-    fireEvent.click(screen.getByRole("button", { name: "Save HTML" }));
+    act(() => editor.handlers.update());
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save HTML" })));
     expect(readHtmlBuilderFragment(onChange.mock.calls[0][0])).toEqual({
       ...source,
       html: '<p class="card">Edited</p>',
     });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onChange).toHaveBeenCalledTimes(1);
   } finally {
     vi.useRealTimers();
   }

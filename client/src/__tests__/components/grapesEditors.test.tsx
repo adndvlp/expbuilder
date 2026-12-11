@@ -52,10 +52,9 @@ describe("Grapes editors", () => {
     expect(screen.queryByText("Save HTML")).not.toBeInTheDocument();
   });
 
-  it("initializes the HTML editor, autosaves updates, saves processed HTML and destroys on unmount", () => {
+  it("initializes the HTML editor, saves processed HTML once and destroys on unmount", async () => {
     vi.useFakeTimers();
     const editor = createEditorMock();
-    const onAutoSave = vi.fn();
     const onChange = vi.fn();
     const onClose = vi.fn();
     mockNextEditor(editor);
@@ -66,7 +65,7 @@ describe("Grapes editors", () => {
         value="<p>Initial</p>"
         onClose={onClose}
         onChange={onChange}
-        onAutoSave={onAutoSave}
+        autoSave
       />,
     );
 
@@ -95,13 +94,13 @@ describe("Grapes editors", () => {
     expect(editor.on).toHaveBeenCalledWith("update", expect.any(Function));
     editor.getHtml.mockReturnValue("<body><div>Edited</div></body>");
 
-    act(() => {
+    await act(async () => {
       editor.handlers.update();
       editor.handlers.update();
       vi.advanceTimersByTime(1000);
     });
 
-    expect(onAutoSave).toHaveBeenCalledWith(
+    expect(onChange).toHaveBeenCalledWith(
       "inlined:<div>Edited</div>|.saved{color:red;}",
     );
 
@@ -109,11 +108,9 @@ describe("Grapes editors", () => {
       vi.advanceTimersByTime(1500);
     });
 
-    fireEvent.click(screen.getByText("Save HTML"));
+    await act(async () => fireEvent.click(screen.getByText("Save HTML")));
 
-    expect(onChange).toHaveBeenCalledWith(
-      "inlined:<div>Edited</div>|.saved{color:red;}",
-    );
+    expect(onChange).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
 
     unmount();
