@@ -115,7 +115,7 @@ function ExperimentBuilder() {
                   onResize={panels.initResizeConfig}
                 >
                   <div style={{ flex: 1, overflowY: "auto", height: "100vh" }}>
-                    <ConfigurationPanel />
+                    <ConfigurationPanel uploadedFiles={uploadedFiles} />
                   </div>
                 </SidePanel>
               )}

@@ -25,6 +25,22 @@ describe("resolveMediaPreviewUrl", () => {
     ).toBe(`${apiUrl}/experiment-123/img/photo.png`);
   });
 
+  it("uses the requested media type and the encoded catalog path for the current experiment", () => {
+    const uploadedFiles = [
+      { name: "face a.png", url: "others/face%20a.png", type: "others" },
+      { name: "face a.png", url: "img/face%20a.png", type: "img" },
+    ];
+    expect(resolveMediaPreviewUrl("face a.png", {
+      apiUrl, experimentID: "experiment 123", uploadedFiles, mediaType: "img",
+    })).toBe(`${apiUrl}/experiment%20123/img/face%20a.png`);
+  });
+
+  it("scopes an explicit media path before the catalog is available", () => {
+    expect(resolveMediaPreviewUrl("./img/face%20a.png", {
+      apiUrl, experimentID: "experiment-123",
+    })).toBe(`${apiUrl}/experiment-123/img/face%20a.png`);
+  });
+
   it("leaves absolute URLs unchanged", () => {
     expect(
       resolveMediaPreviewUrl("https://cdn.example.com/photo.png", {

@@ -31,7 +31,9 @@ describe("TrialsConfig", () => {
   });
 
   it("renders dynamic plugin tab content and routes dynamic saves", async () => {
-    render(<TrialsConfig pluginName="plugin-dynamic" />);
+    render(
+      <TrialsConfig pluginName="plugin-dynamic" uploadedFiles={mocks.uploadedFiles} />,
+    );
 
     await waitFor(() => {
       expect(screen.getByTestId("tab-content")).toBeInTheDocument();

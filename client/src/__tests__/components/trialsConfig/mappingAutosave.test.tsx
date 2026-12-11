@@ -33,7 +33,12 @@ describe("TrialsConfig", () => {
   });
 
   it("loads selected trial mapping and parent loop CSV columns into ParameterMapper", async () => {
-    render(<TrialsConfig pluginName="plugin-html-keyboard-response" />);
+    render(
+      <TrialsConfig
+        pluginName="plugin-html-keyboard-response"
+        uploadedFiles={mocks.uploadedFiles}
+      />,
+    );
 
     await waitFor(() => {
       expect(screen.getByTestId("mapper-stimulus")).toHaveTextContent(

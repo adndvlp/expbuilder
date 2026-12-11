@@ -4,7 +4,7 @@ import { usePluginParameters } from "../hooks/usePluginParameters";
 import TrialMetaConfig from "./TrialMetaConfig";
 import ParameterMapper from "./ParameterMapper";
 import TrialActions from "./TrialActions";
-import { useFileUpload } from "../../Timeline/useFileUpload";
+import type { UploadedFile } from "../../Timeline/types";
 import { useColumnMapping } from "./hooks/useColumnMapping";
 import { useExtensions } from "./Extensions/useExtensions";
 import ExtensionsConfig from "./Extensions";
@@ -15,9 +15,10 @@ import TrialLifecycleCode from "./components/TrialLifecycleCode";
 import { getLoopCsvData } from "./services/getLoopCsvData";
 import { useSaveIndicator } from "./hooks/useSaveIndicator";
 
-type Props = { pluginName: string };
+type Props = { pluginName: string; uploadedFiles?: UploadedFile[] };
+const EMPTY_FILES: UploadedFile[] = [];
 
-function TrialsConfig({ pluginName }: Props) {
+function TrialsConfig({ pluginName, uploadedFiles = EMPTY_FILES }: Props) {
   // Basic trial configuration
   const {
     selectedTrial,
@@ -117,9 +118,6 @@ function TrialsConfig({ pluginName }: Props) {
 
   // Detect if this is the dynamic plugin
   const isDynamicPlugin = pluginName === "plugin-dynamic";
-  // Get uploaded files from Timeline
-  const folder = "all";
-  const { uploadedFiles } = useFileUpload({ folder });
 
   // Note: trialCode is NO LONGER generated here - it's generated dynamically when needed
   // (Run Experiment, Run Demo, Publish) to avoid storing duplicate data

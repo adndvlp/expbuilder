@@ -1,10 +1,13 @@
 import TrialsConfig from "../../TrialsConfiguration";
 import Webgazer from "../../TrialsConfiguration/Webgazer";
+import type { UploadedFile } from "../../../Timeline/types";
 import type { PluginSelectionViewModel } from "../types";
 import PluginEditorSection from "./PluginEditorSection";
 import PluginSelector from "./PluginSelector";
 
-export default function PluginConfiguration(props: PluginSelectionViewModel) {
+type Props = PluginSelectionViewModel & { uploadedFiles?: UploadedFile[] };
+
+export default function PluginConfiguration(props: Props) {
   const showConfiguration =
     props.selectedId !== "new-plugin" &&
     !props.pluginEditor &&
@@ -34,7 +37,7 @@ export default function PluginConfiguration(props: PluginSelectionViewModel) {
   );
 }
 
-function TrialConfigurationContent(props: PluginSelectionViewModel) {
+function TrialConfigurationContent(props: Props) {
   if (props.selectedId === "webgazer") {
     return <Webgazer webgazerPlugins={props.webgazerPlugins} />;
   }
@@ -42,6 +45,6 @@ function TrialConfigurationContent(props: PluginSelectionViewModel) {
     props.selectedId === "plugin-dynamic" ||
     (props.selectedId && props.selectedId !== "Select a stimulus-response");
   return showTrialsConfig ? (
-    <TrialsConfig pluginName={props.selectedId} />
+    <TrialsConfig pluginName={props.selectedId} uploadedFiles={props.uploadedFiles} />
   ) : null;
 }

@@ -205,13 +205,17 @@ describe("Timeline file uploads", () => {
     expect(result.current.uploadedFiles).toEqual([]);
   });
 
-  it("rethrows delete-multiple failures", async () => {
+  it.each([
+    ["HTTP 503", () => Promise.resolve(okJson({}, false, 503))],
+    ["delete failed", () => Promise.reject(new Error("delete failed"))],
+  ])("keeps failed deletions visible when a batch reports %s", async (message, failDelete) => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
     fetchMock()
       .mockResolvedValueOnce(okJson({ files: initialFiles }))
-      .mockRejectedValueOnce(new Error("delete failed"));
+      .mockImplementationOnce(failDelete)
+      .mockResolvedValueOnce(okJson({ success: true }));
 
     const { result } = renderHook(() => useFileUpload({ folder: "img" }));
 
@@ -221,10 +225,11 @@ describe("Timeline file uploads", () => {
 
     await act(async () => {
       await expect(
-        result.current.handleDeleteMultipleFiles([initialFiles[0]]),
-      ).rejects.toThrow("delete failed");
+        result.current.handleDeleteMultipleFiles(initialFiles),
+      ).rejects.toThrow(message);
     });
 
+    expect(result.current.uploadedFiles).toEqual([initialFiles[0]]);
     expect(consoleError).toHaveBeenCalledWith(
       "Error deleting multiple files:",
       expect.any(Error),

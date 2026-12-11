@@ -3,8 +3,11 @@ import useTrials from "../../hooks/useTrials";
 import TrialLoops from "./TrialsConfiguration/LoopsConfiguration";
 import PluginConfiguration from "./pluginSelection/components/PluginConfiguration";
 import { usePluginSelection } from "./pluginSelection/hooks/usePluginSelection";
+import type { UploadedFile } from "../Timeline/types";
 
-const ConfigurationPanel: React.FC = () => {
+const ConfigurationPanel: React.FC<{ uploadedFiles?: UploadedFile[] }> = ({
+  uploadedFiles,
+}) => {
   const trials = useTrials();
   const pluginSelection = usePluginSelection({
     selectedTrial: trials.selectedTrial,
@@ -31,7 +34,7 @@ const ConfigurationPanel: React.FC = () => {
     );
   }
 
-  return <PluginConfiguration {...pluginSelection} />;
+  return <PluginConfiguration {...pluginSelection} uploadedFiles={uploadedFiles} />;
 };
 
 export default ConfigurationPanel;

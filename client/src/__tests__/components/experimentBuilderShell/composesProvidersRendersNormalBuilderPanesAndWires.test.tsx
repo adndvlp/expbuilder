@@ -134,7 +134,9 @@ vi.mock("../../../pages/ExperimentBuilder/components/Canvas", () => ({
 vi.mock(
   "../../../pages/ExperimentBuilder/components/ConfigurationPanel",
   () => ({
-    default: () => <div data-testid="configuration-panel">Configuration</div>,
+    default: ({ uploadedFiles }: { uploadedFiles: unknown[] }) => (
+      <div data-testid="configuration-panel">Configuration files {uploadedFiles.length}</div>
+    ),
   }),
 );
 
@@ -206,7 +208,7 @@ describe("ExperimentBuilder shell", () => {
       "Timeline files 1",
     );
     expect(screen.getByTestId("canvas")).toBeInTheDocument();
-    expect(screen.getByTestId("configuration-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("configuration-panel")).toHaveTextContent("Configuration files 1");
     expect(screen.getByTestId("experiment-preview")).toHaveTextContent(
       "Preview 1",
     );

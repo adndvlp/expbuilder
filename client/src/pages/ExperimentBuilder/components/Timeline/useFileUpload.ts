@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useExperimentID } from "../../hooks/useExperimentID";
 import { UploadedFile } from "./types";
 import { getApiBaseUrl } from "../../../../lib/apiBaseUrl";
+import { useUploadedFileCatalog } from "./useUploadedFileCatalog";
 import {
   ExpectedCompressedFile,
   describeJobProgress,
@@ -27,20 +28,22 @@ const API_URL = getApiBaseUrl();
 const GITHUB_FILE_LIMIT_BYTES = 100 * 1024 * 1024;
 
 type UseFileUploadProps = { folder: string };
-type FileCache = { [key: string]: UploadedFile[] };
 
 export function useFileUpload({ folder }: UseFileUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [uploadStatus, setUploadStatus] = useState("");
 
   const experimentID = useExperimentID();
-
-  // Agregar caché de archivos
-  const filesCache = useRef<FileCache>({});
-  const lastFetchTime = useRef<{ [key: string]: number }>({});
-  const CACHE_DURATION = 5 * 60 * 1000; // 5 minutos en milisegundos
+  const {
+    uploadedFiles,
+    catalogStatus,
+    catalogError,
+    loadUploadedFiles,
+    refreshUploadedFiles,
+    invalidateCache,
+    setUploadedFiles,
+  } = useUploadedFileCatalog(experimentID, folder);
 
   // Configurar el input de carpetas con webkitdirectory
   useEffect(() => {
@@ -49,50 +52,6 @@ export function useFileUpload({ folder }: UseFileUploadProps) {
       folderInputRef.current.setAttribute("directory", "");
     }
   }, []);
-
-  const loadUploadedFiles = useCallback(
-    async (force = false) => {
-      const now = Date.now();
-      const lastFetch = lastFetchTime.current[folder] || 0;
-
-      // Si hay caché válido, usarlo
-      if (
-        !force &&
-        filesCache.current[folder] &&
-        now - lastFetch < CACHE_DURATION
-      ) {
-        setUploadedFiles(filesCache.current[folder]);
-        return filesCache.current[folder];
-      }
-
-      // Si no hay caché o expiró, hacer fetch
-      const res = await fetch(
-        `${API_URL}/api/list-files/${folder}/${experimentID}`,
-      );
-      const data = await res.json();
-      const files: UploadedFile[] = data.files || [];
-      setUploadedFiles(files);
-      // Actualizar caché
-      filesCache.current[folder] = files;
-      lastFetchTime.current[folder] = now;
-      return files;
-    },
-    [folder, experimentID],
-  );
-
-  const refreshUploadedFiles = useCallback(() => {
-    void loadUploadedFiles();
-  }, [loadUploadedFiles]);
-
-  useEffect(() => {
-    refreshUploadedFiles();
-  }, [folder, refreshUploadedFiles]);
-
-  const invalidateCache = useCallback(() => {
-    // Elimina el caché para la carpeta actual
-    delete filesCache.current[folder];
-    delete lastFetchTime.current[folder];
-  }, [folder]);
 
   const waitForUploadJobsInFolder = useCallback(
     async (jobs: UploadJob[]) => {
@@ -110,7 +69,7 @@ export function useFileUpload({ folder }: UseFileUploadProps) {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files || files.length === 0) return;
+    if (!experimentID || !files?.length) return;
     const selectedFiles = Array.from(files);
     const oversizedMediaFiles = selectedFiles.filter(
       (file) => isMediaFile(file) && file.size > GITHUB_FILE_LIMIT_BYTES,
@@ -204,49 +163,41 @@ export function useFileUpload({ folder }: UseFileUploadProps) {
     }
   };
 
-  const handleDeleteFile = async (file: UploadedFile) => {
-    const { type, name } = file;
-
-    await fetch(
-      `${API_URL}/api/delete-file/${type}/${encodeURIComponent(name)}/${experimentID}`,
-      {
-        method: "DELETE",
-      },
-    );
-    invalidateCache();
-    setUploadedFiles((prev) => prev.filter((i) => i.url !== file.url));
-  };
-
   const handleDeleteMultipleFiles = async (files: UploadedFile[]) => {
-    try {
-      // Borrar todos los archivos en paralelo
-      await Promise.all(
-        files.map(async (file) => {
-          const { type, name } = file;
+    if (!experimentID || !files.length) return;
 
-          await fetch(
-            `${API_URL}/api/delete-file/${type}/${encodeURIComponent(name)}/${experimentID}`,
-            {
-              method: "DELETE",
-            },
-          );
-        }),
+    const results = await Promise.allSettled(files.map(async ({ type, name, url }) => {
+      const response = await fetch(
+        `${API_URL}/api/delete-file/${encodeURIComponent(type)}/${encodeURIComponent(name)}/${encodeURIComponent(experimentID)}`,
+        { method: "DELETE" },
       );
-      invalidateCache();
-      const urlsToDelete = files.map((f) => f.url);
-      setUploadedFiles((prev) =>
-        prev.filter((i) => !urlsToDelete.includes(i.url)),
-      );
-    } catch (err) {
-      console.error("Error deleting multiple files:", err);
-      throw err;
+      if (!response.ok && response.status !== 404) {
+        throw new Error(`Could not delete ${name} (HTTP ${response.status})`);
+      }
+      return url;
+    }));
+    const removedUrls = new Set(results.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
+    ));
+    const needsRefresh = invalidateCache();
+    setUploadedFiles((current) => current.filter((file) => !removedUrls.has(file.url)));
+    if (needsRefresh) refreshUploadedFiles();
+
+    const failure = results.find((result) => result.status === "rejected");
+    if (failure) {
+      console.error("Error deleting multiple files:", failure.reason);
+      throw failure.reason;
     }
   };
+
+  const handleDeleteFile = (file: UploadedFile) => handleDeleteMultipleFiles([file]);
 
   return {
     fileInputRef,
     folderInputRef,
     uploadedFiles,
+    catalogStatus,
+    catalogError,
     uploadStatus,
     setUploadedFiles,
     handleFileUpload,

@@ -17,15 +17,6 @@ vi.mock(
   }),
 );
 
-vi.mock(
-  "../../../../pages/ExperimentBuilder/components/Timeline/useFileUpload",
-  () => ({
-    useFileUpload: () => ({
-      uploadedFiles: mocks.uploadedFiles,
-    }),
-  }),
-);
-
 vi.mock("react-switch", () => ({
   default: ({ checked, onChange, disabled }: any) => (
     <button
