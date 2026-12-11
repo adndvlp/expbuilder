@@ -27,6 +27,10 @@ const EMAIL = `browser-${Date.now()}@test.dev`
 const PASSWORD = 'password12345'
 const LOCAL_API_URL = 'http://127.0.0.1:3000'
 const FUNCTIONS_URL = `http://127.0.0.1:5001/${PROJECT_ID}/us-central1`
+const EXPORT_STATUSES = new Set([
+  'pending', 'running', 'retry_wait', 'reconciling',
+  'needs_attention', 'confirmed', 'empty', 'not_requested',
+])
 
 const PROVIDER_AUTHORIZE_INTERCEPTIONS = [
   {
@@ -630,9 +634,46 @@ describeCloud('browser journey e2e (emulators + mocks)', () => {
     await continueRuntime()
     await trial('mega-root-branch-target')
       .waitFor({ state: 'visible', timeout: 120000 })
-    await continueRuntime()
-    await participantPage.getByText('Experiment complete. Thank you!')
-      .waitFor({ state: 'visible', timeout: 120000 })
+
+    const exportResponses = new Map()
+    async function captureExportResponse(response) {
+      const request = response.request()
+      if (response.url() !== `${FUNCTIONS_URL}/apiData` || request.method() !== 'POST') return
+      let action
+      try {
+        action = request.postDataJSON()?.action
+      } catch {
+        return
+      }
+      if (action !== 'completeSession' && action !== 'sessionStatus') return
+
+      const diagnostic = { status: response.status() }
+      exportResponses.set(action, diagnostic)
+      const body = await response.json().catch(() => null)
+      const completionStatus = body?.completion?.status
+      const exportStatus = body?.export?.status
+      if (EXPORT_STATUSES.has(completionStatus)) diagnostic.completion = completionStatus
+      if (EXPORT_STATUSES.has(exportStatus)) diagnostic.export = exportStatus
+    }
+
+    participantPage.on('response', captureExportResponse)
+    try {
+      await continueRuntime()
+      await participantPage.getByText('Experiment complete. Thank you!')
+        .waitFor({ state: 'visible', timeout: 120000 })
+    } catch (error) {
+      const browserStatus = await participantPage.locator('#jspsych-loading-msg:visible')
+        .filter({ hasText: /^(Saving your data…|Finishing up…|Data could not be confirmed\. Keep this page open and retry saving\.)$/ })
+        .innerText({ timeout: 1000 })
+        .catch(() => 'No recognized completion status is visible')
+      const emulatorEvents = emulator.getLog().match(
+        /(?:Beginning execution of|Finished) "us-central1-(?:enqueueSessionExport|processSessionExportTask)"(?: in [\d.]+ms)?|Failed to determine service account(?: email)?/g,
+      )?.slice(-12) ?? []
+      const diagnostics = { browserStatus, responses: Object.fromEntries(exportResponses), emulatorEvents }
+      throw new Error(`Experiment did not complete. Diagnostics: ${JSON.stringify(diagnostics)}`, { cause: error })
+    } finally {
+      participantPage.off('response', captureExportResponse)
+    }
 
     await waitForPersistence()
     const finalSnapshot = await runtimeSnapshot()

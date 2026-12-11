@@ -3,7 +3,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-export const PROJECT_ID = 'test-e4cf9'
+export const PROJECT_ID = 'demo-expbuilder-browser'
 export const API_DIR = path.resolve(process.cwd(), 'api')
 export const CLIENT_DIR = path.resolve(process.cwd(), 'client')
 export const DATABASE_EMULATOR_PORT = 9000
@@ -57,6 +57,11 @@ export function startEmulators(extraEnv = {}) {
     ...extraEnv,
     ...(compatBin ? { PATH: `${compatBin}:${process.env.PATH}` } : {}),
   }
+  // The Firebase CLI uses DATABASE_URL to select the emulator namespace.
+  delete env.DATABASE_URL
+  delete env.FIREBASE_CONFIG
+  delete env.FIREBASE_TOKEN
+  delete env.GOOGLE_APPLICATION_CREDENTIALS
   const proc = spawn('npx', [
     'firebase',
     'emulators:start',
