@@ -17,7 +17,12 @@ export type RateValue = {
 export type Question = {
   type: string;
   name: string;
-  title?: string;
+  title?: string | Record<string, string>;
+  inputType?: string;
+  min?: string | number;
+  max?: string | number;
+  minValueExpression?: string;
+  maxValueExpression?: string;
   choices?: (string | ChoiceItem)[];
   rateValues?: RateValue[];
   isRequired?: boolean;

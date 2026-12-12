@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { FiChevronDown, FiChevronUp } from "react-icons/fi";
 import type { ChoiceField, Question, UploadedFile } from "../types";
 import Choices from "./Choices";
@@ -6,19 +7,7 @@ import ActionButtons from "./ActionButtons";
 import ImageSettings from "./ImageSettings";
 import HtmlSettings from "./HtmlSettings";
 import QuestionMetadata from "./QuestionMetadata";
-
-const QUESTION_TYPES = [
-  { value: "text", label: "Text Input" },
-  { value: "comment", label: "Long Text" },
-  { value: "radiogroup", label: "Single Choice" },
-  { value: "checkbox", label: "Multiple Choice" },
-  { value: "dropdown", label: "Dropdown" },
-  { value: "imagepicker", label: "Image Picker" },
-  { value: "rating", label: "Rating Scale" },
-  { value: "boolean", label: "Yes/No" },
-  { value: "image", label: "Image/Video Display" },
-  { value: "html", label: "Custom HTML" },
-];
+import { getQuestionType } from "./questionTypes";
 
 type QuestionEditorProps = {
   question: Question;
@@ -65,6 +54,7 @@ function QuestionEditor({
   csvColumns = [],
   surveyLocale,
 }: QuestionEditorProps) {
+  const titleId = useId();
   const needsChoices = [
     "radiogroup",
     "checkbox",
@@ -74,6 +64,14 @@ function QuestionEditor({
   const isRating = question.type === "rating";
   const isImage = question.type === "image";
   const isHtml = question.type === "html";
+  const localizedTitle =
+    typeof question.title === "object" ? question.title : undefined;
+  const titleLocale = [surveyLocale, surveyLocale?.split("-")[0]].find(
+    (locale) => locale && typeof localizedTitle?.[locale] === "string",
+  ) ?? "default";
+  const title = typeof question.title === "string"
+    ? question.title
+    : localizedTitle?.[titleLocale] ?? "";
 
   return (
     <div
@@ -102,7 +100,7 @@ function QuestionEditor({
           <div
             style={{ fontWeight: 600, fontSize: "14px", marginBottom: "4px" }}
           >
-            {question.title || `Question ${index + 1}`}
+            {title || `Question ${index + 1}`}
           </div>
           <div
             style={{
@@ -111,7 +109,7 @@ function QuestionEditor({
               opacity: 0.7,
             }}
           >
-            Type: {QUESTION_TYPES.find((t) => t.value === question.type)?.label}
+            Type: {getQuestionType(question).label}
           </div>
         </div>
         <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -125,13 +123,13 @@ function QuestionEditor({
           <QuestionMetadata
             question={question}
             onUpdate={onUpdate}
-            QUESTION_TYPES={QUESTION_TYPES}
           />
 
           {/* Question Title (solo para tipos que no son image ni html) */}
           {!isImage && !isHtml && (
             <div style={{ marginBottom: "12px" }}>
               <label
+                htmlFor={titleId}
                 style={{
                   display: "block",
                   marginBottom: "6px",
@@ -143,9 +141,17 @@ function QuestionEditor({
                 Question Text
               </label>
               <input
+                id={titleId}
                 type="text"
-                value={question.title || ""}
-                onChange={(e) => onUpdate({ title: e.target.value })}
+                value={title}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  onUpdate({
+                    title: localizedTitle
+                      ? { ...localizedTitle, [titleLocale]: value }
+                      : value,
+                  });
+                }}
                 placeholder="Enter your question"
                 style={{
                   width: "100%",

@@ -1,6 +1,6 @@
 # SDD de respuestas de fecha y número en SurveyJS y GrapesJS
 
-**Estado** · Punto 1 implementado en `bug-fix`. Los puntos 2 a 5 describen la integración pendiente con SurveyJS y GrapesJS y su verificación.
+**Estado** · Puntos 1 y 2 implementados en `bug-fix`. Quedan pendientes los puntos 3 a 5.
 
 ## Objetivo y alcance
 
@@ -41,7 +41,9 @@ El inspector ofrece **Field Label**, **Minimum**, **Maximum** y **Required** par
 
 Añadir **Date (calendar)** y **Number** al selector del Builder como variantes de **Text Input**. Guardarlas como preguntas SurveyJS estándar con `inputType`, `name`, `title`, `isRequired`, `min` y `max` según corresponda. Usar etiquetas en inglés en la interfaz del Builder. Al reabrir una encuesta previa con esas propiedades, mostrar el tipo real y sus límites. Al cambiar de tipo en el editor, quitar los límites incompatibles con el nuevo tipo y preservar las demás propiedades de la pregunta.
 
-Guardar y mostrar esos datos a través del flujo actual de Survey, en el componente dinámico y el plugin Survey independiente. Mantener títulos localizados, validadores, condiciones, `valueName`, modificaciones de `survey_function`, páginas y paneles ya definidos. Usar el modelo de SurveyJS para recoger y validar los valores nativos. [Selector de preguntas](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Builder/QuestionEditor/index.tsx#L10) · [Vista previa de Survey](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Preview.tsx#L143) · [Plugin Survey independiente](../server/metadata/plugin-survey.json)
+Guardar y mostrar esos datos a través del flujo actual de Survey, en el componente dinámico y el plugin Survey independiente. Mantener títulos localizados, validadores, condiciones, `valueName`, modificaciones de `survey_function`, páginas y paneles ya definidos. Usar el modelo de SurveyJS para recoger y validar los valores nativos. [Selector de preguntas](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Builder/QuestionEditor/questionTypes.ts) · [Vista previa de Survey](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/TrialDesigner/SurveyEditor/Preview.tsx#L143) · [Plugin Survey independiente](../server/metadata/plugin-survey.json)
+
+En Chromium se crearon y reabrieron las preguntas en el editor, se comprobaron sus límites en la vista previa y se validaron ambos modos de ejecución en un experimento generado. El guardado conservó `"2024-02-29"` como fecha, `3.5` y `0` como números y `null` para una respuesta opcional vacía. [Prueba del editor](../client/e2e/tests/survey-designer.spec.ts) · [Prueba de ejecución](../client/runtime-e2e/scenarios/survey-date-number-runtime.spec.ts)
 
 ## 3. Añadir los bloques de GrapesJS y conservarlos al guardar
 

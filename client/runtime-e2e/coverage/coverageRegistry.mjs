@@ -32,6 +32,7 @@ export const runtimeScenarios = {
   "RUNTIME-HTML-IMAGE-ARTIFACTS": "html-image-runtime.spec.ts",
   "RUNTIME-HTML-IMAGE-EDITOR": "html-code-runtime.spec.ts",
   "RUNTIME-INPUT-RESPONSE": "input-response-runtime.spec.ts",
+  "RUNTIME-SURVEY-DATE-NUMBER": "survey-date-number-runtime.spec.ts",
   "RUNTIME-MEDIA-CATALOG-ACCEPTANCE": "media-catalog-runtime.spec.ts",
   "RUNTIME-LOOP-SIBLING-ENTRY": "loop-trial-routing-runtime.spec.ts",
   "RUNTIME-LOOP-CSV-REPETITIONS": "loop-iteration-runtime.spec.ts",

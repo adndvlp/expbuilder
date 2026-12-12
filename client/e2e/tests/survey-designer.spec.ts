@@ -4,6 +4,52 @@ import type Konva from "konva";
 
 declare const window: Window & { Konva: typeof Konva };
 
+test("previews and reopens native date and number questions with their saved limits", async ({ page }) => {
+  await mockSurveyDesigner(page);
+  const saves: unknown[] = [];
+  await page.route("**/survey-designer/save", async (route) => {
+    saves.push(route.request().postDataJSON());
+    await route.fulfill({ json: {} });
+  });
+  await page.goto("/e2e/harness/survey-designer.html");
+  const canvas = page.locator("[data-scene-node-id='survey-1']");
+  const design = page.getByRole("button", { name: "Design Survey" });
+  const editor = page.getByRole("region", { name: "Survey editor" });
+  const type = editor.getByRole("combobox", { name: "Question Type" });
+  const live = page.getByText("Live Preview", { exact: true }).locator("..");
+  await canvas.click({ force: true });
+  await design.click();
+  await editor.getByText("Your answer", { exact: true }).click();
+  await type.selectOption({ label: "Date (calendar)" });
+  await editor.getByLabel("Minimum").fill("2024-02-01");
+  await editor.getByLabel("Maximum").fill("2024-02-29");
+  await editor.getByRole("checkbox", { name: "Required question" }).check();
+  await expect(live.locator('input[type="date"]')).toHaveAttribute("max", "2024-02-29");
+
+  await editor.getByRole("button", { name: "Add Question" }).click();
+  await editor.getByText("Question 2", { exact: true }).click();
+  await type.selectOption({ label: "Number" });
+  await editor.getByLabel("Minimum").fill("-6.5");
+  await editor.getByLabel("Maximum").fill("4.25");
+  await page.getByRole("button", { name: "Save Survey" }).click();
+  await expect.poll(() => saves.at(-1)).toMatchObject({
+    response_components: {
+      value: [{
+        survey_json: { value: { elements: [
+          { inputType: "date", min: "2024-02-01", max: "2024-02-29", isRequired: true },
+          { inputType: "number", min: -6.5, max: 4.25 },
+        ] } },
+      }],
+    },
+  });
+
+  await design.click();
+  await editor.getByText("Question 2", { exact: true }).click();
+  await expect(type).toHaveValue("text:number");
+  await expect(editor.getByLabel("Maximum")).toHaveValue("4.25");
+  await expect(live.getByRole("spinbutton")).toHaveAttribute("min", "-6.5");
+});
+
 async function handlePosition(page: Page, name: string) {
   const locate = () =>
     page.evaluate((anchorName) => {
