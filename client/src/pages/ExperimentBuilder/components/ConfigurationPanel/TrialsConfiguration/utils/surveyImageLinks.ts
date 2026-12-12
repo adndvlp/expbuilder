@@ -10,6 +10,7 @@ import {
 } from "../../../../utils/codegen/mediaFields";
 import { prepareHtmlForRender } from "../../../../utils/htmlBuilderFragment/prepare";
 import { validateLocalizedResponseFields } from "../../../../utils/htmlBuilderFragment/responseFields";
+import { validateSurveyResponseNames } from "../../../../utils/htmlBuilderFragment/surveyResponseNames";
 import type { HtmlFragmentIdentity } from "../../../../utils/htmlBuilderFragment/format";
 
 const legacyLoopbackUrl =
@@ -184,6 +185,11 @@ export function resolveSurveyImageColumns(
     return copy;
   };
 
+  validateSurveyResponseNames(
+    definition as Record<string, unknown>,
+    [location?.trial, location?.field ?? "Survey", location?.row && `row ${location.row}`]
+      .filter(Boolean).join(" / "),
+  );
   const resolved = visit(definition);
   return serialized ? JSON.stringify(resolved) : resolved;
 }

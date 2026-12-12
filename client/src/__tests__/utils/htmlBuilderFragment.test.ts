@@ -7,6 +7,7 @@ import {
 import { prepareHtmlForRender } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/prepare";
 import { compileButtonDesign } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/buttonDesign";
 import { validateLocalizedResponseFields } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/responseFields";
+import { resolveSurveyImageColumns } from "../../pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/utils/surveyImageLinks";
 
 const response = '<label for="amount">Amount</label><input id="amount" name="amount" type="number" min="0" step="any" data-expbuilder-response="1">';
 
@@ -116,5 +117,28 @@ describe("HTML Builder fragments", () => {
     expect(() => validateLocalizedResponseFields({
       default: response, es: translated.replace('name="amount"', 'name="cantidad"'),
     }, "Survey")).toThrow(/Survey \(es\).*same names and input types/);
+  });
+
+  it("rejects Survey name collisions before generating an artifact and scopes repeated panels", () => {
+    const custom = { type: "html", name: "payment", html: response };
+    const prepareSurvey = (definition: Record<string, unknown>) => resolveSurveyImageColumns(
+      definition, undefined, [], undefined, { trial: "Intake", field: "Survey" },
+    );
+    expect(() => prepareSurvey({
+      pages: [
+        { elements: [{ type: "text", name: "income", valueName: "amount" }] },
+        { elements: [custom] },
+      ],
+    })).toThrow(/Intake.*amount.*payment.*income/);
+    expect(() => prepareSurvey({
+      elements: [
+        { type: "text", name: "amount" },
+        { type: "paneldynamic", name: "payments", templateElements: [custom] },
+        { type: "paneldynamic", name: "refunds", templateElements: [custom] },
+      ],
+    })).not.toThrow();
+    expect(() => prepareSurvey({
+      elements: [custom, { ...custom, name: "other" }],
+    })).toThrow(/amount.*other.*payment/);
   });
 });

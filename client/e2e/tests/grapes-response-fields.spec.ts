@@ -98,3 +98,22 @@ test("persists a mixed button design as one mapping update and reopens the field
   await expect(canvas.locator('input[name="amount"]')).toHaveAttribute("required");
   await expect(canvas.getByLabel("Visit date")).toHaveAttribute("max", "2024-02-29");
 });
+
+test("adds both response blocks from the button palette and reopens them with the original choice", async ({ page }) => {
+  await page.route("**/grapes-response/save", (route) => route.fulfill({ json: {} }));
+  await page.goto("/e2e/harness/grapes-response.html");
+  const design = page.getByRole("button", { name: "Design Button" });
+  const canvas = page.frameLocator("iframe.gjs-frame");
+  await design.click();
+  await page.getByRole("button", { name: "HTML/CSS", exact: true }).click();
+  await replaceHtml(page, "<button>Existing choice</button>");
+  await page.getByTitle("Open Blocks", { exact: true }).click();
+  await page.getByTitle("Date (calendar)", { exact: true }).click();
+  await page.getByTitle("Number", { exact: true }).click();
+  await expect(canvas.getByRole("button", { name: "Existing choice" })).toBeVisible();
+  await page.getByRole("button", { name: "Save Button", exact: true }).click();
+  await design.click();
+  await expect(canvas.getByRole("button", { name: "Existing choice" })).toBeVisible();
+  await expect(canvas.locator('input[data-expbuilder-response][type="date"]')).toBeVisible();
+  await expect(canvas.getByRole("spinbutton", { name: "Number" })).toBeVisible();
+});

@@ -68,6 +68,9 @@ const textQuestions = (count: number, required = false) =>
 
 const scenarioSurveys: Record<string, Record<string, unknown>> = {
   "html-images": htmlImageSurvey,
+  "html-fields": {
+    elements: [{ type: "html", name: "html", title: "Response fields", html: "<p>Fields</p>" }],
+  },
   overflow: surveyOverflowFixture(true),
   "overflow-no-fit": surveyOverflowFixture(false),
   v3: {

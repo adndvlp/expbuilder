@@ -40,6 +40,8 @@ export const runtimeScenarios = {
   "RUNTIME-HTML-FIELDS-TIMED": "html-field-responses-runtime.spec.ts",
   "RUNTIME-HTML-FIELDS-LOOP": "html-field-routing-runtime.spec.ts",
   "RUNTIME-HTML-FIELDS-PAGES-CLOZE": "html-field-routing-runtime.spec.ts",
+  "RUNTIME-AUTHORED-HTML-FIELDS": "html-fields-acceptance.spec.ts",
+  "RUNTIME-LOCALIZED-HTML-FIELDS": "html-fields-acceptance.spec.ts",
   "RUNTIME-MEDIA-CATALOG-ACCEPTANCE": "media-catalog-runtime.spec.ts",
   "RUNTIME-LOOP-SIBLING-ENTRY": "loop-trial-routing-runtime.spec.ts",
   "RUNTIME-LOOP-CSV-REPETITIONS": "loop-iteration-runtime.spec.ts",

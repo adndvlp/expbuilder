@@ -24,10 +24,11 @@ async function typeCode(page: Page, language: "HTML" | "CSS", source: string) {
     navigator.userAgent.includes("Macintosh") ? "Meta+a" : "Control+a",
   );
   await editor.press(selectAll);
-  await page.keyboard.insertText(source);
+  await editor.press("Backspace");
+  if (source) await page.keyboard.insertText(source);
 }
 
-async function applyCode(page: Page, source: { html: string; css: string }) {
+export async function applyCode(page: Page, source: { html: string; css: string }) {
   await typeCode(page, "HTML", source.html);
   await typeCode(page, "CSS", source.css);
   await codeDialog(page).getByRole("button", { name: "Apply to canvas" }).click();

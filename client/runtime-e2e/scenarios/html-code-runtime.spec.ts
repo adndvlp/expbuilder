@@ -1,7 +1,4 @@
 import { expect, test, type FrameLocator, type Page, type TestInfo } from "@playwright/test";
-import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
-import { browserTestEnv } from "../../e2e/harness/browserTestEnv";
 import { defaultIllustration } from "../../e2e/fixtures/htmlImageDesigner";
 import type { ColumnMapping } from "../../src/pages/ExperimentBuilder/components/ConfigurationPanel/types";
 import { readHtmlBuilderFragment } from "../../src/pages/ExperimentBuilder/utils/htmlBuilderFragment/format";
@@ -19,6 +16,7 @@ import { publishScenarioWithPersistence } from "../support/publicScenarioRuntime
 import { attachSurveyMetrics, attachSurveyScreenshot } from "../support/surveySizingEvidence";
 import { loadPersistedSession, runtimeApiBaseUrl } from "../support/session";
 import { RuntimeObserver } from "../runtime/RuntimeObserver";
+import { createSurveyDesignerHarness } from "../support/surveyDesignerHarness";
 
 const trialName = "Edited HTML";
 const answer = "Ada Lovelace";
@@ -105,24 +103,17 @@ function expectSavedSources(mapping: ColumnMapping | undefined) {
 test("[RUNTIME-HTML-IMAGE-EDITOR] runs code edited and saved in both HTML editors through demo, local and simulated public artifacts", async ({ page, context }, testInfo) => {
   const { author, files } = await createImageExperiment();
   const { experimentId } = author;
-  const trial = await author.createTrial(trialName);
-  const previewPath = `/${experimentId}/preview`;
-  const proxy = { target: runtimeApiBaseUrl, changeOrigin: true, headers: { origin: runtimeApiBaseUrl } };
-  const vite = await createServer({
-    root: fileURLToPath(new URL("../../", import.meta.url)),
-    envFile: false,
-    define: Object.fromEntries(Object.entries(browserTestEnv(runtimeApiBaseUrl)).map(
-      ([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)],
-    )),
-    server: {
-      host: "127.0.0.1",
-      hmr: false,
-      proxy: Object.fromEntries([
-        "/api", "/metadata", "/jspsych-bundle", "/dynamicplugin/dist",
-        `/${experimentId}/img`, previewPath,
-      ].map((path) => [path, proxy])),
-    },
+  const imageRequests: { url: string; status: number; contentType?: string }[] = [];
+  page.on("response", (response) => {
+    if (response.request().resourceType() === "image" && response.url().includes("face")) {
+      imageRequests.push({
+        url: response.url(), status: response.status(),
+        contentType: response.headers()["content-type"],
+      });
+    }
   });
+  const trial = await author.createTrial(trialName);
+  const vite = await createSurveyDesignerHarness(experimentId);
 
   try {
     await vite.listen(0);
@@ -242,6 +233,9 @@ test("[RUNTIME-HTML-IMAGE-EDITOR] runs code edited and saved in both HTML editor
       expect.objectContaining({ expectedEventCount: events.length }),
     ]);
     await runtime.assertNoRuntimeFailures();
+  } catch (error) {
+    await attachSurveyMetrics(testInfo, page, "editor-image-requests", imageRequests);
+    throw error;
   } finally {
     await vite.close();
   }

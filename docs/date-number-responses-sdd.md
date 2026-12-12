@@ -1,6 +1,6 @@
 # SDD de respuestas de fecha y número en SurveyJS y GrapesJS
 
-**Estado** · Puntos 1 a 4 implementados en `bug-fix`. El punto 5 cubre la verificación integral y la publicación.
+**Estado** · Puntos 1 a 4 implementados en `bug-fix`. Verificación local y publicación simulada del punto 5 completadas. La entrega pública depende de DynamicPlugin `1.3.0` en el CDN.
 
 ## Objetivo y alcance
 
@@ -130,4 +130,18 @@ La pantalla posterior añade `html_response_rt` cuando el participante necesita 
 
 Ejecutar las suites dirigidas del Builder, DynamicPlugin y generación de ensayos. Añadir los escenarios al registro del runtime y verificar **Builder contracts**. La prueba pública usa la publicación simulada con el bundle construido desde el cambio. Al entregar la función a participantes, el HTML público debe cargar la versión de DynamicPlugin que incluye el capturador. [Selección del bundle público](../server/routes/experiments/publish.js#L23) · [Publicación simulada](../client/runtime-e2e/support/publicScenarioRuntime.ts)
 
-La regresión de imágenes en el lienzo presenta un fallo intermitente al reabrir el editor y cambiar su ancho. Chromium mostró la imagen de reemplazo en la rama de trabajo y en una copia del commit `3d818d5`, anterior a la integración de captura. [Prueba de imágenes](../client/runtime-e2e/scenarios/html-code-runtime.spec.ts#L196)
+### Resultados de verificación del 12 de diciembre de 2026
+
+| Criterios | Evidencia en Chromium |
+| --- | --- |
+| AC-01, AC-03 | Creación y reapertura en el Builder, validación y persistencia en los dos runtimes de Survey. La fecha bisiesta conserva el día en Pacific/Kiritimati y America/Los_Angeles. Los casos incluyen números negativos, decimales, cero y omisión opcional. [Editor](../client/e2e/tests/survey-designer.spec.ts) · [Runtime nativo](../client/runtime-e2e/scenarios/survey-date-number-runtime.spec.ts) · [Captura independiente](../client/runtime-e2e/scenarios/input-response-runtime.spec.ts) |
+| AC-02 | Bloques añadidos desde las tres entradas. Los casos comprueban atributos, pegado, duplicación, nombres, edición y reapertura, Undo/Redo y la elección original del botón. [Editor HTML y botones](../client/e2e/tests/grapes-response-fields.spec.ts) · [Custom HTML](../client/runtime-e2e/scenarios/html-fields-acceptance.spec.ts) |
+| AC-04 | Avance y retorno entre páginas, expresiones, condición de visibilidad, límites de la variante activa y dos filas repetidas. La generación y la vista previa identifican una colisión con `name`, `valueName` u otro campo HTML. [Integración Survey](../client/runtime-e2e/scenarios/html-field-responses-runtime.spec.ts) · [Resolución de colisiones](../client/src/__tests__/utils/htmlBuilderFragment.test.ts) |
+| AC-05, AC-06 | Casos representativos del inventario ejecutados en artefactos generados. Incluyen HTML con Shadow DOM, formulario, prompt, arreglos, cloze, botones, teclado y temporizador. CSV y reemplazos declaran los campos activos en dos iteraciones. La captura posterior conserva la respuesta del plugin y el RT y entrega los valores antes del cierre y la rama. [Escenarios de captura](../client/runtime-e2e/scenarios/html-field-responses-runtime.spec.ts) · [Escenarios de rutas](../client/runtime-e2e/scenarios/html-field-routing-runtime.spec.ts) |
+| AC-07, AC-08 | Capturas del lienzo, vista previa, Demo y artefacto local a 1440 y 900 px. Las pruebas verifican controles nativos, etiquetas, foco, teclado y límites. Demo conserva intacta la lista de sesiones. La ejecución local persiste una fila con la respuesta correcta y la exporta en CSV. El artefacto público simulado emite un solo evento de respuesta y completa la sesión. Se conservan los formatos previos de los formularios, cloze y botones. [Flujo de aceptación](../client/runtime-e2e/scenarios/html-fields-acceptance.spec.ts) · [Contratos existentes](../client/runtime-e2e/scenarios/html-field-responses-runtime.spec.ts) |
+
+Pasaron 5 pruebas del editor, 12 escenarios de ejecución dirigidos, 141 pruebas unitarias de Builder y 28 comprobaciones del contrato del CDN. El registro declara 72 escenarios. También pasaron el build de producción del cliente y la compilación de DynamicPlugin. **Public session persistence** pasó en `25ab30d`. Los cambios de este punto se verificaron localmente. [Public session persistence](https://github.com/adndvlp/expbuilder/actions/runs/48946723837) · [Builder contracts](https://github.com/adndvlp/expbuilder/actions/runs/48946723769)
+
+El HTML de publicación solicita DynamicPlugin `1.3.0`. La simulación cargó jsPsych `8.2.2` y el IIFE compilado, cuyo SHA-256 coincide con el contenido del tarball preparado con `npm pack` (`b80b5469bd385754735c044a72a534d3da2af89c36f95916869212d6fb6bd433`). En la verificación, npm ofrecía `1.2.0` como `latest` y unpkg devolvía 404 para el IIFE de `1.3.0`. Para entregar a participantes queda pendiente que el artefacto esté disponible en esa URL. [Registro npm](https://registry.npmjs.org/jspsych-expbuilder-plugin-dynamic) · [URL solicitada](https://unpkg.com/jspsych-expbuilder-plugin-dynamic@1.3.0/dist/index.iife.js)
+
+La prueba de imágenes del lienzo pasó en cuatro ejecuciones recientes. La falla intermitente observada al reabrir el editor y cambiar su ancho también se reprodujo en `3d818d5`, anterior a la integración de captura. Su causa sigue pendiente. Los casos visuales se ejecutaron en Chromium. [Prueba de imágenes](../client/runtime-e2e/scenarios/html-code-runtime.spec.ts)
