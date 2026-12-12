@@ -4,6 +4,7 @@ import { getApiBaseUrl } from "../../../../lib/apiBaseUrl";
 import type { StorageOption } from "../../../../lib/storageConnections";
 import type { UserTokens } from "./hooks/useUserTokens";
 import { MediaReferenceError } from "../../utils/codegen/mediaFields";
+import { ResponseFieldError } from "../../utils/htmlBuilderFragment/responseFields";
 const API_URL = getApiBaseUrl();
 
 type PublishErrorFile = {
@@ -203,7 +204,8 @@ export default function PublishExperiment({
       }
     } catch (error) {
       console.error("Error publishing to GitHub:", error);
-      if (error instanceof MediaReferenceError) keepPublishStatus = true;
+      if (error instanceof MediaReferenceError || error instanceof ResponseFieldError)
+        keepPublishStatus = true;
       setPublishStatus(
         `Error: ${error instanceof Error ? error.message : "Unknown error"}`,
       );

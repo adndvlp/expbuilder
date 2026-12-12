@@ -5,6 +5,9 @@ import {
   writeHtmlBuilderFragment,
 } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/format";
 import { prepareHtmlForRender } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/prepare";
+import { compileButtonDesign } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/buttonDesign";
+
+const response = '<label for="amount">Amount</label><input id="amount" name="amount" type="number" min="0" step="any" data-expbuilder-response="1">';
 
 describe("HTML Builder fragments", () => {
   it("round-trips authored HTML and CSS and scopes conditional rules in place", () => {
@@ -71,5 +74,38 @@ describe("HTML Builder fragments", () => {
     expect(() =>
       writeHtmlBuilderFragment({ html: "<p>Card</p>", css }),
     ).toThrow(message);
+  });
+
+  it("validates effective response fields after resolving HTML and retains the fragment format", () => {
+    const legacy = '<input name="amount" type="number">';
+    const result = prepareHtmlForRender([response, legacy], []) as string[];
+    expect(result[0]).toContain("data-expbuilder-html-scope");
+    expect(result[0]).toContain(response);
+    expect(result[1]).toBe(legacy);
+    expect(prepareHtmlForRender(result, [])).toEqual(result);
+
+    const location = { trial: "Intake", field: "prompt", row: 2, column: "stimuli" };
+    expect(() => prepareHtmlForRender(response.replace('min="0"', 'min="4" max="2"'), [], location))
+      .toThrow(/Intake \/ prompt \/ row 2 \/ stimuli, line 1.*Minimum must be less/);
+    expect(() => prepareHtmlForRender(response.replace('name="amount"', 'name="__proto__"'), []))
+      .toThrow(/reserved keys/);
+    expect(() => prepareHtmlForRender(response + '<script></script>', []))
+      .toThrow(/unsupported <script>/);
+  });
+
+  it("keeps mixed button source and extracts the separately scoped fields", () => {
+    const source = writeHtmlBuilderFragment({
+      html: `<div class="row"><button>Go</button>${response}<button>Again</button></div>`,
+      css: ".row input { color: navy }",
+    });
+    const design = compileButtonDesign(source)!;
+    expect(design.choices).toEqual(["Go", "Again"]);
+    expect(design.template).not.toContain("data-expbuilder-response");
+    expect(design.buttonDesign?.source).toBe(source);
+    const fields = readHtmlBuilderFragment(design.buttonDesign!.fields)!;
+    expect(fields.html).toContain('<div class="row">');
+    expect(fields.html).toContain(response);
+    expect(fields.html).not.toContain("<button");
+    expect(fields.css).toContain(".row input");
   });
 });

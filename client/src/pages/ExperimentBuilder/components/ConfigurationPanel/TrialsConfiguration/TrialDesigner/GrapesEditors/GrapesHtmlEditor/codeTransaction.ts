@@ -1,6 +1,8 @@
 import grapesjs, { type Editor } from "grapesjs";
 import { writeHtmlBuilderFragment, type HtmlBuilderSource } from "../../../../../../utils/htmlBuilderFragment/format";
 import { checkInsertConflicts, prepareCodeInput } from "./codeInput";
+import { registerResponseComponents } from "../responseBlocks";
+import { validateResponseFields } from "../../../../../../utils/htmlBuilderFragment/responseFields";
 
 export type CodeMode = "edit" | "insert";
 type AcceptedCode = { source: HtmlBuilderSource; baseline: HtmlBuilderSource };
@@ -188,6 +190,7 @@ export function applyCode(
     replaceMarkup: emptyCanvas || draft.html !== previous.html,
   };
   if (insert) writeHtmlBuilderFragment(change.source);
+  validateResponseFields(change.source.html);
 
   const snapshot = structuredClone(editor.getProjectData());
   const staging = grapesjs.init({
@@ -197,10 +200,12 @@ export function applyCode(
     avoidInlineStyle: false,
     forceClass: false,
     parser: { optionsHtml: htmlParserOptions },
+    plugins: [registerResponseComponents],
   });
   try {
     importChange(staging, change);
     const rendered = canvasSource(staging, true);
+    validateResponseFields(rendered.html);
     if (
       markupSignature(change.source.html) !== markupSignature(rendered.html)
     ) {

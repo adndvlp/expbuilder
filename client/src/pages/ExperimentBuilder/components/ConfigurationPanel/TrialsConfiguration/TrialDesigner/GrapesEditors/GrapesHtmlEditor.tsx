@@ -1,5 +1,4 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { useLayoutEffect } from "react";
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import grapesjs from "grapesjs";
 import "grapesjs/dist/css/grapes.min.css";
 import "./grapesjs-theme.css";
@@ -17,7 +16,6 @@ import {
   readHtmlBuilderFragment,
   type HtmlBuilderSource,
 } from "../../../../../utils/htmlBuilderFragment/format";
-
 import {
   applyCode,
   canvasSource,
@@ -28,6 +26,9 @@ import {
   type CodeMode,
 } from "./GrapesHtmlEditor/codeTransaction";
 import { saveCanvas, type HtmlSaveSession, type SaveHtml } from "./GrapesHtmlEditor/saveCanvas";
+import { BUTTON_EDITOR_STYLE_MANAGER, DEFAULT_BUTTON_TEMPLATE } from "./GrapesButtonEditor/editorConfig";
+import { registerButtonBlocks } from "./GrapesButtonEditor/registerBlocks";
+import { registerResponseBlocks, registerResponseComponents } from "./responseBlocks";
 
 const CodePanel = lazy(() => import("./GrapesHtmlEditor/CodePanel"));
 const EMPTY_FILES: UploadedFile[] = [];
@@ -38,6 +39,8 @@ interface GrapesHtmlEditorProps {
   value?: string;
   onChange: SaveHtml;
   autoSave?: boolean;
+  onAutoSave?: SaveHtml;
+  buttonMode?: boolean;
   title?: string;
   uploadedFiles?: readonly UploadedFile[];
 }
@@ -48,6 +51,8 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
   value = "",
   onChange,
   autoSave = false,
+  onAutoSave,
+  buttonMode = false,
   title = "Visual HTML Editor (GrapesJS)",
   uploadedFiles = EMPTY_FILES,
 }) => {
@@ -57,7 +62,7 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
   const opened = useRef<HtmlSaveSession | null>(null);
   const autoSaveTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const saveIndicatorTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const saveOptions = useRef({ autoSave, onChange });
+  const saveOptions = useRef({ autoSave, onChange, onAutoSave });
   const [saveIndicator, setSaveIndicator] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -69,8 +74,8 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
   > | null>(null);
 
   useLayoutEffect(() => {
-    saveOptions.current = { autoSave, onChange };
-  }, [autoSave, onChange]);
+    saveOptions.current = { autoSave, onChange, onAutoSave };
+  }, [autoSave, onChange, onAutoSave]);
 
   useLayoutEffect(
     () => () => {
@@ -109,24 +114,22 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
       grapesInstance.current = null;
       editor?.destroy();
     };
-    // eslint-disable-next-line
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
-
   function cancelAutoSave() {
     clearTimeout(autoSaveTimeoutRef.current);
     autoSaveTimeoutRef.current = undefined;
   }
 
-  const save = async (session: HtmlSaveSession) => {
+  const save = async (session: HtmlSaveSession, automatic = false) => {
     while (session.pending && opened.current === session) {
-      // A requested save can retry a previous failed autosave.
       await session.pending.catch(() => {});
     }
     const editor = grapesInstance.current;
     if (!editor || opened.current !== session) return false;
-    return saveCanvas(editor, session, saveOptions.current.onChange);
+    const { onChange, onAutoSave } = saveOptions.current;
+    return saveCanvas(editor, session, (automatic && onAutoSave) || onChange);
   };
-
   const triggerAutoSave = () => {
     if (!opened.current || !saveOptions.current.autoSave) return;
     cancelAutoSave();
@@ -135,7 +138,7 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
       const session = opened.current;
       if (!session) return;
       try {
-        const changed = await save(session);
+        const changed = await save(session, true);
         if (opened.current !== session || !changed) return;
         setSaveError(null);
         setSaveIndicator(true);
@@ -151,7 +154,6 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
       }
     }, 1000); // Debounce 1s to avoid heavy processing too often
   };
-
   const initGrapes = () => {
     const source = readHtmlBuilderFragment(value);
     grapesInstance.current = grapesjs.init({
@@ -161,9 +163,10 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
       width: "100%",
       storageManager: false,
       undoManager: { trackSelection: false },
-      components: source?.html ?? (value || "<div>Type or design here</div>"),
-      styleManager: HTML_EDITOR_STYLE_MANAGER,
+      components: source?.html ?? (value || (buttonMode ? DEFAULT_BUTTON_TEMPLATE : "<div>Type or design here</div>")),
+      styleManager: buttonMode ? BUTTON_EDITOR_STYLE_MANAGER : HTML_EDITOR_STYLE_MANAGER,
       parser: { optionsHtml: htmlParserOptions },
+      plugins: [registerResponseComponents],
       ...(source ? { avoidInlineStyle: false, forceClass: false } : {}),
     });
 
@@ -174,6 +177,7 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
       value,
       source: canvasSource(editor, !!source),
       lastSaved: value,
+      buttonMode,
     };
     const projection = createCanvasImageProjection((value, field) =>
       resolveImage.current(value, field),
@@ -188,13 +192,14 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
     grapesInstance.current.on("load", applyCanvasContext);
     grapesInstance.current.on("canvas:frame:load:body", projectCanvas);
     applyCanvasContext();
-    registerHtmlBlocks(grapesInstance.current.BlockManager);
+    if (buttonMode) registerButtonBlocks(editor.BlockManager);
+    else registerHtmlBlocks(editor.BlockManager);
+    registerResponseBlocks(editor);
 
     editor.on("update", () => {
       if (grapesInstance.current === editor) triggerAutoSave();
     });
   };
-
   const handleSave = async () => {
     const session = opened.current;
     if (!session || saving) return;
@@ -214,10 +219,9 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
     cancelAutoSave();
     onClose();
   };
-
   const emptyCanvas = (editor: ReturnType<typeof grapesjs.init>) => {
     const session = opened.current;
-    if (!session || session.value || getAcceptedCode(editor)) return false;
+    if (!session || session.buttonMode || session.value || getAcceptedCode(editor)) return false;
     const current = canvasSource(editor, false);
     return (
       current.html === session.source.html && current.css === session.source.css
@@ -228,7 +232,6 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
     if (editor)
       setCodeSource(emptyCanvas(editor) ? emptySource : readCode(editor));
   };
-
   const closeCode = () => {
     setCodeSource(undefined);
     requestAnimationFrame(() => codeButton.current?.focus());
@@ -270,7 +273,7 @@ const GrapesHtmlEditor: React.FC<GrapesHtmlEditorProps> = ({
               className="expbuilder-html-editor__primary"
               onClick={handleSave}
             >
-              Save HTML
+              {buttonMode ? "Save Button" : "Save HTML"}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import {
   getComponentMediaField,
+  isComponentHtmlField,
   mediaLocation,
   readMediaBinding,
   resolveBoundMedia,
@@ -35,7 +36,7 @@ export function processDynamicComponents(
       const propValue = processedComp[prop];
       if (
         getComponentMediaField(comp.type, prop) ||
-        (comp.type === "HtmlComponent" && prop === "stimulus")
+        isComponentHtmlField(comp.type, prop)
       ) {
         processedComp[prop] = readMediaBinding(propValue, row);
         return;
@@ -104,20 +105,6 @@ export function processDynamicComponents(
       );
     }
 
-    if (comp.type === "HtmlComponent" && "stimulus" in processedComp) {
-      processedComp.stimulus = prepareHtmlForRender(
-        processedComp.stimulus,
-        uploadedFiles,
-        mediaLocation(
-          location,
-          `${processedComp.name || comp.type}.stimulus`,
-          comp.stimulus,
-        ),
-        undefined,
-        [...htmlScope, index, "stimulus"],
-      );
-    }
-
     if (processedComp.type === "SurveyComponent" && processedComp.survey_json) {
       processedComp.survey_json = resolveSurveyImageColumns(
         processedComp.survey_json,
@@ -146,6 +133,14 @@ export function processDynamicComponents(
             `${processedComp.name || comp.type}.${key}`,
             comp[key],
           ),
+        );
+      } else if (isComponentHtmlField(comp.type, key)) {
+        processedComp[key] = prepareHtmlForRender(
+          value,
+          uploadedFiles,
+          mediaLocation(location, `${processedComp.name || comp.type}.${key}`, comp[key]),
+          undefined,
+          [...htmlScope, index, key],
         );
       }
     }

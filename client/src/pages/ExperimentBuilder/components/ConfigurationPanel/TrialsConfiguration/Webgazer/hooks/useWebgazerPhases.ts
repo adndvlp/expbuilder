@@ -129,6 +129,7 @@ export function useWebgazerPhases({
     recalibratePhase,
     recalibratePlugin,
     trialCode,
+    htmlError: phases.find((phase) => phase.htmlError)?.htmlError,
   };
 }
 
@@ -150,5 +151,6 @@ function createPhase(
     setIncludeInstructions: phase.setIncludeInstructions,
     fieldGroups: phase.fieldGroups,
     trialCode: phase.trialCode,
+    htmlError: phase.htmlError,
   };
 }

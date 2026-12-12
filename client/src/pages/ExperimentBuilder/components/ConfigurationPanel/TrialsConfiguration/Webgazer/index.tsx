@@ -48,6 +48,7 @@ function Webgazer({ webgazerPlugins }: Props) {
     recalibratePhase,
     recalibratePlugin: recalibrateWebGazer,
     trialCode,
+    htmlError,
   } = useWebgazerPhases({
     columnMapping,
     csvJson,
@@ -71,7 +72,7 @@ function Webgazer({ webgazerPlugins }: Props) {
 
   // guardar y actualizar el estado global del ensayo
 
-  const canSave = !!trialName && !isLoadingTrial && !!selectedTrial;
+  const canSave = !!trialName && !isLoadingTrial && !!selectedTrial && !htmlError;
 
   // Función auxiliar para mostrar indicador de guardado
   const showSaveIndicator = (fieldName?: string) => {
@@ -94,7 +95,7 @@ function Webgazer({ webgazerPlugins }: Props) {
 
   // Guardar el código generado (se llama después de cada cambio)
   const saveTrialCode = async () => {
-    if (!selectedTrial || !trialCode) return;
+    if (!selectedTrial || !trialCode || htmlError) return;
     await updateTrialField(selectedTrial.id, "trialCode", trialCode);
   };
 
@@ -194,6 +195,7 @@ function Webgazer({ webgazerPlugins }: Props) {
 
   return (
     <div id="plugin-config">
+      {htmlError && <p role="alert">{htmlError}</p>}
       <SaveIndicator field={savingField} visible={saveIndicator} />
       <div className="mb-1 input-section p-4 border rounded">
         <h4 className="text-lg font-bold mb-3">WebGazer</h4>

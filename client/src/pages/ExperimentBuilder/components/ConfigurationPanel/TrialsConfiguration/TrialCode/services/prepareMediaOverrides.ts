@@ -2,6 +2,7 @@ import type { ParamsOverrideCondition } from "../../../types";
 import {
   getComponentMediaField,
   getPluginMediaField,
+  isComponentHtmlField,
   mediaLocation,
   readMediaBinding,
   resolveBoundMedia,
@@ -71,8 +72,7 @@ export function prepareMediaOverrides({
             buttonChoices =
               component.type === "ButtonResponseComponent" &&
               property === "choices";
-            html =
-              component.type === "HtmlComponent" && property === "stimulus";
+            html = isComponentHtmlField(component.type, property);
             survey =
               component.type === "SurveyComponent" &&
               property === "survey_json";

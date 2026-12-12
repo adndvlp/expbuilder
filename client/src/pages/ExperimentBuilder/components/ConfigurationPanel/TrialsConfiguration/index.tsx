@@ -255,6 +255,9 @@ function TrialsConfig({ pluginName, uploadedFiles = EMPTY_FILES }: Props) {
             csvPreviewRow={csvPreviewRow}
             uploadedFiles={uploadedFiles}
             onSave={saveColumnMapping}
+            onSaveMapping={(entries) =>
+              saveField("columnMapping", { ...selectedTrial?.columnMapping, ...entries })
+            }
           />
         )}{" "}
         {/* Custom Code Injection */}

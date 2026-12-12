@@ -7,6 +7,7 @@ import { resolveColumnValue } from "./columnValues";
 import { toCodeIdentifier } from "./codeIdentifier";
 import type { GeneratedTrialResult, GetTrialFn, TrialCodegenOptions, UploadedFile } from "./types";
 import { MediaReferenceError } from "./mediaFields";
+import { ResponseFieldError } from "../htmlBuilderFragment/responseFields";
 
 export async function generateTrialCode(
   trial: Trial,
@@ -187,7 +188,7 @@ export async function generateTrialCode(
       mappedJson: mappedJson,
     };
   } catch (error) {
-    if (error instanceof MediaReferenceError) throw error;
+    if (error instanceof MediaReferenceError || error instanceof ResponseFieldError) throw error;
     console.error(`Error generating code for trial ${trial.id}:`, error);
     return {
       code: "",

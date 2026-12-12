@@ -9,6 +9,8 @@ import {
   toCamelCase,
 } from "./services/phaseCodeFormatting";
 import { toCodeIdentifier } from "../../../../utils/codegen/codeIdentifier";
+import { isHtmlParameterType } from "../../../../utils/htmlImageReferences";
+import { prepareHtmlForRender } from "../../../../utils/htmlBuilderFragment/prepare";
 
 type PhaseProps = {
   pluginName: string;
@@ -84,35 +86,41 @@ export const generatePhaseCode = ({
   //   (p) => columnMapping[p.key]?.source !== "none"
   // );
 
+  let htmlError: string | undefined;
   const mappedJson = (() => {
-    const mapRow = (row?: Record<string, any>) => {
+    const mapRow = (row?: Record<string, any>, index = 0) => {
       const result: Record<string, any> = {};
+      const mapParameter = (param: { key: string; type: string; default?: unknown }) => {
+        const { key } = param;
+        const value = getColumnValue(columnMapping[key], row, param.default, key);
+        if (!isHtmlParameterType(param.type)) {
+          result[key] = value;
+          return;
+        }
+        try {
+          result[key] = prepareHtmlForRender(value, [], undefined, undefined, [
+            selectedTrial?.name ?? pluginName, key, ...(row ? [`row ${index + 1}`] : []),
+          ]);
+        } catch (error) {
+          htmlError ??= error instanceof Error ? error.message : String(error);
+        }
+      };
 
       // obtener solo los parámetros activos(mapeados), ignora los defaults (activeParameters)
       // al momento de llevarlo al código generado
       if (pluginName !== "plugin-webgazer-recalibrate") {
-        fieldGroups.parameters.forEach((param) => {
-          const { key } = param;
-          result[key] = getColumnValue(columnMapping[key], row, undefined, key);
-        });
+        fieldGroups.parameters.forEach(mapParameter);
       }
 
       if (includeInstructions) {
-        fieldGroups.instructions.forEach((fixParam) => {
-          result[fixParam.key] = getColumnValue(
-            columnMapping[fixParam.key],
-            row,
-            fixParam.default,
-            fixParam.key,
-          );
-        });
+        fieldGroups.instructions.forEach(mapParameter);
       }
 
       return result;
     };
 
     if (csvJson.length > 0) {
-      return csvJson.map((row) => mapRow(row));
+      return csvJson.map(mapRow);
     } else {
       return [mapRow()];
     }
@@ -238,7 +246,7 @@ export const generatePhaseCode = ({
     return code;
   };
 
-  const trialCode = genTrialCode();
+  const trialCode = htmlError ? "" : genTrialCode();
 
   // Return all the state and setters in a single, convenient object
   return {
@@ -252,5 +260,6 @@ export const generatePhaseCode = ({
     fieldGroups,
     mappedJson,
     trialCode,
+    htmlError,
   };
 };

@@ -1,6 +1,7 @@
 import React from "react";
 import { ColumnMappingEntry, Parameter } from ".";
 import type { ParameterMapperProps } from "./types";
+import { compileButtonDesign } from "../../../../utils/htmlBuilderFragment/buttonDesign";
 
 type Props = {
   parameters: Parameter[];
@@ -8,6 +9,7 @@ type Props = {
     React.SetStateAction<Record<string, ColumnMappingEntry>>
   >;
   onSave?: ParameterMapperProps["onSave"];
+  onSaveMapping?: ParameterMapperProps["onSaveMapping"];
   currentHtmlKey: string;
   htmlParameterValue: unknown;
   currentButtonKey: string;
@@ -22,7 +24,14 @@ export default function useAutoSaveHandlers({
   currentButtonKey,
   currentSurveyKey,
   onSave,
+  onSaveMapping,
 }: Props) {
+  const mounted = React.useRef(false);
+  React.useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
   const handleHtmlChange = (htmlValue: string) => {
     if (currentHtmlKey) {
       const param = parameters.find((p) => p.key === currentHtmlKey);
@@ -45,59 +54,36 @@ export default function useAutoSaveHandlers({
   };
 
   const handleButtonHtmlChange = (htmlTemplate: string) => {
-    if (currentButtonKey) {
-      // Parse HTML to extract all button elements
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlTemplate, "text/html");
-      const buttons = Array.from(doc.querySelectorAll("button"));
-
-      if (buttons.length === 0) {
-        alert(
-          "No buttons found in the template. Please add at least one button.",
-        );
-        return;
-      }
-
-      // Extract choices from button text content
-      const extractedChoices = buttons.map(
-        (btn) => btn.textContent?.trim() || "Button",
-      );
-
-      // Store the button elements as templates indexed by their position
-      const buttonTemplates = buttons.map((btn) => btn.outerHTML);
-
-      // Create button_html function that returns the template for each choice_index
-      const functionString = `(choice, choice_index) => {
-  const templates = ${JSON.stringify(buttonTemplates)};
-  return templates[choice_index] || templates[0];
-}`;
-
-      // Update both button_html and choices
-      const buttonValue = { source: "typed" as const, value: functionString };
-      const choicesValue = {
-        source: "typed" as const,
-        value: extractedChoices,
-      };
-
-      setColumnMapping((prev) => ({
-        ...prev,
-        [currentButtonKey]: buttonValue,
-        // Also update choices if they exist in the parameters
-        ...(parameters.some((p) => p.key === "choices") && {
-          choices: choicesValue,
-        }),
-      }));
-
-      // Autoguardar después de cambiar botones
-      if (onSave) {
-        setTimeout(() => {
-          onSave(currentButtonKey, buttonValue);
-          if (parameters.some((p) => p.key === "choices")) {
-            onSave("choices", choicesValue);
-          }
-        }, 100);
-      }
+    if (!currentButtonKey) return;
+    const design = compileButtonDesign(htmlTemplate);
+    if (!design) {
+      throw new Error("Add at least one button to the template.");
     }
+
+    const entries: Record<string, ColumnMappingEntry> = {
+      [currentButtonKey]: {
+        source: "typed",
+        value: design.template,
+        ...(design.buttonDesign && { buttonDesign: design.buttonDesign }),
+      },
+    };
+    if (parameters.some((p) => p.key === "choices"))
+      entries.choices = { source: "typed", value: design.choices };
+
+    const apply = () => setColumnMapping((prev) => ({ ...prev, ...entries }));
+    if (onSaveMapping) {
+      return onSaveMapping(entries).then((result) => {
+        if (result !== false && mounted.current) apply();
+        return result;
+      });
+    }
+    apply();
+    if (!onSave) return;
+    return (async () => {
+      for (const [key, entry] of Object.entries(entries)) {
+        if (await onSave(key, entry) === false) return false;
+      }
+    })();
   };
 
   const handleSurveyChange = (surveyJson: object) => {

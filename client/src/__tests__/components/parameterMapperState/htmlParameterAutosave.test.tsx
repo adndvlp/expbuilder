@@ -59,8 +59,7 @@ describe("ParameterMapper state hooks", () => {
     });
   });
 
-  it("extracts button choices and button_html templates from designed button HTML", () => {
-    vi.useFakeTimers();
+  it("extracts button choices and button_html templates from designed button HTML", async () => {
     const onSave = vi.fn();
     const { result } = renderHook(() =>
       useAutoSaveHarness({
@@ -73,8 +72,8 @@ describe("ParameterMapper state hooks", () => {
       }),
     );
 
-    act(() => {
-      result.current.handleButtonHtmlChange(
+    await act(async () => {
+      await result.current.handleButtonHtmlChange(
         '<div><button class="yes">Yes</button><button>No</button></div>',
       );
     });
@@ -90,7 +89,6 @@ describe("ParameterMapper state hooks", () => {
       'class=\\"yes\\"',
     );
 
-    act(() => vi.advanceTimersByTime(100));
     expect(onSave).toHaveBeenCalledWith(
       "button_html",
       result.current.columnMapping.button_html,
@@ -102,7 +100,6 @@ describe("ParameterMapper state hooks", () => {
   });
 
   it("rejects button templates without button elements", () => {
-    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
     const { result } = renderHook(() =>
       useAutoSaveHarness({
         parameters: [
@@ -112,13 +109,9 @@ describe("ParameterMapper state hooks", () => {
       }),
     );
 
-    act(() => {
+    expect(() => {
       result.current.handleButtonHtmlChange("<div>No buttons here</div>");
-    });
-
-    expect(alertSpy).toHaveBeenCalledWith(
-      "No buttons found in the template. Please add at least one button.",
-    );
+    }).toThrow("Add at least one button to the template.");
     expect(result.current.columnMapping).toEqual({});
   });
 });

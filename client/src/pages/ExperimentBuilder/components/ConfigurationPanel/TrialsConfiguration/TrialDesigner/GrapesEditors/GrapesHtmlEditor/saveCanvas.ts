@@ -6,21 +6,28 @@ import {
   type HtmlBuilderSource,
 } from "../../../../../../utils/htmlBuilderFragment/format";
 import { canvasSource, getAcceptedCode, readCode } from "./codeTransaction";
+import { responseAttribute, validateResponseFields } from "../../../../../../utils/htmlBuilderFragment/responseFields";
 
 export type HtmlSaveSession = {
   value: string;
   source: HtmlBuilderSource;
   lastSaved: string;
   pending?: Promise<void>;
+  buttonMode?: boolean;
 };
 
 export type SaveHtml = (html: string) => void | Promise<boolean | void>;
 
 function serializeCanvas(editor: Editor, session: HtmlSaveSession) {
   const accepted = getAcceptedCode(editor);
-  if (accepted) return writeHtmlBuilderFragment(readCode(editor, accepted));
   const source = canvasSource(editor, false);
-  if (source.html === session.source.html && source.css === session.source.css)
+  if (source.html.includes(responseAttribute) || accepted) {
+    const authored = readCode(editor, accepted);
+    const fields = validateResponseFields(authored.html);
+    if (fields.length || (!session.buttonMode && accepted))
+      return writeHtmlBuilderFragment(authored);
+  }
+  if (!session.buttonMode && source.html === session.source.html && source.css === session.source.css)
     return session.value;
   return makeGrapesHtmlPortable(juice.inlineContent(source.html, source.css));
 }

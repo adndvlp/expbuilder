@@ -94,6 +94,14 @@ export function getComponentMediaField(
   return key === "stimulus" ? dynamicStimuli.get(type) : undefined;
 }
 
+export function isComponentHtmlField(type: string, key: string): boolean {
+  return (
+    (type === "HtmlComponent" && key === "stimulus") ||
+    (type === "InputResponseComponent" && key === "text") ||
+    (type === "SketchpadComponent" && key === "prompt")
+  );
+}
+
 export function readMediaBinding(
   entry: unknown,
   row?: Record<string, unknown>,

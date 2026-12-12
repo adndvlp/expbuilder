@@ -11,6 +11,7 @@ import {
   renderExperimentBaseCode,
 } from "./services/generateExperimentBaseCode";
 import { MediaReferenceError } from "../../../utils/codegen/mediaFields";
+import { ResponseFieldError } from "../../../utils/htmlBuilderFragment/responseFields";
 
 const API_URL = getApiBaseUrl();
 
@@ -47,7 +48,7 @@ export default function ExperimentBase({
         apiBaseUrl: API_URL,
       });
     } catch (error) {
-      if (error instanceof MediaReferenceError) throw error;
+      if (error instanceof MediaReferenceError || error instanceof ResponseFieldError) throw error;
       console.error("Error generating codes:", error);
       return renderExperimentBaseCode([], files, appearance);
     }

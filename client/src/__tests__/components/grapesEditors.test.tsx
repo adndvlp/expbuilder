@@ -143,7 +143,7 @@ describe("Grapes editors", () => {
     expect(editor.destroy).toHaveBeenCalledTimes(1);
   });
 
-  it("configures the button editor with template defaults and restricted blocks", () => {
+  it("configures the button editor with template defaults and restricted blocks", async () => {
     const editor = createEditorMock();
     mockNextEditor(editor);
     const onChange = vi.fn();
@@ -165,7 +165,7 @@ describe("Grapes editors", () => {
     expect(editor.canvasWrapper.style.padding).toBe("32px");
     expect(editor.canvasBody.style.fontSize).toBe("18px");
     expect(editor.canvasBody.style.lineHeight).toBe("1.6em");
-    expect(screen.getByText(/Button Template Mode:/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "HTML/CSS" })).toBeInTheDocument();
     expect(editor.BlockManager.getAll).toHaveBeenCalled();
     expect(editor.BlockManager.remove).toHaveBeenCalledWith("column1");
     expect(editor.BlockManager.remove).toHaveBeenCalledWith("image");
@@ -178,12 +178,11 @@ describe("Grapes editors", () => {
       expect.objectContaining({ category: "Layout" }),
     );
 
-    const saveButton = screen.getByText("Save Button");
-    fireEvent.mouseOver(saveButton);
-    expect(saveButton).toHaveStyle({ background: "var(--dark-gold)" });
-    fireEvent.mouseOut(saveButton);
-    expect(saveButton).toHaveStyle({ background: "var(--gold)" });
-    fireEvent.click(saveButton);
+    expect(editor.BlockManager.add).toHaveBeenCalledWith(
+      "expbuilder-response-date",
+      expect.objectContaining({ label: "Date (calendar)" }),
+    );
+    await act(async () => fireEvent.click(screen.getByText("Save Button")));
 
     expect(onChange).toHaveBeenCalledWith(
       "inlined:<div>Saved</div>|.saved{color:red;}",
@@ -235,7 +234,7 @@ describe("Grapes editors", () => {
     expect(editor.destroy).toHaveBeenCalledTimes(1);
   });
 
-  it("debounces button editor autosave and cleans up pending timers", () => {
+  it("debounces button editor autosave and cleans up pending timers", async () => {
     vi.useFakeTimers();
     const editor = createEditorMock();
     const onAutoSave = vi.fn();
@@ -258,7 +257,7 @@ describe("Grapes editors", () => {
     });
     expect(onAutoSave).not.toHaveBeenCalled();
 
-    act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(1);
     });
     expect(onAutoSave).toHaveBeenCalledTimes(1);

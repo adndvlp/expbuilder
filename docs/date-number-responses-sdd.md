@@ -1,6 +1,6 @@
 # SDD de respuestas de fecha y número en SurveyJS y GrapesJS
 
-**Estado** · Puntos 1 y 2 implementados en `bug-fix`. Quedan pendientes los puntos 3 a 5.
+**Estado** · Puntos 1 a 3 implementados en `bug-fix`. Quedan pendientes los puntos 4 y 5.
 
 ## Objetivo y alcance
 
@@ -54,6 +54,8 @@ Al pegar un `<input>` común, conservarlo como HTML. El autor puede convertirlo 
 Los campos nuevos usan HTML y CSS declarativos con el formato de fragmentos vigente. Aplican las mismas reglas existentes de contenido activo, aislamiento CSS, guardado manual, autoguardado y Undo/Redo. Mantener las cadenas, arreglos y definiciones de Survey del proyecto en su forma actual. En un arreglo, un campo pertenece al fragmento o página que se edita. Los nombres de la biblioteca de imágenes y las expresiones de Survey conservan su comportamiento. [Formato de fragmentos](html-builder-code-editing-sdd.md) · [Ajustes de componentes de GrapesJS](https://grapesjs.com/docs/modules/Traits.html)
 
 En **Design Button**, persistir el diseño mixto versionado como fuente editable en la configuración del ensayo. Generar `button_html` con los botones y extraer los campos como elementos hermanos del grupo. El orden de las opciones, sus valores y la respuesta habitual del plugin se conservan. Para una plantilla existente sin campos de respuesta, mantener el formato anterior y la interpretación del código de autor. Al reabrir un diseño mixto, recuperar el diseño completo, incluidos los campos fuera de los botones. [Guardado actual de botones](../client/src/pages/ExperimentBuilder/components/ConfigurationPanel/TrialsConfiguration/ParameterMapper/useAutoSaveHandlers.ts#L47)
+
+Ambos editores comparten los bloques, ajustes y la edición de código. **Design Button** guarda el diseño editable y extrae un fragmento de campos separado de las plantillas de las opciones. La incorporación del fragmento a la pantalla del participante y la captura de sus respuestas se realizan en el punto 4. [Pruebas del editor](../client/e2e/tests/grapes-response-fields.spec.ts)
 
 ## 4. Integrar la captura de los bloques según la pantalla
 

@@ -1,3 +1,5 @@
+import type { ButtonDesign } from "../../../utils/htmlBuilderFragment/buttonDesign";
+
 export type ColumnValueType = "csv" | "typed" | "none";
 
 export type coordinates = { x: number; y: number };
@@ -5,6 +7,7 @@ export type coordinates = { x: number; y: number };
 export type ColumnMappingEntry = {
   source: ColumnValueType;
   value: string | number | boolean | any[] | coordinates | undefined | null;
+  buttonDesign?: ButtonDesign;
 };
 
 export type ColumnMapping = Record<string, ColumnMappingEntry>;

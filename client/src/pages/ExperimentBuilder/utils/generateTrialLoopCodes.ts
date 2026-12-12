@@ -5,6 +5,7 @@ import { getMergePointIds, isMergePoint } from "./branchGraphUtils";
 import { generateLoopCode } from "./codegen/generateLoopCode";
 import { generateTrialCode } from "./codegen/generateTrialCode";
 import { MediaReferenceError } from "./codegen/mediaFields";
+import { ResponseFieldError } from "./htmlBuilderFragment/responseFields";
 import { getApiBaseUrl } from "../../../lib/apiBaseUrl";
 import {
   GetLoopFn,
@@ -83,7 +84,7 @@ export async function generateAllCodes(
 
     return codes;
   } catch (error) {
-    if (options.throwOnError || error instanceof MediaReferenceError) throw error;
+    if (options.throwOnError || error instanceof MediaReferenceError || error instanceof ResponseFieldError) throw error;
     console.error("Error generating codes:", error);
     return [];
   }

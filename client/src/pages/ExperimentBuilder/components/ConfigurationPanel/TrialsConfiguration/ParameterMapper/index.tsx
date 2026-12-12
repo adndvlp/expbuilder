@@ -25,6 +25,7 @@ import {
   sectionTitleStyle as INSPECTOR_SECTION_TITLE_STYLE,
 } from "./inspector/styles";
 import ParameterControl from "./components/ParameterControl";
+import { buttonEditorValue } from "../../../../utils/htmlBuilderFragment/buttonDesign";
 
 const ParameterMapper: React.FC<ParameterMapperProps> = ({
   parameters = [],
@@ -36,6 +37,7 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
   componentMode = false,
   uploadedFiles = [],
   onSave,
+  onSaveMapping,
 }) => {
   const pluginLink = () => {
     const pluginUrl = pluginName
@@ -101,6 +103,7 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
       htmlParameterValue,
       currentSurveyKey,
       onSave,
+      onSaveMapping,
     });
 
   useEffect(() => {
@@ -234,24 +237,7 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
         isOpen={isButtonModalOpen}
         onClose={closeButtonModal}
         title={`Design Button Template - ${parameters.find((p) => p.key === currentButtonKey)?.label || ""}`}
-        value={(() => {
-          const currentValue = columnMapping[currentButtonKey]?.value;
-          if (typeof currentValue === "string") {
-            // Extract the button templates from the function string
-            // Expected format: (choice, choice_index) => { const templates = [...]; return templates[choice_index] || templates[0]; }
-            const match = currentValue.match(/const templates = (\[.*?\]);/);
-            if (match && match[1]) {
-              try {
-                const templates = JSON.parse(match[1]);
-                // Wrap buttons in a container div
-                return `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">${templates.join("")}</div>`;
-              } catch (e) {
-                console.error("Error parsing button templates:", e);
-              }
-            }
-          }
-          return '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;"><button style="padding:10px 20px;border-radius:6px;background:#3b82f6;color:white;border:none;font-weight:600;cursor:pointer;">Option 1</button><button style="padding:10px 20px;border-radius:6px;background:#10b981;color:white;border:none;font-weight:600;cursor:pointer;">Option 2</button><button style="padding:10px 20px;border-radius:6px;background:#f59e0b;color:white;border:none;font-weight:600;cursor:pointer;">Option 3</button></div>';
-        })()}
+        value={buttonEditorValue(columnMapping[currentButtonKey])}
         onChange={handleButtonHtmlChange}
         onAutoSave={handleButtonHtmlChange}
       />

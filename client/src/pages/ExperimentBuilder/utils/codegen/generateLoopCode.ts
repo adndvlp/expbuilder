@@ -4,6 +4,7 @@ import { Loop } from "../../components/ConfigurationPanel/types";
 import { getMergePointIds, isMergePoint } from "../branchGraphUtils";
 import { generateTrialCode } from "./generateTrialCode";
 import { MediaReferenceError } from "./mediaFields";
+import { ResponseFieldError } from "../htmlBuilderFragment/responseFields";
 import {
   GetLoopFn,
   GetLoopTimelineFn,
@@ -170,7 +171,7 @@ export async function generateLoopCode(
 
     return genLoopCode();
   } catch (error) {
-    if (error instanceof MediaReferenceError) throw error;
+    if (error instanceof MediaReferenceError || error instanceof ResponseFieldError) throw error;
     console.error(`Error generating code for loop ${loop.id}:`, error);
     return "";
   }

@@ -14,6 +14,7 @@ import { buildSelectedPreviewCode } from "./experiment-preview/selectedPreviewPe
 import { getApiBaseUrl } from "../../../lib/apiBaseUrl";
 import { ExperimentMediaCatalogContext } from "../contexts/ExperimentMediaCatalogContext";
 import { MediaReferenceError } from "../utils/codegen/mediaFields";
+import { ResponseFieldError } from "../utils/htmlBuilderFragment/responseFields";
 const API_URL = getApiBaseUrl();
 
 type UploadedFile = { name: string; url: string; type: string };
@@ -183,7 +184,10 @@ function ExperimentPreview({
       }
       console.error("Error generating experiment preview:", error);
       setPreviewFailed(true);
-      setMediaError(error instanceof MediaReferenceError ? error.message : null);
+      setMediaError(
+        error instanceof MediaReferenceError || error instanceof ResponseFieldError
+          ? error.message : null,
+      );
     });
 
     return () => {
