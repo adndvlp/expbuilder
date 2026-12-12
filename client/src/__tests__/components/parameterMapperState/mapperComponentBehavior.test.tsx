@@ -66,6 +66,42 @@ describe("ParameterMapper component behavior", () => {
     });
   });
 
+  it("saves compatible input ranges and keeps an invalid range out of the trial", () => {
+    render(
+      <ParameterMapperHarness
+        pluginName="InputResponseComponent"
+        initialMapping={{
+          input_type: { source: "typed", value: "number" },
+          input_min: { source: "typed", value: "0" },
+          input_max: { source: "typed", value: "5" },
+        }}
+      />,
+    );
+    const minimum = screen.getByLabelText("Minimum");
+    const maximum = screen.getByLabelText("Maximum");
+    fireEvent.change(minimum, { target: { value: "5.25" } });
+    fireEvent.blur(minimum);
+    expect(screen.getByRole("alert")).toHaveTextContent("Minimum must be");
+    expect(readMapping().input_min.value).toBe("0");
+
+    fireEvent.change(maximum, { target: { value: "10" } });
+    fireEvent.blur(maximum);
+    expect(readMapping().input_min.value).toBe("5.25");
+    expect(readMapping().input_max.value).toBe("10");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Required" }));
+    expect(readMapping().allow_blanks.value).toBe(false);
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Input Type" }), {
+      target: { value: "date" },
+    });
+    expect(readMapping().input_min).toBeUndefined();
+    expect(readMapping().input_max).toBeUndefined();
+    const date = screen.getByLabelText("Minimum");
+    fireEvent.change(date, { target: { value: "2024-02-29" } });
+    fireEvent.blur(date);
+    expect(readMapping().input_min.value).toBe("2024-02-29");
+  });
+
   it("renders component visual style params as direct controls in ParameterMapper", () => {
     vi.useFakeTimers();
     const onSave = vi.fn();

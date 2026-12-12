@@ -11,6 +11,22 @@
       "pretty_name": "Input Type",
       "description": "Input control: HTML input type (text, date, time, datetime-local, number, email, password, tel) or long_text (textarea)"
     },
+    "input_label": {
+      "type": "string",
+      "default": "",
+      "pretty_name": "Field Label",
+      "description": "Label displayed above a date or number input"
+    },
+    "input_min": {
+      "type": "string",
+      "pretty_name": "Minimum",
+      "description": "Inclusive lower limit, written as a date (YYYY-MM-DD) or a number"
+    },
+    "input_max": {
+      "type": "string",
+      "pretty_name": "Maximum",
+      "description": "Inclusive upper limit, written as a date (YYYY-MM-DD) or a number"
+    },
     "text": {
       "type": "html_string"
     },

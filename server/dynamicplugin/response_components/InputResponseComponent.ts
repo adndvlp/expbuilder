@@ -1,6 +1,11 @@
 import { positionElement } from "../layout/domLayout";
 import { ParameterType } from "jspsych";
 import { getResponseRT, setResponseStartTime } from "../utils/PrecisionTiming";
+import {
+  configureResponseInput,
+  isCalendarDate,
+  isDateOrNumberInput,
+} from "../../../shared/dynamic-layout/responseInput";
 
 var version = "2.2.0";
 
@@ -22,6 +27,18 @@ const info = {
       default: "text",
       description:
         "Input control: HTML input type (text, date, time, datetime-local, number, email, password, tel) or long_text (textarea)",
+    },
+    input_label: {
+      type: ParameterType.STRING,
+      default: "",
+    },
+    input_min: {
+      type: ParameterType.STRING,
+      default: undefined,
+    },
+    input_max: {
+      type: ParameterType.STRING,
+      default: undefined,
     },
     /**
      * The cloze text to be displayed. Blanks are indicated by %% signs and automatically replaced by
@@ -173,8 +190,9 @@ class InputResponseComponent {
   private start_time: number | null;
   private clozeContainer: HTMLElement | null;
   private solutions: string[][];
-  private inputCount: number;
   private inputElements: (HTMLInputElement | HTMLTextAreaElement)[];
+  private validateOnAdvance = false;
+  private boundsError: string | undefined;
   private timing: any = null;
 
   static info = info;
@@ -186,7 +204,6 @@ class InputResponseComponent {
     this.start_time = null;
     this.clozeContainer = null;
     this.solutions = [];
-    this.inputCount = 0;
     this.inputElements = [];
   }
 
@@ -220,7 +237,10 @@ class InputResponseComponent {
     this.timing = trial.__timing || null;
 
     // Parse solutions from text (used for answer validation only – not rendered)
-    this.solutions = this.getSolutions(trial.text, trial.case_sensitivity);
+    this.solutions = this.getSolutions(
+      this.resolveParam(trial.text, ""),
+      this.resolveParam(trial.case_sensitivity, false),
+    );
 
     // Resolve style params
     const fontSizeVw = this.resolveParam(
@@ -237,6 +257,14 @@ class InputResponseComponent {
     const padding = this.resolveParam(trial.input_padding, "4px 6px");
     const placeholder = this.resolveParam(trial.placeholder, "");
     const inputType = this.resolveParam(trial.input_type, "text");
+    this.validateOnAdvance = isDateOrNumberInput(inputType);
+    this.boundsError = undefined;
+    const fieldOptions = {
+      label: this.resolveParam(trial.input_label, ""),
+      min: this.resolveParam(trial.input_min, ""),
+      max: this.resolveParam(trial.input_max, ""),
+      required: !this.allowsBlanks(trial),
+    };
 
     // Create container anchored at the given coordinates
     this.clozeContainer = document.createElement("div");
@@ -244,7 +272,6 @@ class InputResponseComponent {
     this.clozeContainer.style.width = "max-content";
     this.clozeContainer.style.zIndex = String(trial.zIndex ?? 0);
 
-    const coordinates = trial.coordinates || { x: 0, y: 0 };
     positionElement(this.clozeContainer, trial.coordinates);
     this.clozeContainer.style.transform = "translate(-50%, -50%)";
 
@@ -252,10 +279,10 @@ class InputResponseComponent {
 
     // Create one input per solution slot (at least 1 for non-cloze types)
     this.inputElements = [];
-    this.inputCount = Math.max(1, this.solutions.length);
+    const inputCount = Math.max(1, this.solutions.length);
     const isLongText = inputType === "long_text";
 
-    for (let i = 0; i < this.inputCount; i++) {
+    for (let i = 0; i < inputCount; i++) {
       let input: HTMLInputElement | HTMLTextAreaElement;
       if (isLongText) {
         const textarea = document.createElement("textarea");
@@ -291,7 +318,16 @@ class InputResponseComponent {
       input.style.boxSizing = "border-box";
       input.style.display = "block";
 
-      this.clozeContainer.appendChild(input);
+      if (input instanceof HTMLInputElement && isDateOrNumberInput(inputType)) {
+        const { element, error } = configureResponseInput(
+          input, inputType, fieldOptions, i, inputCount,
+        );
+        this.boundsError = error;
+        this.clozeContainer.appendChild(element);
+      } else {
+        this.clozeContainer.appendChild(input);
+      }
+      input.addEventListener("input", () => this.clearFieldError(input));
       this.inputElements.push(input);
     }
 
@@ -303,53 +339,43 @@ class InputResponseComponent {
     setResponseStartTime(this, this.timing);
   }
 
-  /**
-   * Collect current responses from all input fields
-   * Returns null if validation fails, otherwise returns the answers
-   */
-  private collectCurrentResponse(trial: any): string[] | null {
-    const answers: string[] = [];
-    let answers_correct = true;
-    let answers_filled = true;
+  validatesOnAdvance(): boolean {
+    return this.validateOnAdvance;
+  }
 
-    // Collect all answers
-    for (let i = 0; i < this.solutions.length; i++) {
-      const field = this.inputElements[i];
-      if (field) {
-        const answer = trial.case_sensitivity
-          ? field.value.trim()
-          : field.value.toLowerCase().trim();
+  private allowsBlanks(trial: any): boolean {
+    return this.resolveParam(trial.allow_blanks, this.validateOnAdvance);
+  }
 
-        answers.push(answer);
+  private readAnswer(field: HTMLInputElement | HTMLTextAreaElement, trial: any) {
+    const value = field.value.trim();
+    return this.validateOnAdvance || this.resolveParam(trial.case_sensitivity, false)
+      ? value
+      : value.toLowerCase();
+  }
 
-        // Check correctness if required
-        if (trial.check_answers) {
-          if (!this.solutions[i].includes(answer)) {
-            field.style.color = "red";
-            answers_correct = false;
-          } else {
-            field.style.color = "black";
-          }
-        }
-
-        // Check if filled if required
-        if (!trial.allow_blanks) {
-          if (answer === "") {
-            answers_filled = false;
-          }
-        }
-      }
+  private validationMessage(
+    field: HTMLInputElement | HTMLTextAreaElement,
+    answer: string,
+    index: number,
+    trial: any,
+  ): string | undefined {
+    if (this.boundsError) return this.boundsError;
+    if (this.validateOnAdvance && !field.validity.valid) {
+      return field.validationMessage;
     }
-
-    // Validate responses
-    if (
-      (trial.check_answers && !answers_correct) ||
-      (!trial.allow_blanks && !answers_filled)
-    ) {
-      return null; // Validation failed
+    if (!answer && !this.allowsBlanks(trial)) return "Please fill in this field.";
+    if (field.type === "date" && answer && !isCalendarDate(answer)) {
+      return "Enter a valid date in YYYY-MM-DD format.";
     }
-
-    return answers; // Validation passed
+    const solutions = this.solutions[index];
+    if (solutions && this.resolveParam(trial.check_answers, false)) {
+      const correct = solutions.includes(
+        this.resolveParam(trial.case_sensitivity, false) ? answer : answer.toLowerCase(),
+      );
+      field.style.color = correct ? "black" : "red";
+      if (!correct) return "Please check your answer.";
+    }
   }
 
   /**
@@ -360,11 +386,11 @@ class InputResponseComponent {
       return false; // Already responded
     }
 
-    const answers = this.collectCurrentResponse(trial);
-
-    if (answers === null) {
-      return false; // Validation failed
-    }
+    const answers = this.inputElements.map((field) => this.readAnswer(field, trial));
+    const invalid = this.inputElements.some((field, index) =>
+      this.validationMessage(field, answers[index], index, trial),
+    );
+    if (invalid) return false;
 
     // Record valid response
     this.rt = getResponseRT(this, this.timing);
@@ -411,31 +437,37 @@ class InputResponseComponent {
    * Check if response is currently valid (without recording it)
    */
   isValid(trial: any): boolean {
-    return this.collectCurrentResponse(trial) !== null;
+    return this.inputElements.every((field, index) =>
+      !this.validationMessage(field, this.readAnswer(field, trial), index, trial),
+    );
   }
 
-  /** Highlight empty inputs and show native browser validation tooltip */
-  showValidationError(): void {
+  /** Highlight invalid inputs and report the first error. */
+  showValidationError(trial: any, focus = true): boolean {
     let firstInvalid: HTMLInputElement | HTMLTextAreaElement | null = null;
-    this.inputElements.forEach((input) => {
-      if (!input.value.trim()) {
-        input.classList.add("jspsych-require-response-error");
-        input.setCustomValidity("Please fill in this field.");
-        if (!firstInvalid) firstInvalid = input;
-      }
-    });
-    // reportValidity shows the native browser bubble on the first invalid field
-    if (firstInvalid) {
-      (firstInvalid as HTMLInputElement | HTMLTextAreaElement).reportValidity();
+    for (const [index, input] of this.inputElements.entries()) {
+      const message = this.validationMessage(input, this.readAnswer(input, trial), index, trial);
+      if (!message) continue;
+      input.classList.add("jspsych-require-response-error");
+      input.setAttribute("aria-invalid", "true");
+      input.setCustomValidity(message);
+      firstInvalid ??= input;
     }
+    if (focus && firstInvalid) {
+      firstInvalid.focus();
+      firstInvalid.reportValidity();
+    }
+    return firstInvalid !== null;
   }
 
-  /** Remove validation error highlights and reset custom validity */
+  private clearFieldError(input: HTMLInputElement | HTMLTextAreaElement): void {
+    input.classList.remove("jspsych-require-response-error");
+    input.removeAttribute("aria-invalid");
+    input.setCustomValidity("");
+  }
+
   clearValidationError(): void {
-    this.inputElements.forEach((input) => {
-      input.classList.remove("jspsych-require-response-error");
-      input.setCustomValidity("");
-    });
+    this.inputElements.forEach((input) => this.clearFieldError(input));
   }
 
   /**

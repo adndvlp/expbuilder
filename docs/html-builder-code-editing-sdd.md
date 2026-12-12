@@ -1,6 +1,6 @@
 # SDD de edición de HTML y CSS en HTML Builder
 
-**Estado** · Puntos 1 a 4 implementados y verificados localmente en `bug-fix`. Queda pendiente comprobar **Builder contracts** en GitHub Actions con la corrección de las claves duplicadas del inspector.
+**Estado** · Puntos 1 a 4 implementados y verificados en `bug-fix`. **Builder contracts** pasó en `77f22e9` con la corrección de las claves duplicadas del inspector.
 
 ## Objetivo
 
@@ -84,3 +84,5 @@ Pasaron 135 pruebas dirigidas, 21 comprobaciones de configuración de workflows 
 En `5118d6a`, **Builder contracts** se detuvo en seis pruebas de Likert y redimensionamiento de Survey antes del paso de ejecución de experimentos. El inspector reutilizaba el ID seleccionado como clave de React para sus controles y su mapeador de parámetros. Se dio al mapeador una clave propia por componente. Pasaron localmente las nueve pruebas de las suites afectadas, incluidos los seis casos que fallaron en CI. [Ejecución de GitHub Actions](https://github.com/adndvlp/expbuilder/actions/runs/48899914522)
 
 Durante la regresión local se observó una vez que GrapesJS mostró el marcador de imagen al reabrir una pregunta. El caso pasó tres repeticiones consecutivas y la ejecución posterior de los seis escenarios dirigidos. La causa de ese fallo intermitente sigue sin confirmarse.
+
+En `77f22e9` pasaron las 206 pruebas E2E del Builder y los 113 escenarios de ejecución del workflow. Los dos escenarios de HTML pasaron en el primer intento, incluido el guardado y la reapertura de la pregunta de Survey. [Builder contracts en GitHub Actions](https://github.com/adndvlp/expbuilder/actions/runs/48906704493)

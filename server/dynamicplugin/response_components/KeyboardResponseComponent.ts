@@ -1,5 +1,6 @@
 import { ParameterType } from "jspsych";
 import { getResponseRT, setResponseStartTime } from "../utils/PrecisionTiming";
+import { isResponseInputKey } from "../../../shared/dynamic-layout/responseInput";
 
 var version = "2.1.1";
 
@@ -221,7 +222,7 @@ class KeyboardResponseComponent {
 
     this.keyboardListener = (event: KeyboardEvent) => {
       if (this.response !== null) return;
-      if (event.repeat) return;
+      if (event.repeat || isResponseInputKey(event)) return;
 
       const comparableKey = caseSensitive ? event.key : event.key.toLowerCase();
       if (!this.isResponseValid(validResponses, comparableKey)) return;

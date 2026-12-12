@@ -21,6 +21,9 @@ export function getMappedParameters(
           !(isLikert && (key === "step" || key === "labels"))
         );
       }
+      if (component.type === "InputResponseComponent") {
+        return !["input_label", "input_min", "input_max"].includes(key);
+      }
       return true;
     })
     .map(([key, param]) => ({

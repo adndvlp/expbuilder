@@ -3,6 +3,8 @@ import Switch from "react-switch";
 import ParameterInputField from "../ParameterInputField";
 import TypedParameterInput from "../TypedParameterInput";
 import RequireResponseControl from "./RequireResponseControl";
+import InputResponseSettings from "./InputResponseSettings";
+import { isDateOrNumberInput } from "../../../../../../../../../shared/dynamic-layout/responseInput";
 import {
   getVisualDefaultValue,
   isVisualStyleParameter,
@@ -25,6 +27,7 @@ import type {
 interface Props {
   columnMapping: Record<string, ColumnMappingEntry>;
   componentMode: boolean;
+  inputResponseComponent?: boolean;
   csvColumns: string[];
   localInputValues: Record<string, string>;
   onSave: ParameterMapperProps["onSave"];
@@ -41,6 +44,7 @@ interface Props {
 export default function ParameterControl({
   columnMapping,
   componentMode,
+  inputResponseComponent,
   csvColumns,
   localInputValues,
   onSave,
@@ -164,6 +168,7 @@ export default function ParameterControl({
           {displayLabel}
         </label>
         <select
+          aria-label={displayLabel}
           className={componentMode ? "" : "w-full p-2 border rounded mt-1"}
           value={currentType}
           onChange={(e) => {
@@ -171,10 +176,18 @@ export default function ParameterControl({
               source: "typed" as const,
               value: e.target.value,
             };
-            setColumnMapping((prev) => ({
-              ...prev,
-              [key]: newValue,
-            }));
+            setColumnMapping((prev) => {
+              const next: Record<string, ColumnMappingEntry> = { ...prev, [key]: newValue };
+              if (
+                inputResponseComponent &&
+                isDateOrNumberInput(currentType) &&
+                currentType !== newValue.value
+              ) {
+                delete next.input_min;
+                delete next.input_max;
+              }
+              return next;
+            });
             if (onSave) setTimeout(() => onSave(key, newValue), 100);
           }}
           style={
@@ -189,6 +202,14 @@ export default function ParameterControl({
             </option>
           ))}
         </select>
+        {inputResponseComponent && isDateOrNumberInput(currentType) && (
+          <InputResponseSettings
+            key={currentType}
+            type={currentType}
+            columnMapping={columnMapping}
+            setColumnMapping={setColumnMapping}
+          />
+        )}
       </div>
     );
   }

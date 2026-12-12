@@ -1,3 +1,6 @@
+import { isResponseInputKey } from "../../../shared/dynamic-layout/responseInput";
+
+type FinishOptions = { force: boolean; componentId?: string | null };
 type TimingQuality = "ok" | "warning" | "bad";
 
 type ResponseInvalidReason =
@@ -124,7 +127,7 @@ export class ResponseTimingManager {
   private toLayoutPoint?: (point: { x: number; y: number }) => { x: number; y: number } | null;
   private onFinish?: (
     timestamp?: number | null,
-    options?: { force: boolean },
+    options?: FinishOptions,
   ) => boolean | void;
   private controller: AbortController | null = null;
   private pointerTargets: PointerTarget[] = [];
@@ -146,7 +149,7 @@ export class ResponseTimingManager {
     toLayoutPoint?: (point: { x: number; y: number }) => { x: number; y: number } | null;
     onFinish?: (
       timestamp?: number | null,
-      options?: { force: boolean },
+      options?: FinishOptions,
     ) => boolean | void;
   }) {
     this.trial = options.trial;
@@ -282,7 +285,7 @@ export class ResponseTimingManager {
 
   private handleKeydown = (event: KeyboardEvent) => {
     if (!this.enabled || this.responseRecorded) return;
-    if (event.repeat) return;
+    if (event.repeat || isResponseInputKey(event)) return;
 
     for (const target of this.keyboardTargets) {
       const comparableKey = target.caseSensitive
@@ -311,7 +314,7 @@ export class ResponseTimingManager {
         return;
       }
       event.preventDefault();
-      this.finishIfNeeded();
+      this.finishIfNeeded(false, target.componentId);
       return;
     }
   };
@@ -352,7 +355,7 @@ export class ResponseTimingManager {
       return;
     }
     event.preventDefault();
-    this.finishIfNeeded();
+    this.finishIfNeeded(false, target.componentId);
   };
 
   private handleVisibilityChange = () => {
@@ -767,9 +770,9 @@ export class ResponseTimingManager {
     return resolveRawValue(this.trial.response_required) === true;
   }
 
-  private finishIfNeeded(force = false) {
+  private finishIfNeeded(force = false, componentId?: string | null) {
     if (force || this.trial.response_ends_trial !== false) {
-      const finished = this.onFinish?.(this.data.response_time, { force });
+      const finished = this.onFinish?.(this.data.response_time, { force, componentId });
       if (finished === false) {
         this.clearRecordedResponse();
         return;

@@ -1272,7 +1272,7 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
     let previousVisualDurationData: Record<string, any> | null = null;
     let handleParticipantResponse: (
       offsetTime?: number | null,
-      options?: { force?: boolean },
+      options?: { force?: boolean; componentId?: string | null },
     ) => boolean = () => false;
     const responseTiming = new ResponseTimingManager({
       trial,
@@ -1356,7 +1356,7 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
         const { instance, config } = comp;
         const _prevLen = visualRenderContainer.children.length;
         const renderedElement = instance.render(visualRenderContainer, config, () => {
-          handleParticipantResponse();
+          handleParticipantResponse(null, { componentId: config.__componentId });
         }, layoutContext);
         // Capture the topmost new child appended during render (synchronous DOM op)
         comp.renderedEl =
@@ -1415,44 +1415,51 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
       return Array.isArray(raw) ? raw.map((value) => String(value)) : [];
     };
 
-    const requiredResponseComponents = (requiredIds: string[]) =>
-      responseComponents.filter(({ config: rc }) =>
+    const responseComponentsToValidate = (requiredIds: string[]) =>
+      responseComponents.filter(({ instance, config: rc }) =>
+        (instance instanceof InputResponseComponent && instance.validatesOnAdvance()) ||
         requiredIds.includes(String(rc.__componentId ?? rc.name ?? "")),
       );
 
-    const clearResponseValidationErrors = (requiredIds: string[]) => {
-      requiredResponseComponents(requiredIds).forEach(({ instance: ri }) => {
+    const clearResponseValidationErrors = (components: typeof responseComponents) => {
+      components.forEach(({ instance: ri }) => {
         if (typeof (ri as any).clearValidationError === "function") {
           (ri as any).clearValidationError();
         }
       });
     };
 
-    const allRequiredResponsesValid = (requiredIds: string[]) =>
-      requiredResponseComponents(requiredIds).every(
+    const allRequiredResponsesValid = (components: typeof responseComponents) =>
+      components.every(
         ({ instance: ri, config: rc }) =>
           typeof (ri as any).isValid === "function"
             ? (ri as any).isValid(rc)
             : true,
       );
 
-    const resetResponseComponents = (requiredIds: string[]) => {
-      requiredResponseComponents(requiredIds).forEach(({ instance: ri }) => {
+    const resetResponseComponents = (components: typeof responseComponents) => {
+      components.forEach(({ instance: ri }) => {
         if (typeof (ri as any).reset === "function") {
           (ri as any).reset();
         }
       });
     };
 
-    const showResponseValidationErrors = (requiredIds: string[]) => {
-      requiredResponseComponents(requiredIds).forEach(
+    const showResponseValidationErrors = (components: typeof responseComponents) => {
+      let focusedInput = false;
+      components.forEach(
         ({ instance: ri, config: rc }) => {
           if (
             typeof (ri as any).isValid === "function" &&
             !(ri as any).isValid(rc) &&
             typeof (ri as any).showValidationError === "function"
           ) {
-            (ri as any).showValidationError();
+            if (ri instanceof InputResponseComponent) {
+              const invalid = ri.showValidationError(rc, !focusedInput);
+              focusedInput ||= invalid;
+            } else {
+              (ri as any).showValidationError();
+            }
           }
         },
       );
@@ -1460,7 +1467,7 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
 
     handleParticipantResponse = (
       offsetTime: number | null = null,
-      options: { force?: boolean } = {},
+      options: { force?: boolean; componentId?: string | null } = {},
     ) => {
       const forceEnd = options.force === true;
       if (
@@ -1471,12 +1478,18 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
         return false;
       }
 
-      const requiredResponseIds = getRequiredResponseIds();
-      if (!forceEnd && requiredResponseIds.length > 0) {
-        clearResponseValidationErrors(requiredResponseIds);
-        if (!allRequiredResponsesValid(requiredResponseIds)) {
-          resetResponseComponents(requiredResponseIds);
-          showResponseValidationErrors(requiredResponseIds);
+      if (!forceEnd) {
+        const components = responseComponentsToValidate(getRequiredResponseIds());
+        clearResponseValidationErrors(components);
+        if (!allRequiredResponsesValid(components)) {
+          resetResponseComponents(components);
+          const source = allComponents.find(({ config }) =>
+            config.__componentId === options.componentId,
+          );
+          if (source && !components.includes(source)) {
+            resetResponseComponents([source]);
+          }
+          showResponseValidationErrors(components);
           return false;
         }
       }

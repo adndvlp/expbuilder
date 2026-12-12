@@ -10,6 +10,10 @@ import {
   isLikertRange,
   renderLikertSlider,
 } from "../../../../../../../../../shared/dynamic-layout/likert";
+import {
+  configureResponseInput,
+  isDateOrNumberInput,
+} from "../../../../../../../../../shared/dynamic-layout/responseInput";
 
 export function renderPreviewInputComponent(
   container: HTMLElement,
@@ -20,11 +24,11 @@ export function renderPreviewInputComponent(
   clozeContainer.style.width = "max-content";
   applyPreviewPosition(clozeContainer, config, context);
 
-  const text = String(resolvePreviewParam(config.text, ""));
-  const parts = text.split("%");
+  const text = resolvePreviewParam<unknown>(config.text, "");
+  const parts = typeof text === "string" ? text.split("%") : [];
   const inputCount = Math.max(
     1,
-    parts.length >= 3 ? Math.floor(parts.length / 2) : 0,
+    Math.floor(parts.length / 2),
   );
   const fontSize = resolvePreviewParam(config.input_font_size, 14);
   const placeholder = resolvePreviewParam(config.placeholder, "");
@@ -67,7 +71,17 @@ export function renderPreviewInputComponent(
     }
     input.style.boxSizing = "border-box";
     input.style.display = "block";
-    clozeContainer.appendChild(input);
+    if (input instanceof HTMLInputElement && isDateOrNumberInput(inputType)) {
+      const { element } = configureResponseInput(input, inputType, {
+        label: resolvePreviewParam(config.input_label, ""),
+        min: resolvePreviewParam(config.input_min, ""),
+        max: resolvePreviewParam(config.input_max, ""),
+        required: resolvePreviewParam<boolean>(config.allow_blanks, true) === false,
+      }, index, inputCount);
+      clozeContainer.appendChild(element);
+    } else {
+      clozeContainer.appendChild(input);
+    }
   }
 
   container.appendChild(clozeContainer);

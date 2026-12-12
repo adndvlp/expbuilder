@@ -53,9 +53,11 @@ function ParameterInputFieldHarness({
 function ParameterMapperHarness({
   initialMapping,
   onSave,
+  pluginName = "plugin-survey-text",
 }: {
   initialMapping: Mapping;
   onSave?: (key: string, value: unknown) => void;
+  pluginName?: string;
 }) {
   const [mapping, setMapping] = useState<Mapping>(initialMapping);
   const parameters: Parameter[] = [
@@ -74,7 +76,7 @@ function ParameterMapperHarness({
         columnMapping={mapping}
         setColumnMapping={setMapping}
         csvColumns={["placeholder_col"]}
-        pluginName="plugin-survey-text"
+        pluginName={pluginName}
         componentMode
         onSave={onSave}
       />

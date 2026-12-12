@@ -125,6 +125,7 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
       parameter={parameter}
       columnMapping={columnMapping}
       componentMode={componentMode}
+      inputResponseComponent={componentMode && pluginName === "InputResponseComponent"}
       csvColumns={csvColumns}
       localInputValues={localInputValues}
       onSave={onSave}
