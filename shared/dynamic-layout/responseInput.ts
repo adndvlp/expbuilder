@@ -1,14 +1,31 @@
 export type DateOrNumberInput = "date" | "number";
 
+export const componentHtmlFields: Readonly<Record<string, string>> = {
+  HtmlComponent: "stimulus",
+  InputResponseComponent: "text",
+  SketchpadComponent: "prompt",
+};
+
 export function isDateOrNumberInput(type: unknown): type is DateOrNumberInput {
   return type === "date" || type === "number";
 }
 
 export function isResponseInputKey(event: KeyboardEvent): boolean {
   const input = event.target;
-  return input instanceof HTMLInputElement &&
+  return isMarkedHtmlResponseEvent(event) || (
+    input instanceof HTMLInputElement &&
     input.classList.contains("jspsych-input-response") &&
-    isDateOrNumberInput(input.type);
+    isDateOrNumberInput(input.type)
+  );
+}
+
+export function isMarkedHtmlResponseEvent(event: Event): boolean {
+  const target = event.composedPath()[0];
+  if (!(target instanceof Element)) return false;
+  const input = target instanceof HTMLInputElement
+    ? target
+    : target.closest("label")?.control;
+  return input?.getAttribute("data-expbuilder-response") === "1";
 }
 
 export function isCalendarDate(value: string): boolean {

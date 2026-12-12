@@ -1,4 +1,4 @@
-import { isResponseInputKey } from "../../../shared/dynamic-layout/responseInput";
+import { isMarkedHtmlResponseEvent, isResponseInputKey } from "../../../shared/dynamic-layout/responseInput";
 
 type FinishOptions = { force: boolean; componentId?: string | null };
 type TimingQuality = "ok" | "warning" | "bad";
@@ -130,6 +130,7 @@ export class ResponseTimingManager {
     options?: FinishOptions,
   ) => boolean | void;
   private controller: AbortController | null = null;
+  private canAdvance?: () => boolean;
   private pointerTargets: PointerTarget[] = [];
   private keyboardTargets: KeyboardTarget[] = [];
   private data: Record<string, any>;
@@ -151,6 +152,7 @@ export class ResponseTimingManager {
       timestamp?: number | null,
       options?: FinishOptions,
     ) => boolean | void;
+    canAdvance?: () => boolean;
   }) {
     this.trial = options.trial;
     this.timing = options.timing;
@@ -159,6 +161,7 @@ export class ResponseTimingManager {
       width: this.container.clientWidth, height: this.container.clientHeight,
     }));
     this.onFinish = options.onFinish;
+    this.canAdvance = options.canAdvance;
     this.toLayoutPoint = options.toLayoutPoint;
     this.enabled = resolveRawValue(this.trial.response_timing_enabled) !== false;
     this.data = this.createInitialData();
@@ -320,7 +323,7 @@ export class ResponseTimingManager {
   };
 
   private handlePointerDown = (event: PointerEvent) => {
-    if (!this.enabled || this.responseRecorded) return;
+    if (!this.enabled || this.responseRecorded || isMarkedHtmlResponseEvent(event)) return;
 
     const coordinates = this.computePointerCoordinates(event.clientX, event.clientY);
     const hostPoint = typeof coordinates.canvasX === "number" && typeof coordinates.canvasY === "number"
@@ -333,6 +336,10 @@ export class ResponseTimingManager {
       layoutPoint?.y ?? null,
     );
     if (!target) return;
+    if (this.trial.response_ends_trial !== false && this.canAdvance?.() === false) {
+      event.preventDefault();
+      return;
+    }
 
     const accepted = this.tryRecordResponse(event, {
       eventType: "pointerdown",

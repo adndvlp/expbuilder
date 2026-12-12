@@ -1,6 +1,7 @@
 import { ParamsOverrideCondition } from "../../../types";
 import { generateParamsOverrideCode } from "./paramsOverrideGenerator";
 import { generateBranchCustomParametersCode } from "./branchCustomParamsGenerator";
+import type { HtmlResponseRuntime } from "../services/htmlResponseRuntime";
 
 export function generateOnStartCode(options: {
   paramsOverride?: ParamsOverrideCondition[];
@@ -8,8 +9,9 @@ export function generateOnStartCode(options: {
   isInLoop?: boolean;
   getVarName: (baseName: string) => string;
   customOnStart?: string;
+  htmlResponses?: HtmlResponseRuntime;
 }): string {
-  const { paramsOverride, customOnStart, mediaOverridesVariable } = options;
+  const { paramsOverride, customOnStart, mediaOverridesVariable, htmlResponses } = options;
 
   const paramsOverrideCode = generateParamsOverrideCode(paramsOverride, mediaOverridesVariable);
   const branchCustomParamsCode = generateBranchCustomParametersCode();
@@ -25,7 +27,17 @@ export function generateOnStartCode(options: {
     ? `\n      // --- User Custom Code ---\n      ${trimmedCustom}`
     : "";
 
-  return `on_start: function(trial) {${paramsOverrideCode}
-      // Then apply custom parameters from branching conditions (higher priority)${branchCustomParamsCode}${customBlock}
+  const fieldsVariable = htmlResponses?.buttonFieldsVariable;
+  const rememberButton = fieldsVariable ? "const expBuilderOriginalButton = trial.button_html;" : "";
+  const responseStart = htmlResponses ? `
+      window.ExpBuilderHtmlResponses?.start(jsPsych, trial, {
+        plugin: ${JSON.stringify(htmlResponses.plugin)},
+        htmlKeys: ${JSON.stringify(htmlResponses.htmlKeys)},
+        ${fieldsVariable ? `buttonFields: trial.button_html === expBuilderOriginalButton
+          ? jsPsych.evaluateTimelineVariable(${JSON.stringify(fieldsVariable)}) : undefined,` : ""}
+      });` : "";
+  return `on_start: function(trial) {
+      ${rememberButton}${paramsOverrideCode}
+      // Then apply custom parameters from branching conditions (higher priority)${branchCustomParamsCode}${customBlock}${responseStart}
     },`;
 }

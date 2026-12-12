@@ -1,4 +1,6 @@
 import { positionElement } from "../layout/domLayout";
+import { createHtmlResponseCapture } from "../../runtime/htmlResponseCapture.js";
+import { bindSurveyHtmlResponses } from "../../runtime/surveyHtmlResponses.js";
 import "survey-js-ui";
 import { ParameterType } from "jspsych";
 import {
@@ -123,6 +125,7 @@ class SurveyjsComponent {
   private rt: number = 0;
   private startTime: number = 0;
   private timing: any = null;
+  private htmlResponses?: ReturnType<typeof bindSurveyHtmlResponses>;
 
   constructor(jsPsych: any) {
     this.jsPsych = jsPsych;
@@ -166,6 +169,9 @@ class SurveyjsComponent {
     }
 
     if (theme) this.survey.applyTheme(theme);
+    this.htmlResponses = bindSurveyHtmlResponses(
+      this.survey, surveyContainer.ownerDocument, createHtmlResponseCapture,
+    );
     this.survey.onValidateQuestion.add((_sender, { question, errors }) => {
       if (!(question instanceof QuestionImagePickerModel)) return;
       const choices = question.visibleChoices as ImageItemValue[];
@@ -247,7 +253,8 @@ class SurveyjsComponent {
   }
 
   destroy() {
-    // Cleanup if needed
+    this.htmlResponses?.destroy();
+    this.htmlResponses = undefined;
   }
 }
 

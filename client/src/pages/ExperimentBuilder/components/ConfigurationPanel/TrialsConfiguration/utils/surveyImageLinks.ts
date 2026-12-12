@@ -9,6 +9,7 @@ import {
   type MediaLocation,
 } from "../../../../utils/codegen/mediaFields";
 import { prepareHtmlForRender } from "../../../../utils/htmlBuilderFragment/prepare";
+import { validateLocalizedResponseFields } from "../../../../utils/htmlBuilderFragment/responseFields";
 import type { HtmlFragmentIdentity } from "../../../../utils/htmlBuilderFragment/format";
 
 const legacyLoopbackUrl =
@@ -156,15 +157,14 @@ export function resolveSurveyImageColumns(
       const resolveHtml = (html: unknown, locale: string) =>
         prepareHtmlForRender(html, uploadedFiles, htmlLocation, resolveLink, [...path, name, "html", locale]);
       const html = copy.html;
-      copy.html =
-        html && typeof html === "object" && !Array.isArray(html)
-          ? Object.fromEntries(
-              Object.entries(html).map(([locale, value]) => [
-                locale,
-                resolveHtml(value, locale),
-              ]),
-            )
-          : resolveHtml(html, "default");
+      if (html && typeof html === "object" && !Array.isArray(html)) {
+        validateLocalizedResponseFields(
+          html as Record<string, unknown>, htmlLocation?.field ?? `Survey / ${name}`,
+        );
+        copy.html = Object.fromEntries(Object.entries(html).map(
+          ([locale, value]) => [locale, resolveHtml(value, locale)],
+        ));
+      } else copy.html = resolveHtml(html, "default");
     }
 
     for (const key of [

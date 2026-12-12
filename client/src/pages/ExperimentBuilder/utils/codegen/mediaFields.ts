@@ -1,5 +1,6 @@
 import { resolveMediaReference, type MediaFolder } from "../mapFileToUrl";
 import type { UploadedFile } from "./types";
+import { componentHtmlFields } from "../../../../../../shared/dynamic-layout/responseInput";
 import {
   buttonChoiceValues,
   resolveButtonImage,
@@ -95,11 +96,7 @@ export function getComponentMediaField(
 }
 
 export function isComponentHtmlField(type: string, key: string): boolean {
-  return (
-    (type === "HtmlComponent" && key === "stimulus") ||
-    (type === "InputResponseComponent" && key === "text") ||
-    (type === "SketchpadComponent" && key === "prompt")
-  );
+  return componentHtmlFields[type] === key;
 }
 
 export function readMediaBinding(

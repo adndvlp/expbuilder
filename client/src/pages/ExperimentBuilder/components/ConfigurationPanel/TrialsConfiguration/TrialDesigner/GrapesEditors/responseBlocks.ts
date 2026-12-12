@@ -132,6 +132,13 @@ export function registerResponseComponents(editor: Editor) {
           { name: "min", label: "Minimum" },
           { name: "max", label: "Maximum" },
           { type: "checkbox", name: "required", label: "Required" },
+          {
+            type: "checkbox",
+            name: "data-expbuilder-deferred",
+            label: "Collect if not displayed",
+            valueTrue: "1",
+            valueFalse: "0",
+          },
         ],
       },
     },

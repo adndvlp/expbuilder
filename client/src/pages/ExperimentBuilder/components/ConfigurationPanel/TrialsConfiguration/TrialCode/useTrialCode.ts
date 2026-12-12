@@ -14,6 +14,7 @@ import {
 import { generateStimuliSetupCode } from "./services/generateStimuliSetupCode";
 import { generateTrialProps } from "./services/generateTrialProps";
 import { prepareMediaOverrides } from "./services/prepareMediaOverrides";
+import { buttonFieldsKey, htmlResponseRuntime } from "./services/htmlResponseRuntime";
 import {
   stringifyWithFunctions,
   toCamelCase,
@@ -130,6 +131,12 @@ export function useTrialCode({
   });
 
   const pluginNameImport = toCamelCase(pluginName);
+  const buttonFieldsVariable = isInLoop ? `${buttonFieldsKey}_${trialNameSanitized}` : buttonFieldsKey;
+  const htmlResponses = htmlResponseRuntime(
+    pluginName,
+    parameters,
+    mappedJson.some((row) => row[buttonFieldsVariable]) ? buttonFieldsVariable : undefined,
+  );
 
   const genTrialCode = () => {
     let code = "";
@@ -181,8 +188,9 @@ export function useTrialCode({
       isInLoop,
       getVarName,
       customOnStart,
+      htmlResponses,
     });
-    const onLoadCode = generateOnLoadCode(customOnLoad);
+    const onLoadCode = generateOnLoadCode(customOnLoad, !!htmlResponses);
 
     code += `
     const ${trialNameSanitized}_timeline = {
@@ -201,6 +209,7 @@ export function useTrialCode({
       isMergePoint,
       getVarName,
       customOnFinish,
+      htmlResponses: !!htmlResponses,
     });
 
     code += onFinishCode;

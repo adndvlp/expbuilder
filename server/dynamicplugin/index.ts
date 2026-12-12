@@ -30,6 +30,8 @@ import { RuntimeViewportController, styleHost, styleSurface } from "./layout/Run
 import { hostToScene, sceneToHost } from "../../shared/dynamic-layout/scene";
 import { relativeCenter } from "../../shared/dynamic-layout/geometry";
 import { resolveRuntimeButtonChoices } from "../../shared/media/buttonImages";
+import { componentHtmlFields } from "../../shared/dynamic-layout/responseInput";
+import { collectHtmlResponses, createHtmlResponseCapture } from "../runtime/htmlResponseCapture.js";
 import {
   getCanvasStages,
   StageMetrics,
@@ -1208,7 +1210,7 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
 
   trial(display_element: HTMLElement, trial: TrialType<Info>) {
     const dynamicTrialSequence = ++dynamicTrialSequenceCounter;
-    return new Promise((resolveTrial) => {
+    return new Promise((resolveTrial, rejectTrial) => {
 
     // Inject plugin styles if not already present
     if (!document.getElementById("jspsych-dynamic-plugin-styles")) {
@@ -1270,6 +1272,7 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
     let visualFrameBoundaryHandoffLeadMs: number | null = null;
     let previousVisualDurationPatched = false;
     let previousVisualDurationData: Record<string, any> | null = null;
+    let htmlCapture: ReturnType<typeof createHtmlResponseCapture> | undefined;
     let handleParticipantResponse: (
       offsetTime?: number | null,
       options?: { force?: boolean; componentId?: string | null },
@@ -1287,6 +1290,7 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
       },
       onFinish: (timestamp, options) =>
         handleParticipantResponse(timestamp, options),
+      canAdvance: () => htmlCapture?.validate() ?? true,
     });
 
     // Instantiate all components first
@@ -1349,6 +1353,18 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
     allComponents.sort(
       (a, b) => (a.config.zIndex ?? 0) - (b.config.zIndex ?? 0),
     );
+    const responseHtml = allComponents.flatMap(({ config }) => {
+      const html = resolveRawValue(config[componentHtmlFields[config.type]]);
+      if (typeof html !== "string" || !html.includes("data-expbuilder-response")) return [];
+      const deferred = config.type === "InputResponseComponent" ||
+        (config.type === "SketchpadComponent" && config.prompt_location === "belowbutton");
+      return [{ html, deferred }];
+    });
+    if (responseHtml.length) {
+      htmlCapture = createHtmlResponseCapture(mainContainer, {
+        exclude: "[data-expbuilder-survey-responses]",
+      });
+    }
 
     const renderAllComponents = () => {
       // Pass onResponse callback to ALL components so they can end the trial if needed
@@ -1479,13 +1495,19 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
       }
 
       if (!forceEnd) {
+        const source = allComponents.find(({ config }) =>
+          config.__componentId === options.componentId,
+        );
+        const keyboard = source?.config.type === "KeyboardResponseComponent" ||
+          responseTiming.getData().response_event_type === "keydown";
+        if (!keyboard && htmlCapture?.validate() === false) {
+          if (source) resetResponseComponents([source]);
+          return false;
+        }
         const components = responseComponentsToValidate(getRequiredResponseIds());
         clearResponseValidationErrors(components);
         if (!allRequiredResponsesValid(components)) {
           resetResponseComponents(components);
-          const source = allComponents.find(({ config }) =>
-            config.__componentId === options.componentId,
-          );
           if (source && !components.includes(source)) {
             resetResponseComponents([source]);
           }
@@ -1898,6 +1920,12 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
         preserveCanvasVisualBridge(mainScene, display_element);
       }
 
+      // Discover visible controls before the component DOMs are torn down.
+      htmlCapture?.refresh();
+      for (const { html, deferred } of responseHtml) htmlCapture?.include(html, (_name, input) =>
+        deferred || input.getAttribute("data-expbuilder-deferred") === "1",
+      );
+
       // Clean up components
       stimulusComponents.forEach(({ instance }) => {
         if (instance.destroy) instance.destroy();
@@ -1914,7 +1942,34 @@ class DynamicPlugin implements JsPsychPlugin<Info> {
       display_element.innerHTML = "";
 
       // Return trial data through jsPsych's promise-result path.
-      resolveTrial(trialData);
+      if (!htmlCapture) {
+        resolveTrial(trialData);
+        return;
+      }
+      const keyboard = responseTimingData.response_event_type === "keydown" ||
+        responseComponents.some(({ instance, config }) =>
+          config.type === "KeyboardResponseComponent" && instance.getResponse?.() != null,
+        );
+      const finish = (result: Awaited<ReturnType<typeof collectHtmlResponses>>) => {
+        if (result) {
+          trialData.html_responses = result.values;
+          if (result.rt !== undefined) trialData.html_response_rt = result.rt;
+        }
+        resolveTrial(trialData);
+      };
+      try {
+        const result = collectHtmlResponses(htmlCapture, display_element, {
+          defer: !trialEndedByResponse || keyboard,
+        });
+        if (result instanceof Promise) {
+          removePreservedVisualBridge();
+          result.then(finish, rejectTrial);
+        } else {
+          finish(result);
+        }
+      } catch (error) {
+        rejectTrial(error);
+      }
     };
 
     const startPresentation = () => {

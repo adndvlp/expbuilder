@@ -405,6 +405,20 @@ class InputResponseComponent {
   private getSolutions(text: string, case_sensitive: boolean): string[][] {
     const solutions: string[][] = [];
     if (typeof text !== "string") return solutions;
+    if (text.includes("data-expbuilder-response")) {
+      const template = document.createElement("template");
+      template.innerHTML = text;
+      template.content.querySelectorAll("style").forEach((style) => style.remove());
+      for (const input of template.content.querySelectorAll<HTMLInputElement>(
+        'input[data-expbuilder-response="1"]',
+      )) {
+        for (const label of template.content.querySelectorAll("label")) {
+          if ((input.id && label.htmlFor === input.id) || label.contains(input)) label.remove();
+        }
+        input.remove();
+      }
+      text = template.content.textContent ?? "";
+    }
     const elements = text.split("%");
 
     for (let i = 1; i < elements.length; i += 2) {

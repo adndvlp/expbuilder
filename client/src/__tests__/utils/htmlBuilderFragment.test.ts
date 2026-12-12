@@ -6,6 +6,7 @@ import {
 } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/format";
 import { prepareHtmlForRender } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/prepare";
 import { compileButtonDesign } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/buttonDesign";
+import { validateLocalizedResponseFields } from "../../pages/ExperimentBuilder/utils/htmlBuilderFragment/responseFields";
 
 const response = '<label for="amount">Amount</label><input id="amount" name="amount" type="number" min="0" step="any" data-expbuilder-response="1">';
 
@@ -107,5 +108,13 @@ describe("HTML Builder fragments", () => {
     expect(fields.html).toContain(response);
     expect(fields.html).not.toContain("<button");
     expect(fields.css).toContain(".row input");
+  });
+
+  it("allows localized labels and bounds while keeping response identity and type", () => {
+    const translated = response.replace("Amount", "Cantidad").replace('min="0"', 'min="-1"');
+    expect(() => validateLocalizedResponseFields({ default: response, es: translated }, "Survey")).not.toThrow();
+    expect(() => validateLocalizedResponseFields({
+      default: response, es: translated.replace('name="amount"', 'name="cantidad"'),
+    }, "Survey")).toThrow(/Survey \(es\).*same names and input types/);
   });
 });

@@ -92,3 +92,22 @@ export function validateResponseFields(value: string, location = "HTML Builder")
     return { field, label: label!, name, type, line };
   });
 }
+
+export function validateLocalizedResponseFields(variants: Record<string, unknown>, location: string) {
+  const sources = Object.entries(variants).filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string",
+  );
+  if (sources.length < 2 || !sources.some(([, html]) => html.includes(responseAttribute))) return;
+  const [baseLocale, source] = sources.find(([locale]) => locale === "default") ?? sources[0];
+  const fields = new Map(validateResponseFields(source, `${location} (${baseLocale})`)
+    .map(({ name, type }) => [name, type]));
+  for (const [locale, html] of sources) {
+    if (locale === baseLocale) continue;
+    const translated = validateResponseFields(html, `${location} (${locale})`);
+    if (translated.length !== fields.size || translated.some(({ name, type }) => fields.get(name) !== type)) {
+      throw new ResponseFieldError(
+        `${location} (${locale}): translated response fields must use the same names and input types as ${baseLocale}.`,
+      );
+    }
+  }
+}

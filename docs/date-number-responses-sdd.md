@@ -1,6 +1,6 @@
 # SDD de respuestas de fecha y número en SurveyJS y GrapesJS
 
-**Estado** · Puntos 1 a 3 implementados en `bug-fix`. Quedan pendientes los puntos 4 y 5.
+**Estado** · Puntos 1 a 4 implementados en `bug-fix`. El punto 5 cubre la verificación integral y la publicación.
 
 ## Objetivo y alcance
 
@@ -75,6 +75,46 @@ En Survey, los nombres se comparan también con los nombres de pregunta y sus `v
 
 El inventario de implementación debe registrar **cada parámetro que abre un editor GrapesJS** y su ruta de captura, incluida la pantalla posterior cuando corresponda. Cubrir el estímulo, prompts, mensajes condicionales, arreglos de páginas o etiquetas, cloze y las plantillas. Resolver el fragmento efectivo antes de materializar los campos. Omitir del resultado los campos que no se activaron en la ruta ejecutada. Guardar el resultado una sola vez en las rutas local y pública y mantener el contrato existente cuando un ensayo carece de campos marcados.
 
+### Inventario de parámetros HTML
+
+Los nombres de la tabla corresponden a los archivos de metadatos, sin el prefijo `plugin-`. En campos de una pantalla condicional, el capturador registra los controles cuando aparecen. **Collect if not displayed** asocia explícitamente un campo al ensayo para recogerlo al final aunque el plugin no llegue a mostrarlo. [Metadatos de plugins](../server/metadata) · [Metadatos de componentes](../server/components-metadata)
+
+| Editor o plugin | Parámetros | Captura |
+| --- | --- | --- |
+| `survey`, `SurveyComponent` | `survey_json` → **Custom HTML** | El modelo de Survey conserva las respuestas por pregunta y fila. |
+| `survey-html-form` | `html`, `preamble` | Los campos del formulario se normalizan en `response`. Los del preámbulo se recogen en `html_responses`. |
+| `html-button-response` | `stimulus`, `prompt`, `button_html` | La elección valida los campos visibles. **Design Button** monta los campos como hermanos del grupo de botones. |
+| `audio-button-response`, `canvas-button-response`, `image-button-response`, `video-button-response` | `prompt`, `button_html` | Elección validada con el mismo mecanismo de **Design Button**. |
+| `html-slider-response` | `stimulus`, `prompt`, `labels` | Confirmación del deslizador. Cada etiqueta conserva su fragmento. |
+| `audio-slider-response`, `canvas-slider-response`, `video-slider-response` | `prompt`, `labels` | Confirmación del deslizador. |
+| `image-slider-response` | `prompt` | Confirmación del deslizador. |
+| `instructions` | `pages` | Validación al avanzar por botón y recuperación de lo escrito al volver. Las respuestas pendientes al terminar por teclado se piden en la pantalla posterior. |
+| `cloze` | `text` | Confirmación del formulario cloze. Sus huecos se guardan en `response` y los campos marcados en `html_responses`. |
+| `html-keyboard-response` | `stimulus`, `prompt` | Pantalla posterior tras la tecla o el vencimiento cuando queden campos pendientes. |
+| `audio-keyboard-response`, `canvas-keyboard-response`, `image-keyboard-response`, `video-keyboard-response`, `custom-image-keyboard-response`, `multi-image-keyboard-response`, `animation` | `prompt` | Pantalla posterior tras la acción nativa si quedan campos pendientes. |
+| `categorize-animation`, `categorize-image` | `text_answer`, `correct_text`, `incorrect_text`, `prompt` | Captura en la pantalla de feedback que se mostró y confirmación posterior si corresponde. |
+| `categorize-html` | `stimulus`, `text_answer`, `correct_text`, `incorrect_text`, `prompt`, `timeout_message` | Captura en el estímulo, el feedback o el mensaje que apareció. |
+| `iat-html` | `stimulus`, `html_when_wrong`, `bottom_instructions` | Captura en el estímulo, las instrucciones o el feedback mostrado. |
+| `iat-image` | `html_when_wrong`, `bottom_instructions` | Captura en las instrucciones o el feedback mostrado. |
+| `same-different-html` | `stimuli`, `prompt` | Captura por fragmento visible y pantalla posterior al terminar si corresponde. |
+| `same-different-image`, `serial-reaction-time`, `serial-reaction-time-mouse` | `prompt` | Pantalla posterior tras la acción nativa si quedan campos pendientes. |
+| `free-sort` | `prompt`, `counter_text_unfinished`, `counter_text_finished` | Confirmación del ordenamiento con los campos que llegaron a mostrarse. |
+| `sketchpad` | `prompt`, `countdown_timer_html` | Confirmación o pantalla posterior al vencer el temporizador. |
+| `html-audio-response`, `html-video-response` | `stimulus` | Confirmación en el botón de grabación o pantalla posterior si termina de forma automática. |
+| `maxdiff`, `survey-likert`, `survey-multi-choice`, `survey-multi-select`, `survey-text` | `preamble` | El formulario del plugin conserva su respuesta habitual y los controles marcados se guardan en `html_responses`. |
+| `browser-check` | `window_resize_message` | Solo se recoge si apareció el mensaje o si el autor asoció explícitamente el campo. |
+| `preload` | `message`, `error_message` | Solo se recoge en el mensaje que apareció. |
+| `fullscreen` | `message` | Confirmación en el botón del plugin. |
+| `initialize-camera`, `initialize-microphone` | `device_select_message` | Captura del mensaje de selección y pantalla posterior si quedan campos pendientes. |
+| `mirror-camera`, `resize` | `prompt` | Captura del mensaje activo y pantalla posterior si corresponde. |
+| `virtual-chinrest` | `adjustment_prompt`, `adjustment_button_prompt`, `blindspot_prompt`, `blindspot_measurements_prompt`, `viewing_distance_report`, `redo_measurement_button_label`, `blindspot_done_prompt` | Captura por fase. Los campos interpolados por el plugin dentro de un botón se colocan junto a él mientras está visible. |
+| WebGazer | `webgazer-init-camera.instructions` y los estímulos HTML de las pantallas de instrucciones | Validación de la fase efectiva y captura antes de continuar a la fase siguiente. |
+| `HtmlComponent` | `stimulus` | Controles del Shadow DOM. Validación en el avance explícito y pantalla posterior tras teclado o tiempo. |
+| `InputResponseComponent` | `text` | Este componente usa el texto para definir los huecos. Los controles marcados se muestran después, además de la respuesta original de cloze. |
+| `SketchpadComponent` | `prompt` | Validación del prompt visible. Cuando el componente no renderiza la posición elegida, los campos se muestran después. |
+
+La pantalla posterior añade `html_response_rt` cuando el participante necesita completarla. En un plugin independiente, el `on_finish` generado espera esa pantalla antes del código de autor y de las ramas. DynamicPlugin registra primero su RT y cierra su escena, y después espera la pantalla antes de devolver los datos a jsPsych. [Capturador compartido](../server/runtime/htmlResponseCapture.js) · [Integración con Survey](../server/runtime/surveyHtmlResponses.js) · [Pruebas de ejecución](../client/runtime-e2e/scenarios/html-field-responses-runtime.spec.ts)
+
 ## 5. Verificar edición, datos y publicación
 
 | Criterio | Verificación |
@@ -89,3 +129,5 @@ El inventario de implementación debe registrar **cada parámetro que abre un ed
 | AC-08 | Comprobar que el HTML sin marca, los experimentos previos, los resultados de cloze y los botones existentes conservan sus contratos. Abrir el editor o probar un campo en vista previa conserva los resultados persistidos. |
 
 Ejecutar las suites dirigidas del Builder, DynamicPlugin y generación de ensayos. Añadir los escenarios al registro del runtime y verificar **Builder contracts**. La prueba pública usa la publicación simulada con el bundle construido desde el cambio. Al entregar la función a participantes, el HTML público debe cargar la versión de DynamicPlugin que incluye el capturador. [Selección del bundle público](../server/routes/experiments/publish.js#L23) · [Publicación simulada](../client/runtime-e2e/support/publicScenarioRuntime.ts)
+
+La regresión de imágenes en el lienzo presenta un fallo intermitente al reabrir el editor y cambiar su ancho. Chromium mostró la imagen de reemplazo en la rama de trabajo y en una copia del commit `3d818d5`, anterior a la integración de captura. [Prueba de imágenes](../client/runtime-e2e/scenarios/html-code-runtime.spec.ts#L196)

@@ -1,4 +1,5 @@
 import { getRuntimeGuardSource } from "../../runtime/runtimeGuard.js";
+import { getHtmlResponsesSource } from "../../runtime/htmlResponsesSource.js";
 import { resolveExperimentAppearance } from "./appearanceSettings.js";
 
 export function applyBackgroundStyle($, experiment) {
@@ -19,6 +20,7 @@ export function applyGeneratedArtifact(
   options = {},
 ) {
   $("script#expbuilder-runtime-guard").remove();
+  $("script#expbuilder-html-responses").remove();
   $("script#generated-script").remove();
   if (options.requiresDynamicPlugin === false) {
     $('script[src*="dynamicplugin"]').remove();
@@ -27,6 +29,11 @@ export function applyGeneratedArtifact(
   $("body").append(
     `<script id="expbuilder-runtime-guard">\n${getRuntimeGuardSource()}\n</script>`,
   );
+  if (generatedCode.includes("ExpBuilderHtmlResponses")) {
+    $("body").append(
+      `<script id="expbuilder-html-responses">\n${getHtmlResponsesSource()}\n</script>`,
+    );
+  }
   $("body").append(
     `<script id="generated-script">\n${generatedCode}\n</script>`,
   );

@@ -10,6 +10,7 @@ import { isHtmlParameterType } from "../../../../utils/htmlImageReferences";
 import { prepareHtmlForRender } from "../../../../utils/htmlBuilderFragment/prepare";
 import { processDynamicComponents } from "./services/processDynamicComponents";
 import { resolveSurveyImageColumns } from "../utils/surveyImageLinks";
+import { buttonFieldsKey } from "./services/htmlResponseRuntime";
 
 type Props = {
   isInLoop: boolean | undefined;
@@ -123,6 +124,16 @@ export default function MappedJson({
       } else {
         result[outputKey(key)] = value;
       }
+    }
+    const buttonMapping = columnMapping.button_html;
+    if (buttonMapping?.source === "typed" && buttonMapping.buttonDesign?.version === 1) {
+      result[outputKey(buttonFieldsKey)] = prepareHtmlForRender(
+        buttonMapping.buttonDesign.fields,
+        uploadedFiles,
+        mediaLocation(location, "button_html", buttonMapping),
+        undefined,
+        [...htmlScope, "button_html", "fields"],
+      );
     }
     return result;
   };

@@ -25,6 +25,7 @@ import {
   sectionTitleStyle as INSPECTOR_SECTION_TITLE_STYLE,
 } from "./inspector/styles";
 import ParameterControl from "./components/ParameterControl";
+import { responseAttribute } from "../../../../utils/htmlBuilderFragment/responseFields";
 import { buttonEditorValue } from "../../../../utils/htmlBuilderFragment/buttonDesign";
 
 const ParameterMapper: React.FC<ParameterMapperProps> = ({
@@ -94,6 +95,13 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
   } = useParameterModals();
 
   const htmlParameterValue = columnMapping[currentHtmlKey]?.value;
+  const hasResponseFields = parameters.some(({ key, type }) => {
+    if (type !== "html_string" && type !== "html_string_array") return false;
+    const value = columnMapping[key]?.value;
+    return (Array.isArray(value) ? value : [value]).some((html) =>
+      typeof html === "string" && html.includes(responseAttribute),
+    );
+  });
   const { handleHtmlChange, handleButtonHtmlChange, handleSurveyChange } =
     useAutoSaveHandlers({
       parameters,
@@ -208,6 +216,14 @@ const ParameterMapper: React.FC<ParameterMapperProps> = ({
           ? renderInspectorSections()
           : orderedVisibleParameters.map(renderParameterControl)}
       </div>
+
+      {hasResponseFields && (
+        <p style={{ fontSize: 13, margin: "8px 0" }}>
+          {pluginName === "InputResponseComponent"
+            ? "Date and number fields in cloze text appear after the trial."
+            : "On keyboard or timed trials, participants can complete pending response fields after the trial."}
+        </p>
+      )}
 
       {/* HTML Modal */}
       <GrapesHtmlEditor

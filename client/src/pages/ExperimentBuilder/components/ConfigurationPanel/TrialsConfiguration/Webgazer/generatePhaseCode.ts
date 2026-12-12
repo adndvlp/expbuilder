@@ -11,6 +11,10 @@ import {
 import { toCodeIdentifier } from "../../../../utils/codegen/codeIdentifier";
 import { isHtmlParameterType } from "../../../../utils/htmlImageReferences";
 import { prepareHtmlForRender } from "../../../../utils/htmlBuilderFragment/prepare";
+import { htmlResponseRuntime } from "../TrialCode/services/htmlResponseRuntime";
+import { generateOnLoadCode } from "../TrialCode/TrialCodeGenerators/onLoadGenerator";
+import { htmlResponseFinishCode } from "../TrialCode/TrialCodeGenerators/onFinishGenerator";
+import { webgazerInstructionResponses } from "./services/htmlResponseLifecycle";
 
 type PhaseProps = {
   pluginName: string;
@@ -129,6 +133,7 @@ export const generatePhaseCode = ({
   const pluginNameImport = toCamelCase(pluginName);
 
   const pluginNameRefactor = pluginName.replace(/-/g, "_");
+  const htmlResponses = htmlResponseRuntime(pluginName, parameters);
 
   const genTrialCode = () => {
     let code = "";
@@ -141,9 +146,13 @@ export const generatePhaseCode = ({
       paramsOverride,
       isInLoop,
       getVarName,
+      htmlResponses,
     });
 
     if (includeInstructions) {
+      const instructionsLifecycle = webgazerInstructionResponses(
+        mappedJson, `${pluginNameRefactor}_instructions`,
+      );
       if (pluginRecal) {
         // Recalibrate instructions are placed directly in the timeline (no timeline_variables),
         // so they must use static values instead of jsPsych.timelineVariable().
@@ -158,12 +167,14 @@ export const generatePhaseCode = ({
       type: jsPsychHtmlButtonResponse,
       stimulus: ${stimulus},
       choices: ${choices},
+      ${instructionsLifecycle}
     };`;
       } else {
         code += `const ${pluginNameRefactor}_instructions = {
       type: jsPsychHtmlButtonResponse,
       stimulus: jsPsych.timelineVariable("${pluginNameRefactor}_instructions"),
       choices: jsPsych.timelineVariable("${pluginNameRefactor}_choices"),
+      ${instructionsLifecycle}
     };`;
       }
     }
@@ -183,6 +194,8 @@ export const generatePhaseCode = ({
     const ${pluginNameRefactor}_timeline = {
     type: ${pluginNameImport}, ${timelineProps}
     ${onStartCode}
+    ${htmlResponses ? generateOnLoadCode(undefined, true) : ""}
+    ${htmlResponses ? htmlResponseFinishCode() : ""}
     };`
         : ""
     };
