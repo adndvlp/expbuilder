@@ -224,7 +224,7 @@ function KonvaParameterMapper({
               </div>
             ) : componentMetadata ? (
               <ParameterMapper
-                key={selectedId}
+                key={`parameters:${selectedId}`}
                 parameters={getMappedParameters(selectedComponent, componentMetadata)}
                 columnMapping={componentColumnMapping}
                 setColumnMapping={handleComponentColumnMappingChange}

@@ -1,6 +1,6 @@
 # SDD de edición de HTML y CSS en HTML Builder
 
-**Estado** · Puntos 1 a 4 implementados y verificados localmente en `bug-fix`. Queda pendiente la ejecución remota de **Builder contracts** sobre los cambios del punto 4.
+**Estado** · Puntos 1 a 4 implementados y verificados localmente en `bug-fix`. Queda pendiente comprobar **Builder contracts** en GitHub Actions con la corrección de las claves duplicadas del inspector.
 
 ## Objetivo
 
@@ -80,3 +80,7 @@ Ejecutar las pruebas unitarias del formato, las colisiones y la proyección, los
 - **AC-05 a AC-07.** El escenario persiste en el servidor de pruebas los cambios de ambos editores y genera los artefactos a partir de ese mismo ensayo. Run Demo se ejecutó con viewports internos de 1440 × 950 y 900 × 950 px. La ejecución local usó 1440 × 950 px y la publicación simulada usó 900 × 950 px. En ambos fragmentos el borde superior midió 5 px en el ancho mayor y 0 px en el menor. El borde inferior de `@supports` se mantuvo en 3 px. Survey interpoló y registró la respuesta al completar el ensayo. Los estilos de la pregunta vecina y la navegación se conservaron, y el navegador eligió la imagen esperada de `srcset`. El caso de reemplazo declarativo se verificó en el compilador. [Escenario completo](../client/runtime-e2e/scenarios/html-code-runtime.spec.ts) · [Reemplazo declarativo](../client/src/__tests__/components/codegenComposition/htmlImageReferences.test.ts)
 
 Pasaron 135 pruebas dirigidas, 21 comprobaciones de configuración de workflows y seis escenarios con Chromium 159.0.8154.6 y un worker. El escenario adjunta capturas y mediciones JSON como `demo-1440`, `demo-900`, `local-1440` y `public-900`.
+
+En `5118d6a`, **Builder contracts** se detuvo en seis pruebas de Likert y redimensionamiento de Survey antes del paso de ejecución de experimentos. El inspector reutilizaba el ID seleccionado como clave de React para sus controles y su mapeador de parámetros. Se dio al mapeador una clave propia por componente. Pasaron localmente las nueve pruebas de las suites afectadas, incluidos los seis casos que fallaron en CI. [Ejecución de GitHub Actions](https://github.com/adndvlp/expbuilder/actions/runs/48899914522)
+
+Durante la regresión local se observó una vez que GrapesJS mostró el marcador de imagen al reabrir una pregunta. El caso pasó tres repeticiones consecutivas y la ejecución posterior de los seis escenarios dirigidos. La causa de ese fallo intermitente sigue sin confirmarse.
